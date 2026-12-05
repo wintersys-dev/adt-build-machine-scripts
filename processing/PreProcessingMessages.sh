@@ -1,0 +1,147 @@
+#!/bin/sh
+#: Name:        PreProcessingMessages.sh
+#: Purpose:     Not all providers play the same so if you have any preprocessing messages you want
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       PreProcessingMessages.sh [options]
+#:              PreProcessingMessages.sh [-h|--help]
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+############################################################################
+set -e
+
+log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
+get_variable_value_script="${BUILD_HOME}/helpers/services/GetVariableValue.sh"
+is_hardcore_build_script="${BUILD_HOME}/helpers/services/IsHardcoreBuild.sh"
+set_variable_value_script="${BUILD_HOME}/helpers/services/SetVariableValue.sh"
+
+status () {
+	"${log_status_messages_script}" "${1}"
+}
+
+BUILD_HOME="$(cat /home/buildhome.dat)"
+[ -r "${BUILD_HOME}/helpers/services/Environment.sh" ] && . "${BUILD_HOME}/helpers/services/Environment.sh"
+
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+	"${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+	exit 0
+fi
+
+CLOUDHOST="$("${get_variable_value_script}" CLOUDHOST)"
+REGION="$("${get_variable_value_script}" REGION)"
+DEPLOYMENT_MODE="$("${get_variable_value_script}" DEPLOYMENT_MODE)"
+NO_AUTOSCALERS="$("${get_variable_value_script}" NO_AUTOSCALERS)"
+APPLICATION="$("${get_variable_value_script}" APPLICATION)"
+BUILD_ARCHIVE_CHOICE="$("${get_variable_value_script}" BUILD_ARCHIVE_CHOICE)"
+DATABASE_INSTALLATION_TYPE="$("${get_variable_value_script}" DATABASE_INSTALLATION_TYPE)"
+DATABASE_DBaaS_INSTALLATION_TYPE="$("${get_variable_value_script}" DATABASE_DBaaS_INSTALLATION_TYPE)"
+DB_PORT="$("${get_variable_value_script}" DB_PORT)"
+DB_NAME="$("${get_variable_value_script}" DB_NAME)"
+
+#Juat point out what region this deployment is to
+status ""
+status ""
+status "#########################################"
+status "You are deploying to region: ${REGION}"
+status "#########################################"
+status ""
+
+#Let the deployer how many autoscalers are set to be built
+if [ "${DEPLOYMENT_MODE}" = "PRODUCTION" ]
+then
+	status "############################################"
+	status "Number of autoscalers is set to: ${NO_AUTOSCALERS}"
+	status "############################################"
+fi
+
+#If we want DDOS protection on our vultr instance it can be set to "on" in response to these questions
+if [ "${CLOUDHOST}" = "vultr" ]
+then
+	ENABLE_DDOS_PROTECION="0"
+	status "You are deploying to the Vultr VPS cloud which has an option to switch on DDOS protection for your machines."
+	status "If you want to switch on DDOS projection, enter 'Y' or 'y' below, anything else and DDOS protection won't be enabled".
+	status " DDoS Protection adds 10Gbps of mitigation capacity per instance and costs an additional \$10/mo."
+	status "Do you want to enable DDOS protection 'Y' or 'N'"
+	if [ "$("${is_hardcore_build_script}")" != "1" ]
+	then
+		read response
+
+		if [ "${response}" = "Y" ] || [ "${response}" = "y" ]
+		then
+			status "DDOS protection has been enabled"
+			status "Press <enter>"
+			read x
+			export ENABLE_DDOS_PROTECION="1"
+		else
+			status "DDOS protection has not been enabled"
+			status "Press <enter>"
+			read x
+		fi
+	fi
+	"${set_variable_value_script}" "ENABLE_DDOS_PROTECION=${ENABLE_DDOS_PROTECION}"
+fi
+
+#We can't be in production mode and also be deploying a virgin or a baseline application
+if ( [ "${BUILD_ARCHIVE_CHOICE}" = "virgin" ] || [ "${BUILD_ARCHIVE_CHOICE}" = "baseline" ] ) && [ "${DEPLOYMENT_MODE}" = "PRODUCTION" ]
+then
+	status "The template set deployment mode to 'production' but your configuration requires 'development' so I am setting deployment mode to development"
+	"${set_variable_value_script}" "DEPLOYMENT_MODE=DEVELOPMENT"
+fi
+
+if ( [ "${NO_REVERSE_PROXIES}" != "0" ] || [ "${NO_AUTOSCALERS}" != "0" ] || [ "${NO_WEBSERVERS}" != "1" ] ) && [ "${DEPLOYMENT_MODE}" = "DEVELOPMENT" ]
+then
+	status "The template set deployment mode to 'development' but your configuration requires 'production' so I am setting deployment mode to production"
+	"${set_variable_value_script}" "DEPLOYMENT_MODE=PRODUCTION"
+fi
+
+#If the database name has upper case characters in it when deploying to a DBaaS Postgres instance, set the database name to lower case
+if [ "${DATABASE_INSTALLATION_TYPE}" = "Postgres" ] || [ "${DATABASE_DBaaS_INSTALLATION_TYPE}" = "Postgres" ]
+then
+	response=""
+
+	if [ "${DB_NAME}" != "" ]
+	then
+		if [ "`"${is_hardcore_build_script}"`" != "1" ]
+		then
+			/bin/bash -c "[[ '${DB_NAME}' =~ [A-Z] ]] && "${TOUCH}" ${BUILD_HOME}/LOWER && "${ECHO}" 'I know this is your worst nightmare, but, please read carefully. I have detected that you have some upper case letters in the databse name for your postgres database. By default postgres sets the database names to lower case and so chances are, this is what your postgres has done. Please review this to see if it is the case, but I thought I would give you a chance to change your database name to all lower case.' && "${ECHO}" && "${ECHO}" 'Your database name is currently set to: ${DB_NAME}.' && "${ECHO}" 'enter (Y|y) and I will set the characters  of your database name all to lower case for you...' && "${ECHO}" 'Press <enter> to leave as it is '"
+
+			if [ -f ${BUILD_HOME}/LOWER ]
+			then
+				read response
+			fi
+
+			if [ "${response}" = "Y" ] || [ "${response}" = "y" ]
+			then
+				if [ -f ${BUILD_HOME}/LOWER ]
+				then
+					"${RM}" ${BUILD_HOME}/LOWER
+					DB_NAME="`${ECHO} "${DB_NAME}" | ${TR} '[:upper:]' '[:lower:]'`"
+				fi
+			fi
+
+			if [ -f ${BUILD_HOME}/LOWER ]
+			then
+				status "#################################################"
+				status "Your database name is now set to: ${DB_NAME}"
+				status "Press <enter> to accept"
+				status "#################################################"
+				read x
+			fi
+			"${set_variable_value_script}" "DB_NAME=${DB_NAME}"
+		fi
+	fi
+fi

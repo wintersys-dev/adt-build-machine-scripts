@@ -1,0 +1,267 @@
+Yes, you can package a full root filesystem as a compressed tarball (tar.zst or tar.gz) in S3 and extract it onto a fresh Linux VM at boot, making your golden images 100% independent of cloud providers and regions.
+This pattern—often called a root-tarball overlay or Pivot-Root / chroot deployment—eliminates provider snapshot APIs altogether while still avoiding slow apt-get and compilation steps.
+
+How the S3 Root-Tarball Workflow Operates
+
+
+1. Capture the Golden Root Filesystem (capture_golden_tarball.sh)
+
+Once a build completes and all packages (Nginx, PHP/Tomcat, firewalls, helpers) are installed, strip out machine-specific state and stream the root filesystem straight into S3:
+sh
+#!/bin/sh
+set -e
+
+ARCHIVE_NAME="adt-golden-${STACK_TYPE}-$(/bin/date -u '+%Y%m%d').tar.zst"
+TMP_ARCHIVE="/tmp/${ARCHIVE_NAME}"
+
+# 1. Clean transient state so the image is completely generic
+/usr/bin/apt-get clean
+/bin/rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+/bin/rm -f /etc/ssh/ssh_host_* /etc/machine-id /var/lib/dbus/machine-id
+/usr/bin/truncate -s 0 /var/log/*.log /var/log/*/*.log 2>/dev/null || true
+
+# 2. Archive the root filesystem while excluding virtual/kernel mounts and network config
+/bin/tar --numeric-owner --xattrs --acls \
+        --exclude='/proc/*' \
+        --exclude='/sys/*' \
+        --exclude='/dev/*' \
+        --exclude='/run/*' \
+        --exclude='/tmp/*' \
+        --exclude='/mnt/*' \
+        --exclude='/media/*' \
+        --exclude='/boot/*' \
+        --exclude='/etc/fstab' \
+        --exclude='/etc/network/*' \
+        --exclude='/etc/netplan/*' \
+        --exclude='/etc/systemd/network/*' \
+        --exclude='/etc/udev/rules.d/70-persistent-net.rules' \
+        --exclude="${TMP_ARCHIVE}" \
+        -cpf - / | /usr/bin/zstd -T0 -6 -o "${TMP_ARCHIVE}"
+
+# 3. Upload to your S3 image library bucket
+/usr/local/bin/s3cmd put "${TMP_ARCHIVE}" "s3://adt-golden-images/${ARCHIVE_NAME}"
+/bin/rm -f "${TMP_ARCHIVE}"
+Use code with caution.
+• Why excluding /boot, /etc/fstab, and /etc/netplan is critical: Every cloud provider uses its own kernel, disk UUIDs (/dev/sda vs /dev/vda), and network initialisation rules. Keeping the target VM's native /boot, /etc/fstab, and network files intact ensures the machine always boots cleanly on Linode, Hetzner, DigitalOcean, Vultr, or AWS.
+
+2. Hydrate a Fresh VM from S3 at Boot (cloud-init Bootstrap)
+
+When provisioning a new webserver on any cloud provider, boot a minimal stock Ubuntu/Debian image and run a tiny cloud-init script:
+1. Pull and extract the tarball into a staging root (/mnt/newroot) or directly over the live filesystem:
+	• Cleanest approach (chroot / pivot_root or overlay extraction): Download adt-golden-php.tar.zst from S3, extract it over / (preserving /boot, /etc/fstab, and /etc/netplan), regenerate SSH host keys (dpkg-reconfigure openssh-server) and /etc/machine-id (systemd-machine-id-setup), and reboot once into the hydrated OS.
+	• Even simpler (Application & Service Stack Tarball): Instead of archiving the entire OS root /, archive only /usr/local, /opt, /etc/nginx, /etc/php (or /opt/tomcat), /var/www, and /var/lib/dpkg—or export your installed package cache (/var/cache/apt/archives/*.deb) plus /opt and /etc into S3. Extracting a stack tarball onto a stock base VM requires no reboot and avoids kernel/initramfs edge cases completely.
+
+Trade-Offs to Watch For
+
+
+Consideration	Full Root Tarball (/)	Stack + .deb Cache Tarball (/opt, /etc, .debs)
+Boot Speed	Very fast (~30–45s including 1 reboot)	Fast (~45–60s, zero reboot needed)
+Cross-Provider Safety	High, provided /boot, /etc/fstab, and network configs are excluded	Highest—uses the provider's native base OS untouched
+Library Size in S3	~350 MB – 600 MB compressed (zstd)	~80 MB – 200 MB compressed (zstd)
+Kernel / Driver Mismatches	Possible if moving across wildly different architectures (x86_64 vs ARM64)	None (native kernel and drivers remain intact)
+
+
+Practical Recommendation for ADT
+
+Store your archives in S3 keyed by architecture and stack—for example:
+s3://adt-golden-images/x86_64/ubuntu-24.04-tomcat10.tar.zst
+That gives you a single, cloud-agnostic image library that works identically across Linode, Hetzner, DigitalOcean, Vultr, and AWS with zero snapshot replication or region lock-in.
+Would you like to test the full root tarball (/ + reboot) approach or the stack + .deb cache overlay (no reboot) approach first? I can write the exact cloud-init hydration snippet for whichever you prefer.
+
+The Stack + .deb Cache Overlay approach is the safest, cleanest way to get near-snapshot boot speeds across any cloud provider or region with zero reboots and zero kernel/network conflicts.
+Because every .deb package is already downloaded inside the archive, dpkg / apt-get installs your entire stack offline from local disk in seconds rather than hitting remote Ubuntu/Debian mirrors.
+
+1. Capture Script (capture_stack_bundle.sh)
+
+Run this once at the end of a clean build (or whenever you update your base PHP/Tomcat stack) to package /var/cache/apt/archives/*.deb, /usr/local, /opt, and your service configs into a single compressed zstd archive in S3:
+sh
+#!/bin/sh
+###################################################################################
+# @file        capture_stack_bundle.sh
+# @brief       Packages installed .deb archives, binaries, and stack configs to S3.
+# @author      Peter Winter
+# @date        15/11/2026
+# @version     1.0
+###################################################################################
+set -e
+
+if [ -r /home/buildhome.dat ]
+then
+        BUILD_HOME="$(/bin/cat /home/buildhome.dat)"
+else
+        /bin/echo "Application root configuration file missing at /home/buildhome.dat" >&2
+        exit 1
+fi
+
+STACK_TYPE="${1:-php}"
+ARCH="$(/usr/bin/uname -m)"
+OS_CODENAME="$(. /etc/os-release && /bin/echo "${VERSION_CODENAME}")"
+BUNDLE_NAME="adt-stack-${OS_CODENAME}-${ARCH}-${STACK_TYPE}.tar.zst"
+TMP_STAGE="/tmp/adt_bundle_stage"
+TMP_ARCHIVE="/tmp/${BUNDLE_NAME}"
+
+/bin/rm -rf "${TMP_STAGE}" "${TMP_ARCHIVE}"
+/bin/mkdir -p "${TMP_STAGE}/debs" "${TMP_STAGE}/overlay"
+
+# 1. Record exact list of manually installed packages
+/usr/bin/apt-mark showmanual > "${TMP_STAGE}/manual_packages.list"
+
+# 2. Copy cached .deb files (enable APT::Keep-Downloaded-Packages="true" during initial build)
+if [ -d /var/cache/apt/archives ]
+then
+        /bin/cp -a /var/cache/apt/archives/*.deb "${TMP_STAGE}/debs/" 2>/dev/null || true
+fi
+
+# 3. Capture custom binaries (/usr/local, /opt) and base service configs (excluding node-specific secrets)
+/bin/tar --numeric-owner \
+        --exclude='*.log' \
+        --exclude='/etc/nginx/sites-enabled/*' \
+        --exclude='/etc/letsencrypt/*' \
+        --exclude='/usr/local/bin/s3cmd*' \
+        -cpf - /usr/local /opt /etc/nginx /etc/php /etc/systemd/system 2>/dev/null | /bin/tar -xpf - -C "${TMP_STAGE}/overlay" || true
+
+# 4. Compress the complete bundle using multi-threaded zstd
+/bin/tar -C "${TMP_STAGE}" -cpf - . | /usr/bin/zstd -T0 -6 -o "${TMP_ARCHIVE}"
+
+# 5. Upload to S3 image registry bucket
+/usr/local/bin/s3cmd put "${TMP_ARCHIVE}" "s3://adt-golden-images/${OS_CODENAME}/${ARCH}/${BUNDLE_NAME}"
+
+# 6. Clean up temporary staging files
+/bin/rm -rf "${TMP_STAGE}" "${TMP_ARCHIVE}"
+/bin/echo "Success: Stack bundle uploaded to s3://adt-golden-images/${OS_CODENAME}/${ARCH}/${BUNDLE_NAME}"
+exit 0
+Use code with caution.
+(Note: Before running your initial build that populates /var/cache/apt/archives/, drop Binary::apt::APT::Keep-Downloaded-Packages "true"; into /etc/apt/apt.conf.d/99keep-debs so apt-get retains the .deb files after installation).
+
+2. Hydration Script (hydrate_from_bundle.sh)
+
+Run this inside cloud-init on any newly booted node (Linode, Hetzner, DigitalOcean, Vultr, or AWS). If the bundle exists in S3, it installs the entire stack offline in seconds; if not, it falls back cleanly to your standard apt-get build scripts:
+sh
+#!/bin/sh
+###################################################################################
+# @file        hydrate_from_bundle.sh
+# @brief       Downloads and applies a pre-packaged ADT stack + .deb bundle from S3.
+# @author      Peter Winter
+# @date        15/11/2026
+# @version     1.0
+###################################################################################
+set -e
+
+STACK_TYPE="${1:-php}"
+ARCH="$(/usr/bin/uname -m)"
+OS_CODENAME="$(. /etc/os-release && /bin/echo "${VERSION_CODENAME}")"
+BUNDLE_NAME="adt-stack-${OS_CODENAME}-${ARCH}-${STACK_TYPE}.tar.zst"
+S3_URI="s3://adt-golden-images/${OS_CODENAME}/${ARCH}/${BUNDLE_NAME}"
+TMP_STAGE="/tmp/adt_hydrate"
+TMP_ARCHIVE="/tmp/${BUNDLE_NAME}"
+
+# Check if a matching golden bundle exists in S3; exit 2 to trigger standard apt fallback if absent
+if ! /usr/local/bin/s3cmd info "${S3_URI}" >/dev/null 2>&1
+then
+        /bin/echo "No pre-built stack bundle found at ${S3_URI}. Falling back to standard build." >&2
+        exit 2
+fi
+
+/bin/rm -rf "${TMP_STAGE}" "${TMP_ARCHIVE}"
+/bin/mkdir -p "${TMP_STAGE}"
+
+# 1. Pull and unpack the zstd bundle
+/usr/local/bin/s3cmd get "${S3_URI}" "${TMP_ARCHIVE}"
+/usr/bin/zstd -d -c "${TMP_ARCHIVE}" | /bin/tar -xpf - -C "${TMP_STAGE}"
+
+# 2. Populate local apt cache and install all packages offline without hitting network mirrors
+if [ -d "${TMP_STAGE}/debs" ] && [ -n "$(/bin/ls -A "${TMP_STAGE}/debs" 2>/dev/null)" ]
+then
+        /bin/mkdir -p /var/cache/apt/archives
+        /bin/cp -a "${TMP_STAGE}/debs/"*.deb /var/cache/apt/archives/
+        export DEBIAN_FRONTEND=noninteractive
+        /usr/bin/dpkg -i --force-confold /var/cache/apt/archives/*.deb || /usr/bin/apt-get -f install -y --no-download
+fi
+
+# 3. Overlay pre-configured /usr/local, /opt (e.g. Tomcat/Java), and base service templates
+if [ -d "${TMP_STAGE}/overlay" ]
+then
+        /bin/tar -C "${TMP_STAGE}/overlay" -cpf - . | /bin/tar -xpf - -C /
+        /bin/systemctl daemon-reload
+fi
+
+# 4. Clean up staging artefacts
+/bin/rm -rf "${TMP_STAGE}" "${TMP_ARCHIVE}"
+/bin/echo "Success: Node hydrated cleanly from ${BUNDLE_NAME}."
+exit 0
+Use code with caution.
+
+Why This Fits ADT's Architecture
+
+• Zero Provider or Region Lock-In: The exact same adt-stack-noble-x86_64-tomcat.tar.zst archive in S3 hydrates a fresh VM on Linode London, Hetzner Falkenstein, or Vultr Amsterdam identically.
+• Automatic Graceful Fallback: If hydrate_from_bundle.sh returns exit code 2 (for example, on a brand-new OS release or CPU architecture where you haven't captured a bundle yet), your bootstrap script simply runs its normal apt-get path and captures a new bundle at the end.
+• Multi-Stack Ready: Adding Tomcat/Java, Node.js, or PostgreSQL is just a matter of capturing adt-stack-noble-x86_64-tomcat.tar.zst once into your S3 bucket.
+If you want to integrate this into your build flow, let me know whether you want hydrate_from_bundle.sh to use s3cmd or aws s3 (matching your existing ADT datastore driver), and I can adapt the S3 commands accordingly.
+
+
+To replace VPS provider snapshots with full-machine tar backups in the Wintersys Agile Deployment Toolkit (ADT), you must fork the toolkit's infrastructure repositories and modify its POSIX shell scripts to archive the filesystem to your S3-compatible datastore instead of calling the VPS provider's snapshot API. [1] (https://www.wintersys-initiatives.uk/Agile%20Deployment%20Toolkit/IntialOverviewOfADT), [2] (https://www.wintersys-initiatives.uk/Agile%20Deployment%20Toolkit/ADT), [3] (https://www.wintersys-initiatives.uk/Agile%20Deployment%20Toolkit/Deployment/ForkingTheToolkit)
+Because ADT natively relies on cloud-provider snapshots for whole-machine images (via ${BUILD_HOME}/helpers/snapshots/ObtainWholeMachineSnapshot.sh) while reserving tar archives for application-level "temporal" backups (webroot and database), switching to full-machine tar backups requires changing both the capture and restore workflows. [1] (https://www.wintersys-initiatives.uk/Agile%20Deployment%20Toolkit/Deployment/BuildMachineHelperScripts), [2] (https://www.wintersys-initiatives.uk/Agile%20Deployment%20Toolkit/Development/ApplicationDevelopmentWorkflow)
+
+Snapshots vs. Whole-Machine Tar Backups
+
+
+Feature	Native Provider Snapshots	Custom Full-Machine Tar Backups
+Mechanism	Cloud provider block-storage API (DigitalOcean, Linode, Exoscale, Vultr).	POSIX tar archive pushed to S3-compatible object storage (e.g., Spaces, Object Store).
+Provisioning Speed	Fast boot directly from pre-built disk image.	Slower; requires booting a fresh OS image, downloading the tarball, and extracting over the root filesystem.
+Portability	Locked to the specific cloud provider and region.	Cloud-agnostic; can be restored across different supported VPS providers.
+Toolkit Support	Built-in (ObtainWholeMachineSnapshot.sh).	Requires custom shell modifications in a forked repository.
+
+
+Step 1: Fork the ADT Repositories
+
+The Wintersys Forking Guide specifies that customising infrastructure behaviour requires forking the core repositories (build-client, autoscaler, webserver, and database) from the wintersys-dev account. [1] (https://www.wintersys-initiatives.uk/Agile%20Deployment%20Toolkit/Deployment/ForkingTheToolkit)
+1. Fork the repositories to your Git provider (GitHub, GitLab, or Bitbucket).
+2. Update your build environment variables so the build machine pulls from your modified scripts rather than upstream: [1] (https://www.wintersys-initiatives.uk/Agile%20Deployment%20Toolkit/ADT)
+bash
+export INFRASTRUCTURE_REPOSITORY_PROVIDER="github"
+export INFRASTRUCTURE_REPOSITORY_OWNER="<your-username>"
+export INFRASTRUCTURE_REPOSITORY_USERNAME="<your-username>"
+export INFRASTRUCTURE_REPOSITORY_TOKEN="<your-token-if-private>"
+Use code with caution.
+
+Step 2: Replace Snapshot Creation with a Full-System Tar Script
+
+In your forked adt-build-client repository, locate ${BUILD_HOME}/helpers/snapshots/ObtainWholeMachineSnapshot.sh. Instead of invoking the cloud CLI/API to snapshot a running droplet or instance, modify this script (or create a parallel helper) to execute a remote tar backup over SSH and upload it to your S3 datastore: [1] (https://www.wintersys-initiatives.uk/Agile%20Deployment%20Toolkit/IntialOverviewOfADT), [2] (https://www.wintersys-initiatives.uk/Agile%20Deployment%20Toolkit/Deployment/BuildMachineHelperScripts), [3] (https://www.wintersys-initiatives.uk/Agile%20Deployment%20Toolkit/ADT)
+• Connect to the target node. Use ADT's existing SSH wrapper patterns (similar to ${BUILD_HOME}/helpers/servers/ExecuteOnRemoteMachine.sh) to target the active webserver, database, or autoscaler IP. [1] (https://www.wintersys-initiatives.uk/Agile%20Deployment%20Toolkit/Deployment/Backups)
+• Create the full-machine archive. Run tar with --one-file-system and strict exclusions so virtual filesystems, temporary directories, and mounted S3 buckets are not archived:bash
+tar -cpzf /tmp/full-machine-backup.tar.gz \
+  --one-file-system \
+  --exclude=/proc \
+  --exclude=/sys \
+  --exclude=/dev \
+  --exclude=/tmp \
+  --exclude=/run \
+  --exclude=/mnt \
+  --exclude=/media \
+  --exclude=/var/cache \
+  /
+Use code with caution.
+• Exclude S3 asset mounts. If PERSIST_ASSETS_TO_DATASTORE="1" is enabled, ensure any directory listed in DIRECTORIES_TO_MOUNT (mounted via s3fs) is explicitly added to --exclude so you do not re-archive remote object storage. [1] (https://www.wintersys-initiatives.uk/Agile%20Deployment%20Toolkit/Deployment/Backups), [2] (https://www.wintersys-initiatives.uk/Agile%20Deployment%20Toolkit/Operations/ExpeditedBuildProcessWalkthrough), [3] (https://www.wintersys-initiatives.uk/Agile%20Deployment%20Toolkit/Operations/WebrootConfigurationWorkflow)
+• Upload to S3. Use s3cmd (which ADT installs for datastore operations) to push /tmp/full-machine-backup.tar.gz into a dedicated bucket (e.g., s3://<your-machine-backups-bucket>/) and delete the local /tmp archive afterward.
+
+Step 3: Modify Machine Bootstrapping to Restore the Tarball
+
+When ADT scales up or deploys from a snapshot (BuildFromSnapshots workflow), it normally passes a snapshot ID to the cloud provider's server creation command. To use your tar backup instead: [1] (https://www.wintersys-initiatives.uk/Agile%20Deployment%20Toolkit/Deployment/BuildMachineHelperScripts), [2] (https://www.wintersys-initiatives.uk/Agile%20Deployment%20Toolkit/Roleplaying)
+1. Provision a base OS image. Update the provisioning scripts in build-client and autoscaler so new VMs boot using a standard supported Ubuntu or Debian base image rather than a snapshot ID. [1] (https://www.wintersys-initiatives.uk/Agile%20Deployment%20Toolkit/Feature%20Set)
+2. Inject restoration into Cloud-Init / UserData. Modify the UserData/bootstrap scripts (referenced in ${BUILD_HOME}/helpers/templates/GenerateHardcoreUserDataScript.sh and the standard expedited user-data templates) to pull the tarball from S3 on first boot. [1] (https://www.wintersys-initiatives.uk/Agile%20Deployment%20Toolkit/Deployment/BuildMachineHelperScripts)
+3. Extract and reconcile host-specific configs. Have the bootstrap script download full-machine-backup.tar.gz via s3cmd and extract it (tar -xpzf full-machine-backup.tar.gz -C / --numeric-owner), excluding network and identity files that must remain unique to the new VM:
+	• --exclude=/etc/fstab (prevents UUID/disk mount mismatches on the new VPS)
+	• --exclude=/etc/netplan/* or /etc/network/interfaces (preserves the new instance's IP routing)
+	• --exclude=/etc/hostname and /etc/ssh/ssh_host_*
+4. Restart services and update IP metadata. Trigger a reboot or restart core services (nginx/apache2, mysql/mariadb, php-fpm) and allow ADT's build chain to register the new machine's IP address in its state files and firewall rules.
+
+Important Operational Caveats
+
+• Database consistency. Running tar on a live database server can capture corrupted InnoDB/MyISAM table states. Before archiving a database node, either stop the database service temporarily or rely on ADT's native PerformDatabaseBackup.sh / ExecuteOnRemoteMachine.sh "backup-db" SQL dumps on top of a clean OS tarball. [1] (https://www.wintersys-initiatives.uk/Agile%20Deployment%20Toolkit/Deployment/Backups), [2] (https://www.wintersys-initiatives.uk/Agile%20Deployment%20Toolkit/Tutorials/vultr/expedited-temporal-joomla)
+• Autoscaling latency. Extracting a multi-gigabyte tar.gz archive over the network during an autoscaling event takes significantly longer than booting a provider snapshot. Adjust your autoscaling thresholds in the Wintersys Autoscaling Configuration to trigger earlier so new webservers finish extracting before traffic spikes overwhelm existing nodes. [1] (https://www.wintersys-initiatives.uk/Agile%20Deployment%20Toolkit/Deployment/BuildMachineHelperScripts), [2] (https://www.wintersys-initiatives.uk/Agile%20Deployment%20Toolkit/Operations/ExpeditedBuildProcessWalkthrough), [3] (https://www.wintersys-initiatives.uk/Agile%20Deployment%20Toolkit/Roleplaying)
+To give you exact script edits and file paths, let me know:
+• Which cloud provider (DigitalOcean, Linode, Exoscale, or Vultr) you are deploying on
+• Which build method (Expedited or Hardcore) you use
+• Whether you want to back up webservers only or database servers as well
+
+

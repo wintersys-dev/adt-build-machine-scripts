@@ -1,0 +1,1531 @@
+
+In adt-autoscaler-scripts/autoscaler/MonitorForWebsiteDeath.sh line 90:
+if [ -f ${HOME}/runtime/POTENTIAL_STALLED_BUILD:* ]
+        ^-- SC2144 (error): -f doesn't work with globs. Use a for loop.
+
+
+In adt-autoscaler-scripts/services/dbaas/linode/api/postgres/update_database_firewall.sh line 104:
+        exit 400
+             ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/dbaas/linode/api/postgres/update_database_firewall.sh line 108:
+        exit 401
+             ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/dbaas/linode/api/postgres/update_database_firewall.sh line 112:
+        exit 403
+             ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/dbaas/linode/api/postgres/update_database_firewall.sh line 116:
+        exit 404
+             ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/dbaas/linode/api/postgres/update_database_firewall.sh line 120:
+        exit 429
+             ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/dbaas/linode/api/postgres/update_database_firewall.sh line 124:
+        exit 500
+             ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/dbaas/linode/api/postgres/list_database.sh line 74:
+        exit 400
+             ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/dbaas/linode/api/postgres/list_database.sh line 78:
+        exit 401
+             ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/dbaas/linode/api/postgres/list_database.sh line 82:
+        exit 403
+             ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/dbaas/linode/api/postgres/list_database.sh line 86:
+        exit 404
+             ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/dbaas/linode/api/postgres/list_database.sh line 90:
+        exit 429
+             ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/dbaas/linode/api/postgres/list_database.sh line 94:
+        exit 500
+             ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/dbaas/linode/api/mysql/update_database_firewall.sh line 104:
+        exit 400
+             ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/dbaas/linode/api/mysql/update_database_firewall.sh line 108:
+        exit 401
+             ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/dbaas/linode/api/mysql/update_database_firewall.sh line 112:
+        exit 403
+             ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/dbaas/linode/api/mysql/update_database_firewall.sh line 116:
+        exit 404
+             ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/dbaas/linode/api/mysql/update_database_firewall.sh line 120:
+        exit 429
+             ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/dbaas/linode/api/mysql/update_database_firewall.sh line 124:
+        exit 500
+             ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/dbaas/linode/api/mysql/list_database.sh line 74:
+        exit 400
+             ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/dbaas/linode/api/mysql/list_database.sh line 78:
+        exit 401
+             ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/dbaas/linode/api/mysql/list_database.sh line 82:
+        exit 403
+             ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/dbaas/linode/api/mysql/list_database.sh line 86:
+        exit 404
+             ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/dbaas/linode/api/mysql/list_database.sh line 90:
+        exit 429
+             ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/dbaas/linode/api/mysql/list_database.sh line 94:
+        exit 500
+             ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/gitlab/api/create_repository.sh line 104:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/gitlab/api/create_repository.sh line 130:
+                exit 400
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/gitlab/api/create_repository.sh line 134:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/gitlab/api/create_repository.sh line 138:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/gitlab/api/create_repository.sh line 143:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/gitlab/api/create_repository.sh line 147:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/gitlab/api/create_repository.sh line 151:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/gitlab/api/clone_repository.sh line 144:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/gitlab/api/clone_repository.sh line 148:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/gitlab/api/clone_repository.sh line 152:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/gitlab/api/clone_repository.sh line 156:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/gitlab/api/clone_repository.sh line 160:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/gitlab/api/list_repository.sh line 147:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/gitlab/api/list_repository.sh line 151:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/gitlab/api/list_repository.sh line 155:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/gitlab/api/list_repository.sh line 159:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/github/api/create_repository.sh line 121:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/github/api/create_repository.sh line 125:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/github/api/create_repository.sh line 130:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/github/api/create_repository.sh line 135:
+                exit 422
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/github/api/create_repository.sh line 139:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/github/api/create_repository.sh line 143:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/github/api/clone_repository.sh line 137:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/github/api/clone_repository.sh line 141:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/github/api/clone_repository.sh line 145:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/github/api/clone_repository.sh line 149:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/github/api/clone_repository.sh line 153:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/github/api/list_repository.sh line 127:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/github/api/list_repository.sh line 132:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/github/api/list_repository.sh line 137:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/github/api/list_repository.sh line 142:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/bitbucket/api/create_repository.sh line 110:
+                exit 400
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/bitbucket/api/create_repository.sh line 114:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/bitbucket/api/create_repository.sh line 118:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/bitbucket/api/create_repository.sh line 123:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/bitbucket/api/create_repository.sh line 127:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/bitbucket/api/create_repository.sh line 131:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/bitbucket/api/clone_repository.sh line 105:
+                        exit 404
+                             ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/bitbucket/api/clone_repository.sh line 196:
+                exit 400
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/bitbucket/api/clone_repository.sh line 200:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/bitbucket/api/clone_repository.sh line 204:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/bitbucket/api/clone_repository.sh line 208:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/bitbucket/api/clone_repository.sh line 212:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/bitbucket/api/clone_repository.sh line 216:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/bitbucket/api/list_repository.sh line 136:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/bitbucket/api/list_repository.sh line 140:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/bitbucket/api/list_repository.sh line 144:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-autoscaler-scripts/services/git/bitbucket/api/list_repository.sh line 148:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/selection/SelectCloudhost.sh line 56:
+		if [ ${response} ] && [ ${response} -eq ${response} 2>/dev/null ]
+                                      ^-- SC1073 (error): Couldn't parse this test expression. Fix to allow more checks.
+                                                                    ^-- SC1072 (error): Expected test to end here (don't wrap commands in []/[[]]). Fix any mentioned problems and try again.
+
+
+In adt-build-machine-scripts/buildservers/BuildDatabase.sh line 176:
+		if [ -f ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/ips/DBIP:* ]
+                        ^-- SC2144 (error): -f doesn't work with globs. Use a for loop.
+
+
+In adt-build-machine-scripts/buildservers/BuildDatabase.sh line 181:
+		if [ -f ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/ips/DBPRIVATEIP:* ]
+                        ^-- SC2144 (error): -f doesn't work with globs. Use a for loop.
+
+
+In adt-build-machine-scripts/ExpeditedAgileDeploymentToolkit.sh line 279:
+if [ -f "${BUILD_HOME}/runtime/BUILDMACHINEPORT:"* ]
+        ^-- SC2144 (error): -f doesn't work with globs. Use a for loop.
+
+
+In adt-build-machine-scripts/services/server/linode/api/list_subnets.sh line 104:
+                exit 400
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/list_subnets.sh line 108:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/list_subnets.sh line 112:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/list_subnets.sh line 116:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/list_subnets.sh line 120:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/list_subnets.sh line 124:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/shutdown_instance.sh line 105:
+                exit 400
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/shutdown_instance.sh line 109:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/shutdown_instance.sh line 113:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/shutdown_instance.sh line 117:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/shutdown_instance.sh line 121:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/shutdown_instance.sh line 125:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/get_instance_status.sh line 104:
+                exit 400
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/get_instance_status.sh line 108:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/get_instance_status.sh line 112:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/get_instance_status.sh line 116:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/get_instance_status.sh line 120:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/get_instance_status.sh line 124:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/get_instance_ips.sh line 105:
+                exit 400
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/get_instance_ips.sh line 109:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/get_instance_ips.sh line 113:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/get_instance_ips.sh line 117:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/get_instance_ips.sh line 121:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/get_instance_ips.sh line 125:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/create_vpc.sh line 105:
+                exit 400
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/create_vpc.sh line 109:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/create_vpc.sh line 113:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/create_vpc.sh line 117:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/create_vpc.sh line 121:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/list_vpcs.sh line 113:
+                exit 400
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/list_vpcs.sh line 117:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/list_vpcs.sh line 121:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/list_vpcs.sh line 126:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/list_vpcs.sh line 130:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/list_vpcs.sh line 134:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/delete_instance.sh line 105:
+                exit 400
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/delete_instance.sh line 109:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/delete_instance.sh line 113:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/delete_instance.sh line 117:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/delete_instance.sh line 121:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/delete_instance.sh line 125:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/get_vpc_ips.sh line 113:
+                exit 400
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/get_vpc_ips.sh line 117:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/get_vpc_ips.sh line 121:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/get_vpc_ips.sh line 126:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/get_vpc_ips.sh line 130:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/get_vpc_ips.sh line 134:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/list_instances.sh line 113:
+                exit 400
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/list_instances.sh line 117:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/list_instances.sh line 121:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/list_instances.sh line 126:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/list_instances.sh line 130:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/server/linode/api/list_instances.sh line 134:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/dns/linode/api/delete_record.sh line 106:
+                exit 400
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/dns/linode/api/delete_record.sh line 110:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/dns/linode/api/delete_record.sh line 114:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/dns/linode/api/delete_record.sh line 118:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/dns/linode/api/delete_record.sh line 122:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/dns/linode/api/delete_record.sh line 126:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/dns/linode/api/create_record.sh line 112:
+                exit 400
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/dns/linode/api/create_record.sh line 116:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/dns/linode/api/create_record.sh line 120:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/dns/linode/api/create_record.sh line 124:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/dns/linode/api/create_record.sh line 128:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/dns/linode/api/create_record.sh line 132:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/dns/linode/api/get_record_ids.sh line 104:
+                exit 400
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/dns/linode/api/get_record_ids.sh line 108:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/dns/linode/api/get_record_ids.sh line 112:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/dns/linode/api/get_record_ids.sh line 116:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/dns/linode/api/get_record_ids.sh line 120:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/dns/linode/api/get_record_ids.sh line 124:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/dns/linode/api/get_domains.sh line 94:
+                exit 400
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/dns/linode/api/get_domains.sh line 98:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/dns/linode/api/get_domains.sh line 102:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/dns/linode/api/get_domains.sh line 106:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/dns/linode/api/get_domains.sh line 110:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/dns/linode/api/get_domains.sh line 114:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/gitlab/api/get_file_contents.sh line 196:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/gitlab/api/get_file_contents.sh line 200:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/gitlab/api/get_file_contents.sh line 204:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/gitlab/api/get_file_contents.sh line 208:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/gitlab/api/get_file_contents.sh line 212:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/gitlab/api/clone_repository.sh line 150:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/gitlab/api/clone_repository.sh line 154:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/gitlab/api/clone_repository.sh line 158:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/gitlab/api/clone_repository.sh line 162:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/gitlab/api/clone_repository.sh line 166:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/gitlab/api/list_repository.sh line 153:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/gitlab/api/list_repository.sh line 157:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/gitlab/api/list_repository.sh line 161:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/gitlab/api/list_repository.sh line 165:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/github/api/get_file_contents.sh line 142:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/github/api/get_file_contents.sh line 146:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/github/api/get_file_contents.sh line 150:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/github/api/get_file_contents.sh line 154:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/github/api/get_file_contents.sh line 158:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/github/api/clone_repository.sh line 143:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/github/api/clone_repository.sh line 147:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/github/api/clone_repository.sh line 151:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/github/api/clone_repository.sh line 155:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/github/api/clone_repository.sh line 159:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/github/api/list_repository.sh line 133:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/github/api/list_repository.sh line 138:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/github/api/list_repository.sh line 143:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/github/api/list_repository.sh line 148:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/bitbucket/api/get_file_contents.sh line 205:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/bitbucket/api/get_file_contents.sh line 209:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/bitbucket/api/get_file_contents.sh line 213:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/bitbucket/api/get_file_contents.sh line 217:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/bitbucket/api/get_file_contents.sh line 221:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/bitbucket/api/clone_repository.sh line 110:
+                        exit 404
+                             ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/bitbucket/api/clone_repository.sh line 202:
+                exit 400
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/bitbucket/api/clone_repository.sh line 206:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/bitbucket/api/clone_repository.sh line 210:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/bitbucket/api/clone_repository.sh line 214:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/bitbucket/api/clone_repository.sh line 218:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/bitbucket/api/clone_repository.sh line 222:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/bitbucket/api/list_repository.sh line 141:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/bitbucket/api/list_repository.sh line 145:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/bitbucket/api/list_repository.sh line 149:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-build-machine-scripts/services/git/bitbucket/api/list_repository.sh line 153:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/utilities/remote/ConnectToMySQLDB.sh line 62:
+        sql_command="$(${ECHO} $@ | ${SED} -e 's/ yes //g' -e 's/ no //g' -e 's/ yes//g' -e 's/ no//g' -e 's/yes$//g' -e 's/no$//g')"
+                               ^-- SC2068 (error): Double quote array expansions to avoid re-splitting elements.
+
+
+In adt-database-scripts/utilities/remote/ConnectToMySQLDB.sh line 63:
+        raw="$(${ECHO} $@ | ${AWK} '{print $(NF-1)}')"  
+                       ^-- SC2068 (error): Double quote array expansions to avoid re-splitting elements.
+
+
+In adt-database-scripts/utilities/remote/ConnectToMySQLDB.sh line 64:
+        override_db="$(${ECHO} $@ | ${AWK} '{print $NF}')"  
+                               ^-- SC2068 (error): Double quote array expansions to avoid re-splitting elements.
+
+
+In adt-database-scripts/installation/InstallSerFix.sh line 63:
+                if [ -d /opt/astock* ]
+                        ^----------^ SC2144 (error): -d doesn't work with globs. Use a for loop.
+
+
+In adt-database-scripts/installation/InstallSerFix.sh line 68:
+                if [ -d /opt/adt-* ]
+                        ^--------^ SC2144 (error): -d doesn't work with globs. Use a for loop.
+
+
+In adt-database-scripts/installation/InstallSerFix.sh line 91:
+                if [ -d /opt/astock* ]
+                        ^----------^ SC2144 (error): -d doesn't work with globs. Use a for loop.
+
+
+In adt-database-scripts/installation/InstallSerFix.sh line 96:
+                if [ -d /opt/adt-* ]
+                        ^--------^ SC2144 (error): -d doesn't work with globs. Use a for loop.
+
+
+In adt-database-scripts/services/git/gitlab/api/create_repository.sh line 104:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/gitlab/api/create_repository.sh line 130:
+                exit 400
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/gitlab/api/create_repository.sh line 134:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/gitlab/api/create_repository.sh line 138:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/gitlab/api/create_repository.sh line 143:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/gitlab/api/create_repository.sh line 147:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/gitlab/api/create_repository.sh line 151:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/gitlab/api/clone_repository.sh line 146:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/gitlab/api/clone_repository.sh line 150:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/gitlab/api/clone_repository.sh line 154:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/gitlab/api/clone_repository.sh line 158:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/gitlab/api/clone_repository.sh line 162:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/gitlab/api/list_repository.sh line 147:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/gitlab/api/list_repository.sh line 151:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/gitlab/api/list_repository.sh line 155:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/gitlab/api/list_repository.sh line 159:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/github/api/create_repository.sh line 121:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/github/api/create_repository.sh line 125:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/github/api/create_repository.sh line 130:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/github/api/create_repository.sh line 135:
+                exit 422
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/github/api/create_repository.sh line 139:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/github/api/create_repository.sh line 143:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/github/api/clone_repository.sh line 137:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/github/api/clone_repository.sh line 141:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/github/api/clone_repository.sh line 145:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/github/api/clone_repository.sh line 149:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/github/api/clone_repository.sh line 153:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/github/api/list_repository.sh line 127:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/github/api/list_repository.sh line 132:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/github/api/list_repository.sh line 137:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/github/api/list_repository.sh line 142:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/bitbucket/api/create_repository.sh line 110:
+                exit 400
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/bitbucket/api/create_repository.sh line 114:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/bitbucket/api/create_repository.sh line 118:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/bitbucket/api/create_repository.sh line 123:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/bitbucket/api/create_repository.sh line 127:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/bitbucket/api/create_repository.sh line 131:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/bitbucket/api/clone_repository.sh line 105:
+                        exit 404
+                             ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/bitbucket/api/clone_repository.sh line 197:
+                exit 400
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/bitbucket/api/clone_repository.sh line 201:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/bitbucket/api/clone_repository.sh line 205:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/bitbucket/api/clone_repository.sh line 209:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/bitbucket/api/clone_repository.sh line 213:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/bitbucket/api/clone_repository.sh line 217:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/bitbucket/api/list_repository.sh line 136:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/bitbucket/api/list_repository.sh line 140:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/bitbucket/api/list_repository.sh line 144:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-database-scripts/services/git/bitbucket/api/list_repository.sh line 148:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/utilities/status/MonitorWebserver.sh line 43:
+	if [ "$(${CURL} https://${WEBSITE_URL} | ${GREP} "${token}")" |= "" ]
+           ^-- SC1073 (error): Couldn't parse this test expression. Fix to allow more checks.
+                                                                      ^-- SC1072 (error): Expected test to end here (don't wrap commands in []/[[]]). Fix any mentioned problems and try again.
+
+
+In adt-webserver-scripts/webserver/configuration/ConfigureApacheForApplication.sh line 176:
+if [ -f /etc/apache2/conf-enabled/sec* ]
+        ^----------------------------^ SC2144 (error): -f doesn't work with globs. Use a for loop.
+
+
+In adt-webserver-scripts/webserver/configuration/ConfigureApacheForAuthenticator.sh line 152:
+if [ -f /etc/apache2/conf-enabled/sec* ]
+        ^----------------------------^ SC2144 (error): -f doesn't work with globs. Use a for loop.
+
+
+In adt-webserver-scripts/webserver/configuration/ConfigureApacheForReverseProxy.sh line 186:
+if [ -f /etc/apache2/conf-enabled/sec* ]
+        ^----------------------------^ SC2144 (error): -f doesn't work with globs. Use a for loop.
+
+
+In adt-webserver-scripts/services/git/gitlab/api/create_repository.sh line 104:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/gitlab/api/create_repository.sh line 130:
+                exit 400
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/gitlab/api/create_repository.sh line 134:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/gitlab/api/create_repository.sh line 138:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/gitlab/api/create_repository.sh line 143:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/gitlab/api/create_repository.sh line 147:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/gitlab/api/create_repository.sh line 151:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/gitlab/api/clone_repository.sh line 144:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/gitlab/api/clone_repository.sh line 148:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/gitlab/api/clone_repository.sh line 152:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/gitlab/api/clone_repository.sh line 156:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/gitlab/api/clone_repository.sh line 160:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/gitlab/api/list_repository.sh line 147:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/gitlab/api/list_repository.sh line 151:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/gitlab/api/list_repository.sh line 155:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/gitlab/api/list_repository.sh line 159:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/github/api/create_repository.sh line 121:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/github/api/create_repository.sh line 125:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/github/api/create_repository.sh line 130:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/github/api/create_repository.sh line 135:
+                exit 422
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/github/api/create_repository.sh line 139:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/github/api/create_repository.sh line 143:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/github/api/clone_repository.sh line 137:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/github/api/clone_repository.sh line 141:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/github/api/clone_repository.sh line 145:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/github/api/clone_repository.sh line 149:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/github/api/clone_repository.sh line 153:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/github/api/list_repository.sh line 127:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/github/api/list_repository.sh line 132:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/github/api/list_repository.sh line 137:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/github/api/list_repository.sh line 142:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/bitbucket/api/create_repository.sh line 110:
+                exit 400
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/bitbucket/api/create_repository.sh line 114:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/bitbucket/api/create_repository.sh line 118:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/bitbucket/api/create_repository.sh line 123:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/bitbucket/api/create_repository.sh line 127:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/bitbucket/api/create_repository.sh line 131:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/bitbucket/api/clone_repository.sh line 105:
+                        exit 404
+                             ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/bitbucket/api/clone_repository.sh line 197:
+                exit 400
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/bitbucket/api/clone_repository.sh line 201:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/bitbucket/api/clone_repository.sh line 205:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/bitbucket/api/clone_repository.sh line 209:
+                exit 404
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/bitbucket/api/clone_repository.sh line 213:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/bitbucket/api/clone_repository.sh line 217:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/bitbucket/api/list_repository.sh line 136:
+                exit 401
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/bitbucket/api/list_repository.sh line 140:
+                exit 403
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/bitbucket/api/list_repository.sh line 144:
+                exit 429
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+
+In adt-webserver-scripts/services/git/bitbucket/api/list_repository.sh line 148:
+                exit 500
+                     ^-^ SC2242 (error): Can only exit with status 0-255. Other data should be written to stdout/stderr.
+
+For more information:
+  https://www.shellcheck.net/wiki/SC2068 -- Double quote array expansions to ...
+  https://www.shellcheck.net/wiki/SC2144 -- -d doesn't work with globs. Use a...
+  https://www.shellcheck.net/wiki/SC2242 -- Can only exit with status 0-255. ...

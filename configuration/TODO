@@ -1,0 +1,11 @@
+Saturday
+git  (all three providers) (github api cli gitlab api cli bitbucket api cli)
+
+Sunday
+firewalls - test linode api and cli (in theory the autoscaler doesnt need to do anything with firewalls because it uses gateways via the init webservers)
+
+Monday
+servers autoscaler api and cli build machine api and cli
+
+
+
