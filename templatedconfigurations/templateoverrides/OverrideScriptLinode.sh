@@ -122,6 +122,11 @@ then
 	"${ECHO}" ${BUILD_IDENTIFIER} > ${BUILD_HOME}/runtime/ACTIVE_BUILD_IDENTIFIER
 fi
 
+if ( [ "${CLOUDHOST}" != "" ] )
+then
+        /bin/echo ${CLOUDHOST} > ${BUILD_HOME}/runtime/ACTIVE_CLOUDHOST
+fi
+
 #The StackScript capitalises the var names
 
 if [ "${DATABASE_DBAAS_INSTALLATION_TYPE}" != "" ]
