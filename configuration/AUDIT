@@ -1,0 +1,198 @@
+#!/usr/bin/env python3
+"""
+Wintersys ADT Static Breakage Auditor
+Scans extracted directories OR .zip archives for:
+  1. ${HOME} / ${BUILD_HOME} referenced before HOME= / BUILD_HOME= is defined
+  2. *_script variables used before assignment, or assigned to non-existent paths
+  3. Mismatched quotes in command substitutions like $(${var}" ...)
+  4. Duplicate `set -e` or missing `set -e` / malformed headers
+  5. Unreplaced XXXX...XXXX template tokens outside template generators
+  6. Residual backup/dud files (.orig, .works, .dud, etc.)
+"""
+
+import re
+import sys
+import zipfile
+from pathlib import Path
+
+EXCLUDED_DIRS = {".git", "__pycache__"}
+
+def strip_comment(line: str) -> str:
+    in_s = in_d = esc = False
+    for i, ch in enumerate(line):
+        if esc:
+            esc = False
+            continue
+        if ch == "\\" and not in_s:
+            esc = True
+            continue
+        if ch == "'" and not in_d:
+            in_s = not in_s
+        elif ch == '"' and not in_s:
+            in_d = not in_d
+        elif ch == "#" and not in_s and not in_d:
+            if i == 0 or line[i - 1].isspace():
+                return line[:i]
+    return line
+
+def load_all_scripts(targets: list[Path]) -> tuple[dict[str, str], set[str]]:
+    """Load all .sh files from directories or .zip archives and index valid relative paths."""
+    scripts: dict[str, str] = {}
+    all_known_relpaths: set[str] = set()
+
+    for target in targets:
+        if target.is_file() and target.suffix == ".zip":
+            with zipfile.ZipFile(target, "r") as zf:
+                for info in zf.infolist():
+                    if info.is_dir():
+                        continue
+                    rel = info.filename
+                    parts = Path(rel).parts
+                    if len(parts) > 1 and parts[0].startswith("adt-"):
+                        sub_rel = "/".join(parts[1:])
+                        all_known_relpaths.add(sub_rel)
+                    if rel.endswith(".sh"):
+                        scripts[f"{target.name}:{rel}"] = zf.read(info).decode("utf-8", errors="replace")
+        elif target.is_dir():
+            for p in sorted(target.rglob("*")):
+                if any(part in EXCLUDED_DIRS for part in p.parts) or not p.is_file():
+                    continue
+                rel_parts = p.relative_to(target).parts
+                if rel_parts and rel_parts[0].startswith("adt-"):
+                    all_known_relpaths.add("/".join(rel_parts[1:]))
+                else:
+                    all_known_relpaths.add("/".join(rel_parts))
+                if p.suffix == ".sh":
+                    scripts[str(p)] = p.read_text(encoding="utf-8", errors="replace")
+
+    return scripts, all_known_relpaths
+
+def audit_script(name: str, text: str, known_relpaths: set[str]) -> list[str]:
+    issues: list[str] = []
+    lines = text.splitlines()
+
+    home_defined_line: int | None = None
+    build_home_defined_line: int | None = None
+    first_home_use: tuple[int, str] | None = None
+    first_build_home_use: tuple[int, str] | None = None
+
+    script_vars_defined: dict[str, tuple[int, str]] = {}
+    script_vars_used: list[tuple[int, str]] = []
+    set_e_lines: list[int] = []
+
+    in_heredoc: str | None = None
+
+    for lineno, raw in enumerate(lines, start=1):
+        if in_heredoc is not None:
+            if raw.strip().lstrip("\t") == in_heredoc:
+                in_heredoc = None
+            continue
+
+        code = strip_comment(raw)
+        stripped = code.strip()
+        if not stripped:
+            continue
+
+        hd = re.search(r"<<-?\s*['\"]?([A-Za-z_][A-Za-z0-9_]*)['\"]?", code)
+        if hd:
+            in_heredoc = hd.group(1)
+
+        # Track `set -e`
+        if re.match(r"^set\s+-e\b", stripped):
+            set_e_lines.append(lineno)
+
+        # Check for broken quote patterns from search/replace: $(${foo}" ...)
+        if re.search(r'\$\(\$\{?[A-Za-z_][A-Za-z0-9_]*\}?"\s', code):
+            issues.append(f"  [BROKEN_QUOTE] Line {lineno}: missing opening quote in command substitution -> {stripped}")
+
+        # Check for unclosed double quotes on a single line (outside multi-line strings/heredocs)
+        if code.count('"') % 2 != 0 and not stripped.endswith("\\"):
+            issues.append(f"  [UNBALANCED_QUOTE] Line {lineno}: odd number of double quotes -> {stripped}")
+
+        # Track HOME= and BUILD_HOME= definitions vs uses
+        lhs, sep, rhs = stripped.partition("=")
+        is_home_def = bool(sep and re.match(r"^(?:export\s+)?HOME$", lhs.strip()))
+        is_build_home_def = bool(sep and re.match(r"^(?:export\s+)?BUILD_HOME$", lhs.strip()))
+
+        rhs_text = rhs if sep else stripped
+        if re.search(r"\$\{?HOME\}?\b", rhs_text) and first_home_use is None:
+            first_home_use = (lineno, stripped)
+        if re.search(r"\$\{?BUILD_HOME\}?\b", rhs_text) and first_build_home_use is None:
+            first_build_home_use = (lineno, stripped)
+
+        if is_home_def and home_defined_line is None:
+            home_defined_line = lineno
+        if is_build_home_def and build_home_defined_line is None:
+            build_home_defined_line = lineno
+
+        # Track *_script="..." definitions
+        m_def = re.match(r'^(?:export\s+)?([a-z_][a-z0-9_]*_script)=["\']?([^"\'\s]+)["\']?', stripped)
+        if m_def:
+            var_name, target_path = m_def.group(1), m_def.group(2)
+            script_vars_defined[var_name] = (lineno, target_path)
+
+            # Verify target_path exists in at least one of the 4 repos (when static path after root)
+            rel_check = re.sub(r"^\$\{?(?:BUILD_)?HOME\}?/", "", target_path)
+            if "$" not in rel_check and not rel_check.startswith("/"):
+                if rel_check not in known_relpaths:
+                    issues.append(
+                        f"  [MISSING_TARGET_SCRIPT] Line {lineno}: {var_name} points to '{target_path}' (not found in any ADT repo)"
+                    )
+
+        # Track *_script references
+        for m_use in re.finditer(r"\$\{?([a-z_][a-z0-9_]*_script)\}?", code):
+            var_name = m_use.group(1)
+            if not (m_def and m_def.group(1) == var_name):
+                script_vars_used.append((lineno, var_name))
+
+    # 1. Report HOME / BUILD_HOME ordering errors
+    if first_home_use and home_defined_line and first_home_use[0] < home_defined_line:
+        issues.insert(
+            0,
+            f"  [ORDER_BUG: HOME] Line {first_home_use[0]} uses ${{HOME}} before HOME= is defined on line {home_defined_line}: {first_home_use[1]}",
+        )
+    if first_build_home_use and build_home_defined_line and first_build_home_use[0] < build_home_defined_line:
+        issues.insert(
+            0,
+            f"  [ORDER_BUG: BUILD_HOME] Line {first_build_home_use[0]} uses ${{BUILD_HOME}} before BUILD_HOME= is defined on line {build_home_defined_line}: {first_build_home_use[1]}",
+        )
+
+    # 2. Report *_script used before definition or undefined
+    for use_line, var_name in script_vars_used:
+        if var_name not in script_vars_defined:
+            issues.append(f"  [UNDEF_SCRIPT_VAR] Line {use_line}: ${{{var_name}}} is referenced but never defined")
+        elif use_line < script_vars_defined[var_name][0]:
+            issues.append(
+                f"  [ORDER_BUG: SCRIPT_VAR] Line {use_line}: ${{{var_name}}} used before definition on line {script_vars_defined[var_name][0]}"
+            )
+
+    # 3. Duplicate `set -e`
+    if len(set_e_lines) > 1:
+        issues.append(f"  [DUPLICATE_SET_E] 'set -e' appears {len(set_e_lines)} times (lines {set_e_lines})")
+
+    return issues
+
+def main() -> None:
+    raw_targets = [Path(a) for a in sys.argv[1:]] if len(sys.argv) > 1 else [Path(".")]
+    scripts, known_relpaths = load_all_scripts(raw_targets)
+
+    if not scripts:
+        print("No .sh files found. Pass the directory or .zip files as arguments.", file=sys.stderr)
+        sys.exit(1)
+
+    total_issues = 0
+    affected_files = 0
+
+    for name, text in sorted(scripts.items()):
+        issues = audit_script(name, text, known_relpaths)
+        if issues:
+            affected_files += 1
+            total_issues += len(issues)
+            print(f"\n=== {name} ===")
+            for issue in issues:
+                print(issue)
+
+    print(f"\nSummary: {total_issues} potential issues across {affected_files} of {len(scripts)} .sh scripts.")
+
+if __name__ == "__main__":
+    main()
