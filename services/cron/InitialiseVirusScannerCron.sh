@@ -1,0 +1,106 @@
+#!/bin/sh
+#: Name:        InitialiseVirusScannerCron.sh
+#: Purpose:     Initialises a daily root crontab entry to run VirusScan.sh with a randomised delay and low priority.
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       InitialiseVirusScannerCron.sh
+#:              InitialiseVirusScannerCron.sh [-h|--help]
+#:              Parameters:
+#:              None
+#:              Environment:
+#:              BUILD_HOME Resolved automatically from /home/buildhome.dat
+#:              Dependencies:
+#:              - /home/buildhome.dat
+#:              - LogStatusMessages.sh
+#:              - ${BUILD_HOME}/helpers/security/VirusScan.sh
+#:              - External binaries: cat, echo, grep, cut, printf, crontab, sleep, shuf, nice
+#:              Exit Codes:
+#:              0          Crontab entry verified or added successfully
+#:              1          Missing configuration, missing target script/binaries, or crontab update failure
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+set -e
+
+# Resolve the toolkit root directory from the system tracking file
+if [ -r /home/buildhome.dat ]
+then
+	BUILD_HOME="$(cat /home/buildhome.dat)"
+	[ -r "${BUILD_HOME}/helpers/services/Environment.sh" ] && . "${BUILD_HOME}/helpers/services/Environment.sh"
+
+	if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+	then
+		"${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+		exit 0
+	fi
+
+else
+	echo "Application root configuration file missing at /home/buildhome.dat" >&2
+	exit 1
+fi
+
+log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
+virus_scan_script="${BUILD_HOME}/helpers/security/VirusScan.sh"
+
+# Route status log entries to the centralized logging utility
+status()
+{
+	"${log_status_messages_script}" "${1}" 2>/dev/null
+}
+
+# Validate that the target virus scan script and required system utilities exist
+scan_script="${virus_scan_script}"
+if [ ! -f "${scan_script}" ] || [ ! -x "${scan_script}" ]
+then
+	status "Error: Target virus scan script missing or not executable at ${scan_script}"
+	exit 1
+fi
+
+if [ ! -x /bin/sleep ] || [ ! -x /usr/bin/shuf ] || [ ! -x /usr/bin/nice ]
+then
+	status "Error: Required system binaries (${SLEEP}, ${SHUF}, or ${NICE}) missing or not executable."
+	exit 1
+fi
+
+# Safely read the current root crontab (handles empty crontab without failing set -e)
+set +e
+current_crontab="$(${CRONTAB} -u root -l 2>/dev/null)"
+set -e
+
+matching_entry="$(${PRINTF} '%s\n' "${current_crontab}" | "${GREP}" -F "VirusScan.sh" || true)"
+
+if [ -z "${matching_entry}" ]
+then
+	cron_entry="@daily ${SLEEP} \$(${SHUF} -i1-1000 -n1) && ${NICE} -n 15 ${scan_script}"
+	if [ -z "${current_crontab}" ]
+	then
+		new_crontab="${cron_entry}"
+	else
+		new_crontab="$(${PRINTF} '%s\n%s' "${current_crontab}" "${cron_entry}")"
+	fi
+else
+	status "VirusScan.sh is already present in root crontab."
+fi
+
+if "${PRINTF}" '%s\n' "${new_crontab}" | "${CRONTAB}" -u root - 2>/dev/null
+then
+	status "Success! Scheduled daily apt update/upgrade and reboot in root crontab."
+else
+	status "Error: Failed to update root crontab for apt update/upgrade."
+	exit 1
+fi
+
+exit 0

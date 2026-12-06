@@ -1,0 +1,276 @@
+#!/bin/sh
+#: Name:        DatastoreCache.sh
+#: Purpose:     Lightweight local filesystem cache with stale-if-error resilience for the "config" datastore bucket.
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       DatastoreCache.sh get <bucket_type> <key> <dest_dir> [additional_specifier]
+#:              DatastoreCache.sh stale-get <bucket_type> <key> <dest_dir> [additional_specifier]
+#:              DatastoreCache.sh set <bucket_type> <key> <source_file> [additional_specifier]
+#:              DatastoreCache.sh list <bucket_type> <prefix> [additional_specifier]
+#:              DatastoreCache.sh stale-list <bucket_type> <prefix> [additional_specifier]
+#:              DatastoreCache.sh set-list <bucket_type> <prefix> <list_file> [additional_specifier]
+#:              DatastoreCache.sh invalidate <bucket_type> <key> [additional_specifier]
+#:              DatastoreCache.sh flush-bucket <bucket_type> [additional_specifier]
+#:              DatastoreCache.sh flush
+#:              DatastoreCache.sh [-h|--help]
+#:              Parameters:
+#:              $1         [Required] Action: get | stale-get | set | list | stale-list | set-list | invalidate | flush-bucket | flush
+#:              $2         [Required] Datastore bucket type (caching activates strictly when "config")
+#:              $3         [Optional] Object key/prefix (or additional_specifier when action is flush-bucket)
+#:              $4         [Optional] Destination directory (get/stale-get), local file (set/set-list), or specifier
+#:              $5         [Optional] Additional bucket specifier for multi-site/distributed scoping
+#:              Environment:
+#:              BUILD_HOME          Resolved automatically from /home/buildhome.dat
+#:              DATASTORE_NO_CACHE  Set to "1" to bypass fresh cache reads completely
+#:              Dependencies:
+#:              - /home/buildhome.dat
+#:              - ${BUILD_HOME}/helpers/services/GetVariableValue.sh
+#:              - ${BUILD_HOME}/helpers/services/LogStatusMessages.sh
+#:              - External binaries: cat, echo, grep, cut, sed, date, stat, mkdir, cp, mv, rm, chmod, basename
+#:              Exit Codes:
+#:              0          Cache hit (fresh or stale fallback) or cache write/invalidation succeeded
+#:              1          Cache miss, expired entry, non-cacheable bucket, or invalid arguments
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+set -e
+
+# Resolve the toolkit root directory from the system tracking file
+if [ -r /home/buildhome.dat ]
+then
+	BUILD_HOME="$(cat /home/buildhome.dat)"
+	[ -r "${BUILD_HOME}/helpers/services/Environment.sh" ] && . "${BUILD_HOME}/helpers/services/Environment.sh"
+
+	if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+	then
+		"${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+		exit 0
+	fi
+
+else
+	echo "Application root configuration file missing at /home/buildhome.dat" >&2
+	exit 1
+fi
+
+log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
+get_variable_value_script="${BUILD_HOME}/helpers/services/GetVariableValue.sh"
+
+# Route status log entries to the centralized logging utility
+status()
+{
+	"${log_status_messages_script}" "${1}" "${2}" 2>/dev/null || true
+}
+
+if [ -z "${1}" ]
+then
+	status "Error: Action argument (<get|stale-get|set|list|stale-list|set-list|invalidate|flush-bucket|flush>) expected."
+	exit 1
+fi
+
+action="${1}"
+
+# Resolve CLOUDHOST and BUILD_IDENTIFIER for build-scoped runtime isolation
+CLOUDHOST="$("${get_variable_value_script}" CLOUDHOST)"
+BUILD_IDENTIFIER="$("${get_variable_value_script}" BUILD_IDENTIFIER)"
+
+cache_root="${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/datastore_cache"
+
+if [ "${action}" = "flush" ]
+then
+	"${RM}" -rf "${cache_root}"
+	exit 0
+fi
+
+bucket_type="${2}"
+
+# Strictly cache only the "config" bucket; everything else passes straight through
+if [ "${bucket_type}" != "config" ]
+then
+	exit 1
+fi
+
+# Determine key and specifier for path isolation
+case "${action}" in
+	get|stale-get|set|set-list)
+		key="${3}"
+		arg4="${4}"
+		specifier="${5}"
+		[ -n "${key}" ] || exit 1
+		;;
+	list|stale-list|invalidate)
+		key="${3}"
+		specifier="${4}"
+		[ -n "${key}" ] || exit 1
+		;;
+	flush-bucket)
+		specifier="${3}"
+		;;
+	*)
+		exit 1
+		;;
+esac
+
+# Isolate caches per active deployment domain (WEBSITE_URL) when no explicit specifier is given
+if [ -z "${specifier}" ]
+then
+	WEBSITE_URL="$("${get_variable_value_script}" WEBSITE_URL 2>/dev/null || true)"
+	specifier="${WEBSITE_URL:-default}"
+fi
+
+safe_spec="$(${ECHO} "${specifier}" | ${SED} 's/[^a-zA-Z0-9_.-]/_/g')"
+bucket_cache_dir="${cache_root}/${bucket_type}/${safe_spec}"
+
+if [ "${action}" = "flush-bucket" ]
+then
+	"${RM}" -rf "${bucket_cache_dir}"
+	exit 0
+fi
+
+safe_key="$(${ECHO} "${key}" | ${SED} 's/[^a-zA-Z0-9_.-]/_/g')"
+
+# Determine TTL in seconds (0 = cache permanently until explicit invalidation or flush)
+get_ttl() {
+	case "${1}" in
+		INSTALLED_SUCCESSFULLY)
+			"${ECHO}" "0"
+			;;
+		*ip/*|*ips/*)
+			"${ECHO}" "30"
+			;;
+		ssl/*)
+			"${ECHO}" "3600"
+			;;
+		*)
+			"${ECHO}" "60"
+			;;
+	esac
+}
+
+is_fresh() {
+	target_path="${1}"
+	ttl_seconds="${2}"
+
+	[ -f "${target_path}" ] || return 1
+	[ "${ttl_seconds}" -eq 0 ] && return 0
+
+	now="$(${DATE} +%s)"
+	mtime="$(${STAT} -c %Y "${target_path}" 2>/dev/null || ${ECHO} 0)"
+	age=$((now - mtime))
+
+	[ "${age}" -lt "${ttl_seconds}" ]
+}
+
+case "${action}" in
+	get)
+		[ "${DATASTORE_NO_CACHE}" = "1" ] && exit 1
+		dest_dir="${arg4}"
+		[ -n "${dest_dir}" ] && [ -d "${dest_dir}" ] || exit 1
+
+		cached_file="${bucket_cache_dir}/obj_${safe_key}"
+		ttl="$(get_ttl "${key}")"
+
+		if is_fresh "${cached_file}" "${ttl}"
+		then
+			target_name="$(${BASENAME} "${key}")"
+			"${CP}" -f "${cached_file}" "${dest_dir}/${target_name}"
+			exit 0
+		fi
+		exit 1
+		;;
+
+	stale-get)
+		dest_dir="${arg4}"
+		[ -n "${dest_dir}" ] && [ -d "${dest_dir}" ] || exit 1
+
+		cached_file="${bucket_cache_dir}/obj_${safe_key}"
+		if [ -f "${cached_file}" ]
+		then
+			target_name="$(${BASENAME} "${key}")"
+			"${CP}" -f "${cached_file}" "${dest_dir}/${target_name}"
+			exit 0
+		fi
+		exit 1
+		;;
+
+	set)
+		source_file="${arg4}"
+		[ -n "${source_file}" ] && [ -f "${source_file}" ] || exit 1
+
+		if [ ! -d "${bucket_cache_dir}" ]
+		then
+			"${MKDIR}" -p "${bucket_cache_dir}"
+			"${CHMOD}" 700 "${cache_root}" "${cache_root}/${bucket_type}" "${bucket_cache_dir}" 2>/dev/null || true
+		fi
+
+		cached_file="${bucket_cache_dir}/obj_${safe_key}"
+		tmp_file="${cached_file}.tmp.$$"
+
+		"${CP}" -f "${source_file}" "${tmp_file}"
+		"${CHMOD}" 600 "${tmp_file}"
+		"${MV}" -f "${tmp_file}" "${cached_file}"
+
+		# Invalidate cached list entries for this bucket specifier so listings stay fresh
+		"${RM}" -f "${bucket_cache_dir}"/list_* 2>/dev/null || true
+		exit 0
+		;;
+
+	list)
+		[ "${DATASTORE_NO_CACHE}" = "1" ] && exit 1
+		cached_list="${bucket_cache_dir}/list_${safe_key}"
+		ttl="$(get_ttl "${key}")"
+
+		if is_fresh "${cached_list}" "${ttl}"
+		then
+			"${CAT}" "${cached_list}"
+			exit 0
+		fi
+		exit 1
+		;;
+
+	stale-list)
+		cached_list="${bucket_cache_dir}/list_${safe_key}"
+		if [ -f "${cached_list}" ]
+		then
+			"${CAT}" "${cached_list}"
+			exit 0
+		fi
+		exit 1
+		;;
+
+	set-list)
+		list_file="${arg4}"
+		[ -n "${list_file}" ] && [ -f "${list_file}" ] || exit 1
+
+		if [ ! -d "${bucket_cache_dir}" ]
+		then
+			"${MKDIR}" -p "${bucket_cache_dir}"
+			"${CHMOD}" 700 "${cache_root}" "${cache_root}/${bucket_type}" "${bucket_cache_dir}" 2>/dev/null || true
+		fi
+
+		cached_list="${bucket_cache_dir}/list_${safe_key}"
+		tmp_file="${cached_list}.tmp.$$"
+
+		"${CP}" -f "${list_file}" "${tmp_file}"
+		"${CHMOD}" 600 "${tmp_file}"
+		"${MV}" -f "${tmp_file}" "${cached_list}"
+		exit 0
+		;;
+
+	invalidate)
+		"${RM}" -f "${bucket_cache_dir}/obj_${safe_key}" "${bucket_cache_dir}"/list_* 2>/dev/null || true
+		exit 0
+		;;
+esac

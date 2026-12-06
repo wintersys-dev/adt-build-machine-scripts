@@ -1,0 +1,130 @@
+#!/bin/sh
+#: Name:        update_dbaas_firewall.sh
+#: Purpose:     Updates the network firewall allow list for a managed Linode DBaaS cluster via CLI.
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       update_dbaas_firewall.sh <database_id> <allow_list>
+#:              update_dbaas_firewall.sh [-h|--help]
+#:              Parameters:
+#:              $1         [Required] The unique Linode platform identifier ID of the active database instance.
+#:              $2         [Required] Comma-separated IP/CIDR allow list string (e.g. "10.0.0.0/24" or "0.0.0.0/0").
+#:              Environment:
+#:              BUILD_HOME Resolved automatically from /home/buildhome.dat
+#:              Dependencies:
+#:              - /home/buildhome.dat
+#:              - LogStatusMessages.sh
+#:              - GetVariableValue.sh
+#:              - External binaries: cat, echo, grep, cut, tr, linode-cli
+#:              Exit Codes:
+#:              0          Target database network access control rules modified cleanly via CLI
+#:              1          Missing context paths, parameter validation error, or CLI failure
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+set -e
+
+# Resolve the toolkit root directory from the system tracking file
+if [ -r /home/buildhome.dat ]
+then
+	BUILD_HOME="$(cat /home/buildhome.dat)"
+	[ -r "${BUILD_HOME}/helpers/services/Environment.sh" ] && . "${BUILD_HOME}/helpers/services/Environment.sh"
+
+	if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+	then
+		"${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+		exit 0
+	fi
+
+else
+	"${ECHO}" "Application framework configuration file missing at /home/buildhome.dat" >&2
+	exit 1
+fi
+
+log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
+get_variable_value_script="${BUILD_HOME}/helpers/services/GetVariableValue.sh"
+
+# Route status log entries to the centralized logging utility
+status()
+{
+	"${log_status_messages_script}" "${1}"
+}
+
+# Validate that both database ID and allow list arguments were provided
+if [ -z "${1}" ] || [ -z "${2}" ]
+then
+	status "Error: Database ID and allow_list parameters are required."
+	status "Usage: $0 <database_id> <allow_list>"
+	exit 1
+fi
+
+database_id="${1}"
+allow_list_raw="${2}"
+
+# Retrieve the cloud provider authentication token from the active deployment context
+TOKEN="$("${get_variable_value_script}" TOKEN)"
+
+if [ -z "${TOKEN}" ]
+then
+	status "Error: Failed to fetch required context variable (TOKEN)."
+	exit 1
+fi
+
+# Resolve Linode API database family slug ('mysql' or 'postgresql') from Field 1
+db_family="$(${ECHO} "${DATABASE_DBaaS_INSTALLATION_TYPE}" | ${AWK} -F':' '{print $1}')"
+case "${db_family}" in
+	MySQL|mysql)
+		db_type="mysql"
+		;;
+	Postgres|PostgreSQL|postgres|postgresql)
+		db_type="postgresql"
+		;;
+	*)
+		status "Error: Unsupported database family '${db_family}' in DATABASE_DBaaS_INSTALLATION_TYPE."
+		exit 1
+		;;
+esac
+
+# Verify that the linode-cli binary is installed and executable
+if [ ! -x /usr/local/bin/linode-cli ]
+then
+	status "Error: Linode CLI binary missing or not executable at /usr/local/bin/linode-cli"
+	exit 1
+fi
+
+# Convert comma-separated CIDRs into space-separated items so linode-cli receives distinct list elements
+allow_list_args="$(${ECHO} "${allow_list_raw}" | ${TR} ',' ' ')"
+
+# Export authentication token temporarily for linode-cli execution
+export LINODE_CLI_TOKEN="${TOKEN}"
+
+# Execute the firewall allow list update via linode-cli with errexit paused
+set +e
+# Intentional unquoted word-splitting on ${allow_list_args} for multi-value CLI option
+cli_output="$(/usr/local/bin/linode-cli databases ${db_type}-update "${database_id}" --allow_list ${allow_list_args} --no-defaults 2>&1)"
+exit_code="$?"
+set -e
+
+# Clear the sensitive token variable immediately after the CLI call finishes
+unset LINODE_CLI_TOKEN
+
+if [ "${exit_code}" -ne 0 ]
+then
+	status "Database ${database_id} firewall allow list failed to update via Linode CLI. Output: ${cli_output}"
+	exit 1
+fi
+
+status "Database ${database_id} firewall access network settings successfully modified via CLI."
+exit 0

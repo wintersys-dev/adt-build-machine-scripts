@@ -1,0 +1,157 @@
+Yes — you can route SQL through ADT's native wrappers (ConnectToRemoteMYSQLDB.sh / ConnectToRemotePostgresDB.sh under ${HOME}/utilities/remote/) instead of manually extracting credentials and calling mysql or psql directly. [1] (https://www.wintersys-initiatives.uk/Agile%20Deployment%20Toolkit/Deployment/ConnectingToCurrentDatabase)
+Using ADT's native scripts handles both self-managed database VMs and managed DBaaS endpoints automatically without hardcoding connection flags. [1] (https://www.wintersys-initiatives.uk/Agile%20Deployment%20Toolkit/Deployment/ConnectingToCurrentDatabase)
+
+One Important Nuance When Piping Into ConnectToRemote*DB.sh
+
+Because ConnectToRemoteMYSQLDB.sh and ConnectToRemotePostgresDB.sh are designed for interactive sessions as well as scripted pipes: [1] (https://www.wintersys-initiatives.uk/Agile%20Deployment%20Toolkit/Deployment/ConnectingToCurrentDatabase)
+1. Default Database Selection: They connect to your application's primary database (DBNAME) by default, so if you put adt_task_locks in adt_ops, explicitly prefix the table name as adt_ops.adt_task_locks (MySQL/MariaDB) or switch databases via \c adt_ops (PostgreSQL). [1] (https://www.wintersys-initiatives.uk/Agile%20Deployment%20Toolkit/Deployment/ConnectingToCurrentDatabase)
+2. Suppressing Table Headers in Output: When piping SQL over stdin (echo "..." | ConnectToRemoteMYSQLDB.sh), mysql and psql normally include column headers (COUNT(*)) or ASCII box borders unless stripped. Using tail -n 1 (or grep -x '1') cleanly extracts the scalar 1 or 0 return value without worrying about interactive formatting flags.
+
+Updated ManageTaskLock.sh Using Native ADT Remote DB Scripts
+
+sh
+#!/bin/sh
+################################################################################
+# Description: Atomic distributed task mutex using ADT's native database
+#              connection utilities (ConnectToRemoteMYSQLDB.sh / PostgresDB.sh).
+#
+# Usage:
+#   Acquire: ./ManageTaskLock.sh acquire "<task_name>" [ttl_seconds]
+#   Renew:   ./ManageTaskLock.sh renew   "<task_name>" [ttl_seconds]
+#   Release: ./ManageTaskLock.sh release "<task_name>"
+################################################################################
+
+ACTION="$1"
+TASK_NAME="$2"
+TTL="${3:-900}"
+
+if [ -z "${ACTION}" ] || [ -z "${TASK_NAME}" ]; then
+    /bin/echo "Usage: $0 <acquire|renew|release> <task_name> [ttl_seconds]" >&2
+    exit 2
+fi
+
+HOME="`/bin/cat /home/homedir.dat`"
+CONFIG="${HOME}/utilities/config/ExtractConfigValue.sh"
+REMOTE_UTILS="${HOME}/utilities/remote"
+NODE_ID="`/bin/hostname`"
+
+DB_TYPE="`${CONFIG} 'DATABASEINSTALLATIONTYPE'`"
+DB_DBAAS_TYPE="`${CONFIG} 'DATABASEDBaaSINSTALLATIONTYPE'`"
+SAFE_TASK="`/bin/echo "${TASK_NAME}" | /bin/sed 's/[^a-zA-Z0-9_.-]/_/g'`"
+
+if /bin/echo "${DB_TYPE} ${DB_DBAAS_TYPE}" | /bin/grep -qi "postgres"; then
+    PG_CONN="${REMOTE_UTILS}/ConnectToRemotePostgresDB.sh"
+
+    case "${ACTION}" in
+        acquire)
+            WON="`{
+                /bin/echo "\c adt_ops"
+                /bin/echo "\t on"
+                /bin/echo "WITH upserted AS (
+                    INSERT INTO adt_task_locks (task_name, locked_by, acquired_at, expires_at)
+                    VALUES ('${SAFE_TASK}', '${NODE_ID}', EXTRACT(EPOCH FROM NOW())::BIGINT, EXTRACT(EPOCH FROM NOW())::BIGINT + ${TTL})
+                    ON CONFLICT (task_name) DO UPDATE
+                        SET locked_by   = EXCLUDED.locked_by,
+                            acquired_at = EXCLUDED.acquired_at,
+                            expires_at  = EXCLUDED.expires_at
+                        WHERE adt_task_locks.expires_at < EXTRACT(EPOCH FROM NOW())::BIGINT
+                    RETURNING locked_by
+                )
+                SELECT COUNT(*) FROM upserted WHERE locked_by = '${NODE_ID}';"
+            } | "${PG_CONN}" 2>/dev/null | /usr/bin/tr -d ' ' | /bin/grep -x '1'`"
+            [ "${WON}" = "1" ] && exit 0 || exit 1
+            ;;
+        renew)
+            RENEWED="`{
+                /bin/echo "\c adt_ops"
+                /bin/echo "\t on"
+                /bin/echo "WITH updated AS (
+                    UPDATE adt_task_locks
+                    SET expires_at = EXTRACT(EPOCH FROM NOW())::BIGINT + ${TTL}
+                    WHERE task_name = '${SAFE_TASK}'
+                      AND locked_by = '${NODE_ID}'
+                      AND expires_at >= EXTRACT(EPOCH FROM NOW())::BIGINT
+                    RETURNING 1
+                )
+                SELECT COUNT(*) FROM updated;"
+            } | "${PG_CONN}" 2>/dev/null | /usr/bin/tr -d ' ' | /bin/grep -x '1'`"
+            [ "${RENEWED}" = "1" ] && exit 0 || exit 1
+            ;;
+        release)
+            {
+                /bin/echo "\c adt_ops"
+                /bin/echo "DELETE FROM adt_task_locks WHERE task_name = '${SAFE_TASK}' AND locked_by = '${NODE_ID}';"
+            } | "${PG_CONN}" >/dev/null 2>&1
+            exit 0
+            ;;
+        *)
+            /bin/echo "Unknown action: ${ACTION}" >&2
+            exit 2
+            ;;
+    esac
+else
+    MYSQL_CONN="${REMOTE_UTILS}/ConnectToRemoteMYSQLDB.sh"
+
+    case "${ACTION}" in
+        acquire)
+            WON="`/bin/echo "
+                INSERT INTO adt_ops.adt_task_locks (task_name, locked_by, acquired_at, expires_at)
+                VALUES ('${SAFE_TASK}', '${NODE_ID}', UNIX_TIMESTAMP(), UNIX_TIMESTAMP() + ${TTL})
+                ON DUPLICATE KEY UPDATE
+                    locked_by   = IF(expires_at < UNIX_TIMESTAMP(), VALUES(locked_by), locked_by),
+                    acquired_at = IF(expires_at < UNIX_TIMESTAMP(), VALUES(acquired_at), acquired_at),
+                    expires_at  = IF(expires_at < UNIX_TIMESTAMP(), VALUES(expires_at), expires_at);
+                SELECT COUNT(*) FROM adt_ops.adt_task_locks
+                WHERE task_name = '${SAFE_TASK}'
+                  AND locked_by = '${NODE_ID}'
+                  AND expires_at >= UNIX_TIMESTAMP();" | "${MYSQL_CONN}" 2>/dev/null | /usr/bin/tr -d ' |+-' | /bin/grep -x '1'`"
+            [ "${WON}" = "1" ] && exit 0 || exit 1
+            ;;
+        renew)
+            RENEWED="`/bin/echo "
+                UPDATE adt_ops.adt_task_locks
+                SET expires_at = UNIX_TIMESTAMP() + ${TTL}
+                WHERE task_name = '${SAFE_TASK}'
+                  AND locked_by = '${NODE_ID}'
+                  AND expires_at >= UNIX_TIMESTAMP();
+                SELECT ROW_COUNT();" | "${MYSQL_CONN}" 2>/dev/null | /usr/bin/tr -d ' |+-' | /bin/grep -x '1'`"
+            [ "${RENEWED}" = "1" ] && exit 0 || exit 1
+            ;;
+        release)
+            /bin/echo "DELETE FROM adt_ops.adt_task_locks WHERE task_name = '${SAFE_TASK}' AND locked_by = '${NODE_ID}';" | "${MYSQL_CONN}" >/dev/null 2>&1
+            exit 0
+            ;;
+        *)
+            /bin/echo "Unknown action: ${ACTION}" >&2
+            exit 2
+            ;;
+    esac
+fi
+Use code with caution.
+
+Why This Is Much Cleaner
+
+• Zero credential handling: All DBUSERNAME, DBPASSWORD, DBIDENTIFIER, SSL/TLS flags, and DBaaS port resolution stay encapsulated inside ConnectToRemoteMYSQLDB.sh and ConnectToRemotePostgresDB.sh.
+• Output-format agnostic: Stripping whitespace/ASCII table characters (tr -d ' |+-' | grep -x '1') ensures it parses reliably regardless of whether your ADT fork invokes mysql with -N -s or standard tabular output. [1] (https://www.wintersys-initiatives.uk/Agile%20Deployment%20Toolkit/Deployment/ConnectingToCurrentDatabase)
+If you run this script from a database node itself in single-node or local-DB configurations, let me know if you also want it to fall back to ConnectToMySQLDB.sh / ConnectToPostgresDB.sh when ConnectToRemote*DB.sh isn't present on that machine type.
+
+
+Yes—keeping database access completely blocked from the autoscalers is more secure, and it aligns cleanly with the webserver-elected locking architecture you just settled on.
+
+Why Blocking DB Access on Autoscalers Improves Security
+
+1. Zero Data-Plane Blast Radius: An autoscaler only needs cloud provider API credentials (to spin VMs up and down). If an autoscaler is ever compromised, blocking its IP at the database firewall ensures an attacker cannot read, dump, or corrupt your production application database (DBNAME).
+2. Smaller Network Attack Surface: Fewer firewall rules and fewer trusted source IPs to maintain or clean up when autoscalers are rebuilt or replaced.
+3. No Need for It Anyway: Because webservers already require database access to serve the application—and your ManageTaskLock.sh design elects a single webserver to run backups and SSL renewals—the autoscaler has zero operational need to talk to the database.
+
+Clean Separation of Duties Across Tiers
+
+
+Tier	Network / Credential Access	Responsibilities
+Autoscaler	Cloud API only (No DB access, No DNS keys)	Monitors load/health and provisions or terminates webserver VMs
+Webservers	Database (DBNAME + adt_ops) + S3 Datastore + DNS API key	Serves app; elects 1 leader via ManageTaskLock.sh to run backups & SSL renewals; syncs certs via SyncSSL.sh
+Database	Accepts connections only from Webserver IPs	Stores application data (DBNAME) and cluster task locks (adt_ops)
+
+Keeping the autoscaler strictly isolated to cloud infrastructure orchestration gives you strong defense-in-depth with zero extra scripts to maintain.
+If you're ready to wrap this into your repository, let me know if you want a final checklist showing where each of the three files (adt_ops init SQL, ManageTaskLock.sh, and the updated SSL/backup hooks) sits across adt-database-scripts and adt-webserver-scripts.
+
