@@ -26,12 +26,6 @@ set -e
 copy_to_autoscaler_script="./CopyToAutoscaler.sh"
 copy_to_webserver_script="./CopyToWebserver.sh"
 
-if [ ! -f  ./ManuallyUpdateSSLCertificate.sh ]
-then
-	"${ECHO}" "Sorry, this script has to be run from the ${BUILD_HOME}/helpers/security subdirectory"
-	exit
-fi
-
 BUILD_HOME="$(cat /home/buildhome.dat)"
 [ -r "${BUILD_HOME}/helpers/services/Environment.sh" ] && . "${BUILD_HOME}/helpers/services/Environment.sh"
 
@@ -39,6 +33,12 @@ if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
 	"${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
 	exit 0
+fi
+
+if [ ! -f  ./ManuallyUpdateSSLCertificate.sh ]
+then
+	"${ECHO}" "Sorry, this script has to be run from the ${BUILD_HOME}/helpers/security subdirectory"
+	exit
 fi
 
 BUILD_IDENTIFIER="$(${CAT} ${BUILD_HOME}/runtime/ACTIVE_BUILD_IDENTIFIER)"
