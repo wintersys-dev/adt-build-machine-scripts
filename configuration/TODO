@@ -1,3 +1,12 @@
+Need to retest everything I have worked on over the last couple of months to integrate the refactoring
+Build scripts on the build machine need to be tested and brought to the point where they fire off the ssh command at least for each machine type
+I have updated the BuildWebserver.sh script with a new style of ssh command the old one wasn't working but will most probably change again with callbacks 
+implemented. 
+I have updated the datastore scripts on the webserver but they need to be tested. When I am happy with them put them on the autoscaler and database repos
+Need to run the tests on the autoscaler as well for machine provisioning, dns and so on
+
+
+
 Saturday
 git  (all three providers) (github api cli gitlab api cli bitbucket api cli)
 
