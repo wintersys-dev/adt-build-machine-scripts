@@ -59,7 +59,6 @@ log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
 get_variable_value_script="${BUILD_HOME}/helpers/services/GetVariableValue.sh"
 get_zone_id_script="${BUILD_HOME}/services/dns/GetZoneID.sh"
 create_zone_script="${BUILD_HOME}/services/dns/CreateZone.sh"
-add_record_script="${BUILD_HOME}/services/dns/cloudflare/${orchestration_tool}/add_record.sh"
 
 set -e
 
@@ -129,6 +128,8 @@ if [ ! -d "${BUILD_HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}" ]
 then
 	orchestration_tool="api"
 fi
+
+add_record_script="${BUILD_HOME}/services/dns/cloudflare/${orchestration_tool}/add_record.sh"
 
 # Build the proxied Cloudflare A-record JSON payload with a 120-second TTL
 json_payload="$(${CAT} <<EOF
