@@ -37,7 +37,6 @@ set_variable_value_script="${BUILD_HOME}/helpers/services/SetVariableValue.sh"
 list_from_datastore_script="${BUILD_HOME}/services/datastore/operations/ListFromDatastore.sh"
 delete_from_datastore_script="${BUILD_HOME}/services/datastore/operations/DeleteFromDatastore.sh"
 put_to_datastore_script="${BUILD_HOME}/services/datastore/operations/PutToDatastore.sh"
-store_config_value_script="/home/${SERVER_USER}/utilities/config/StoreConfigValue.sh"
 is_hardcore_build_script="${BUILD_HOME}/helpers/services/IsHardcoreBuild.sh"
 terminate_server_script="${BUILD_HOME}/services/server/TerminateServer.sh"
 
@@ -81,6 +80,8 @@ SERVER_USER_PASSWORD="$(${CAT} ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTI
 OPTIONS="-o ConnectTimeout=10 -o ConnectionAttempts=5 -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no "
 BUILD_KEY="${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/keys/id_${ALGORITHM}_AGILE_DEPLOYMENT_BUILD_KEY_${BUILD_IDENTIFIER}"
 SUDO="DEBIAN_FRONTEND=noninteractive ${ECHO} ${SERVER_USER_PASSWORD} | ${SUDO} -S "
+
+store_config_value_script="/home/${SERVER_USER}/utilities/config/StoreConfigValue.sh"
 
 #If we are done then we can stop otherwise retry up to 5 times
 while [ "${finished}" != "1" ] && [ "${counter}" -lt "5" ] && [ "${DATABASE_INSTALLATION_TYPE}" != "None" ]
