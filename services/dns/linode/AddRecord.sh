@@ -57,8 +57,6 @@ fi
 
 log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
 get_variable_value_script="${BUILD_HOME}/helpers/services/GetVariableValue.sh"
-get_domains_script="${BUILD_HOME}/services/dns/linode/${orchestration_tool}/get_domains.sh"
-create_record_script="${BUILD_HOME}/services/dns/linode/${orchestration_tool}/create_record.sh"
 
 # Route status log entries to the centralized logging utility
 status()
@@ -110,6 +108,9 @@ if [ ! -d "${BUILD_HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}" ]
 then
 	orchestration_tool="api"
 fi
+
+get_domains_script="${BUILD_HOME}/services/dns/linode/${orchestration_tool}/get_domains.sh"
+create_record_script="${BUILD_HOME}/services/dns/linode/${orchestration_tool}/create_record.sh"
 
 # Query the Linode DNS domain catalog via the active orchestration wrapper
 set +e
