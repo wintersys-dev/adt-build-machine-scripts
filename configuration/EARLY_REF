@@ -4,10 +4,6 @@
 
 3.
 
-=== adt-autoscaler-scripts/utilities/housekeeping/PurgeWebserverIPFromProxy.sh ===
-  Line 40: ${SERVER_USER} referenced before being set on line 50
-           remove_old_ip_from_reverse_proxy_ip_list_script="/home/${SERVER_USER}/services/webserver/configuration/reverseproxy/RemoveOldIPFromReverseProxyIPList.sh"
-
 === adt-build-machine-scripts/application/php/3rd-party/ossn/SetApplicationConfig.sh ===
   Line 59: ${webroot_directory} referenced before being set on line 63
            "${SED}" -i "s;XXXXWEBROOT_DIRECTORYXXXX;${webroot_directory};g" ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/application/${APPLICATION}.dat
