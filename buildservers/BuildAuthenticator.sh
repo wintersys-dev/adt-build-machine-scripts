@@ -74,6 +74,7 @@ SSH_PORT="$("${get_variable_value_script}" SSH_PORT)"
 BUILD_MACHINE_VPC="$("${get_variable_value_script}" BUILD_MACHINE_VPC)"
 WEBSITE_URL="$("${get_variable_value_script}" AUTH_SERVER_URL)"
 NO_AUTHENTICATORS="$("${get_variable_value_script}" NO_AUTHENTICATORS)"
+ALGORITHM="$("${get_variable_value_script}" ALGORITHM)"
 SERVER_USER="$(${CAT} ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/credentials/SERVERUSER)"
 SERVER_USER_PASSWORD="$(${CAT} ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/credentials/SERVERUSERPASSWORD)"
 
