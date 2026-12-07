@@ -55,6 +55,9 @@ else
 	exit 1
 fi
 
+log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
+
+
 # Route status log entries to the centralized logging utility
 status()
 {
@@ -72,7 +75,6 @@ then
 	exit 1
 fi
 
-log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
 create_zone_script="${BUILD_HOME}/services/dns/${DNS_CHOICE}/CreateZone.sh"
 
 # Validate that the required website URL argument was provided
