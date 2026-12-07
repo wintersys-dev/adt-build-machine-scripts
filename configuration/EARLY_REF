@@ -3,42 +3,6 @@
            install_application_language_script="/home/${SERVER_USER}/runtime/installedsoftware/InstallApplicationLanguage.sh"
 
 
-=== adt-autoscaler-scripts/services/dns/cloudflare/AddRecord.sh ===
-  Line 59: ${DNS_CHOICE} referenced before being set on line 74
-           add_record_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/add_record.sh"
-  Line 59: ${orchestration_tool} referenced before being set on line 100
-           add_record_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/add_record.sh"
-
-=== adt-autoscaler-scripts/services/dns/cloudflare/DeleteRecord.sh ===
-  Line 59: ${DNS_CHOICE} referenced before being set on line 72
-           delete_record_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/delete_record.sh"
-  Line 59: ${orchestration_tool} referenced before being set on line 88
-           delete_record_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/delete_record.sh"
-
-=== adt-autoscaler-scripts/services/dns/cloudflare/DeleteRecordByIP.sh ===
-  Line 60: ${DNS_CHOICE} referenced before being set on line 74
-           get_record_id_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/get_record_id.sh"
-  Line 60: ${orchestration_tool} referenced before being set on line 90
-           get_record_id_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/get_record_id.sh"
-
-=== adt-autoscaler-scripts/services/dns/cloudflare/GetIPAddresses.sh ===
-  Line 56: ${DNS_CHOICE} referenced before being set on line 68
-           get_ip_addresses_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/get_ip_addresses.sh"
-  Line 56: ${orchestration_tool} referenced before being set on line 84
-           get_ip_addresses_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/get_ip_addresses.sh"
-
-=== adt-autoscaler-scripts/services/dns/cloudflare/GetRecordID.sh ===
-  Line 57: ${DNS_CHOICE} referenced before being set on line 70
-           get_record_id_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/get_record_id.sh"
-  Line 57: ${orchestration_tool} referenced before being set on line 86
-           get_record_id_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/get_record_id.sh"
-
-=== adt-autoscaler-scripts/services/dns/cloudflare/GetZoneID.sh ===
-  Line 56: ${DNS_CHOICE} referenced before being set on line 68
-           get_zone_id_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/get_zone_id.sh"
-  Line 56: ${orchestration_tool} referenced before being set on line 84
-           get_zone_id_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/get_zone_id.sh"
-
 === adt-autoscaler-scripts/services/dns/linode/AddRecord.sh ===
   Line 58: ${orchestration_tool} referenced before being set on line 83
            get_domains_script="${HOME}/services/dns/linode/${orchestration_tool}/get_domains.sh"
