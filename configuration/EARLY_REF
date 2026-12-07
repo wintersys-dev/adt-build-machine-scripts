@@ -5,54 +5,6 @@
 3.
 
 
-=== adt-autoscaler-scripts/services/security/firewall/KnickersUp.sh ===
-  Line 58: ${firewall_type} referenced before being set on line 74
-           knickers_up_script="${HOME}/services/security/firewall/${firewall_type}/KnickersUp.sh"
-
-=== adt-autoscaler-scripts/services/security/firewall/MonitorFirewall.sh ===
-  Line 57: ${firewall_type} referenced before being set on line 73
-           monitor_firewall_script="${HOME}/services/security/firewall/${firewall_type}/MonitorFirewall.sh"
-
-=== adt-autoscaler-scripts/services/server/GetServerName.sh ===
-  Line 57: ${CLOUDHOST} referenced before being set on line 88
-           get_server_name_script="${HOME}/services/server/${CLOUDHOST}/GetServerName.sh"
-
-=== adt-autoscaler-scripts/services/server/GetServerPrivateIPAddressByPublicIPAddress.sh ===
-  Line 57: ${CLOUDHOST} referenced before being set on line 88
-           get_server_private_ip_address_by_public_ip_address_script="${HOME}/services/server/${CLOUDHOST}/GetServerPrivateIPAddressByPublicIPAddress.sh"
-
-=== adt-autoscaler-scripts/services/server/GetServerPrivateIPAddresses.sh ===
-  Line 57: ${CLOUDHOST} referenced before being set on line 82
-           get_server_private_ip_addresses_script="${HOME}/services/server/${CLOUDHOST}/GetServerPrivateIPAddresses.sh"
-
-=== adt-autoscaler-scripts/services/server/GetServerPublicIPAddressByPrivateIPAddress.sh ===
-  Line 57: ${CLOUDHOST} referenced before being set on line 88
-           get_server_public_ip_address_by_private_ip_address_script="${HOME}/services/server/${CLOUDHOST}/GetServerPublicIPAddressByPrivateIPAddress.sh"
-
-=== adt-autoscaler-scripts/services/server/GetServerPublicIPAddresses.sh ===
-  Line 57: ${CLOUDHOST} referenced before being set on line 82
-           get_server_public_ip_addresses_script="${HOME}/services/server/${CLOUDHOST}/GetServerPublicIPAddresses.sh"
-
-=== adt-autoscaler-scripts/services/server/IsInstanceRunning.sh ===
-  Line 57: ${CLOUDHOST} referenced before being set on line 82
-           is_instance_running_script="${HOME}/services/server/${CLOUDHOST}/IsInstanceRunning.sh"
-
-=== adt-autoscaler-scripts/services/server/ListServerIDs.sh ===
-  Line 57: ${CLOUDHOST} referenced before being set on line 83
-           list_server_i_ds_script="${HOME}/services/server/${CLOUDHOST}/ListServerIDs.sh"
-
-=== adt-autoscaler-scripts/services/server/NumberOfServers.sh ===
-  Line 57: ${CLOUDHOST} referenced before being set on line 82
-           number_of_servers_script="${HOME}/services/server/${CLOUDHOST}/NumberOfServers.sh"
-
-=== adt-autoscaler-scripts/services/server/ProvisionServer.sh ===
-  Line 64: ${CLOUDHOST} referenced before being set on line 93
-           provision_server_script="${HOME}/services/server/${CLOUDHOST}/ProvisionServer.sh"
-
-=== adt-autoscaler-scripts/services/server/TerminateServer.sh ===
-  Line 57: ${CLOUDHOST} referenced before being set on line 88
-           terminate_server_script="${HOME}/services/server/${CLOUDHOST}/TerminateServer.sh"
-
 === adt-autoscaler-scripts/services/server/linode/GetServerName.sh ===
   Line 58: ${orchestration_tool} referenced before being set on line 105
            list_instances_script="${HOME}/services/server/linode/${orchestration_tool}/list_instances.sh"
