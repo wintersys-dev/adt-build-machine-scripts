@@ -29,8 +29,6 @@ BUILD_HOME="$(cat /home/buildhome.dat)"
 get_variable_value_script="${BUILD_HOME}/helpers/services/GetVariableValue.sh"
 get_server_private_ip_addresses_script="${BUILD_HOME}/services/server/GetServerPrivateIPAddresses.sh"
 get_server_public_ip_addresses_script="${BUILD_HOME}/services/server/GetServerPublicIPAddresses.sh"
-bundle_sourcecode_by_application_script="/home/${SERVER_USERNAME}/application/processing/BundleSourcecodeByApplication.sh"
-backup_database_script="/home/${SERVER_USERNAME}/services/git/utilities/BackupDatabase.sh"
 
 WEB_IP=""
 if [ ! -f  ./GenerateLocalBackups.sh ]
@@ -119,6 +117,9 @@ SERVER_USERNAME="$(${CAT} ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}
 SERVER_USER_PASSWORD="$(${CAT} ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/credentials/SERVERUSERPASSWORD)"
 SUDO="DEBIAN_FRONTEND=noninteractive ${ECHO} ${SERVER_USER_PASSWORD} | ${SUDO} -S "
 SSH_PORT="$("${get_variable_value_script}" SSH_PORT)"
+
+bundle_sourcecode_by_application_script="/home/${SERVER_USERNAME}/application/processing/BundleSourcecodeByApplication.sh"
+backup_database_script="/home/${SERVER_USERNAME}/services/git/utilities/BackupDatabase.sh"
 
 "${SSH_KEYGEN}" -f "${HOME}/.ssh/known_hosts" -R [${WEB_IP}]:${SSH_PORT} 2>/dev/null
 
