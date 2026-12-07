@@ -59,15 +59,18 @@ else
 fi
 
 log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
+
+status()
+{
+	"${log_status_messages_script}" "${1}"  "${2}" 2>/dev/null
+}
+
 get_variable_value_script="${BUILD_HOME}/helpers/services/GetVariableValue.sh"
 resolve_bucket_name_script="${BUILD_HOME}/services/datastore/operations/ResolveBucketName.sh"
 perform_move_datastore_object_script="${BUILD_HOME}/services/datastore/operations/${datastore_tool}/PerformMoveDatastoreObject.sh"
 
 # Route status log entries to the centralized logging utility
-status()
-{
-	"${log_status_messages_script}" "${1}"  "${2}" 2>/dev/null
-}
+
 
 # Validate mandatory positional parameters
 if [ -z "${1}" ] || [ -z "${2}" ] || [ -z "${3}" ] || [ -z "${4}" ]
