@@ -3,30 +3,6 @@
            install_application_language_script="/home/${SERVER_USER}/runtime/installedsoftware/InstallApplicationLanguage.sh"
 
 
-=== adt-autoscaler-scripts/services/dns/linode/AddRecord.sh ===
-  Line 58: ${orchestration_tool} referenced before being set on line 83
-           get_domains_script="${HOME}/services/dns/linode/${orchestration_tool}/get_domains.sh"
-
-=== adt-autoscaler-scripts/services/dns/linode/DeleteRecord.sh ===
-  Line 58: ${orchestration_tool} referenced before being set on line 82
-           get_domains_script="${HOME}/services/dns/linode/${orchestration_tool}/get_domains.sh"
-
-=== adt-autoscaler-scripts/services/dns/linode/DeleteRecordByIP.sh ===
-  Line 59: ${DNS_CHOICE} referenced before being set on line 75
-           get_domains_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/get_domains.sh"
-  Line 59: ${orchestration_tool} referenced before being set on line 91
-           get_domains_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/get_domains.sh"
-
-=== adt-autoscaler-scripts/services/dns/linode/GetIPAddresses.sh ===
-  Line 57: ${orchestration_tool} referenced before being set on line 81
-           get_domains_script="${HOME}/services/dns/linode/${orchestration_tool}/get_domains.sh"
-
-=== adt-autoscaler-scripts/services/dns/linode/GetRecordID.sh ===
-  Line 58: ${DNS_CHOICE} referenced before being set on line 73
-           get_domains_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/get_domains.sh"
-  Line 58: ${orchestration_tool} referenced before being set on line 89
-           get_domains_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/get_domains.sh"
-
 === adt-autoscaler-scripts/services/email/SendEmail.sh ===
   Line 63: ${email_util} referenced before being set on line 116
            send_email_script="${HOME}/services/email/${email_util}/SendEmail.sh"
