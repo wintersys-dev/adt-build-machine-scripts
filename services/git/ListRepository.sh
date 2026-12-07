@@ -54,6 +54,8 @@ else
 	exit 1
 fi
 
+log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
+
 # Route status log entries to the centralized logging utility
 status()
 {
@@ -68,6 +70,8 @@ then
 	exit 1
 fi
 
+get_variable_value_script="${BUILD_HOME}/helpers/services/GetVariableValue.sh"
+
 repository_name="${1}"
 repository_provider="${2:-$("${get_variable_value_script}" 'APPLICATION_REPOSITORY_PROVIDER')}"
 repository_ownername="${3:-$("${get_variable_value_script}" 'APPLICATION_REPOSITORY_OWNER')}"
@@ -79,8 +83,6 @@ then
 	exit 1
 fi
 
-log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
-get_variable_value_script="${BUILD_HOME}/helpers/services/GetVariableValue.sh"
 list_repository_script="${BUILD_HOME}/services/git/${repository_provider}/ListRepository.sh"
 
 # Verify provider sub-driver script exists and is executable before delegating
