@@ -54,12 +54,13 @@ else
 	exit 1
 fi
 
+log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
+
 # Route status log entries to the centralized logging utility
 status()
 {
 	"${log_status_messages_script}" "${1}"
 }
-
 
 get_variable_value_script="${BUILD_HOME}/helpers/services/GetVariableValue.sh"
 
@@ -77,9 +78,7 @@ then
 	exit 1
 fi
 
-log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
 get_proxy_dns_ips_script="${BUILD_HOME}/services/dns/${DNS_CHOICE}/GetProxyDNSIPs.sh"
-
 
 # Validate that the required authority flag argument was provided
 if [ -z "${1}" ]
@@ -90,7 +89,6 @@ then
 fi
 
 auth="${1}"
-
 
 # Locate the optional provider-specific GetProxyDNSIPs.sh script
 script_path="${get_proxy_dns_ips_script}"
