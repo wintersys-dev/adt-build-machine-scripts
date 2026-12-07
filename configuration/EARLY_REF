@@ -4,69 +4,6 @@
 
 3.
 
-=== adt-build-machine-scripts/application/php/3rd-party/ossn/SetApplicationConfig.sh ===
-  Line 59: ${webroot_directory} referenced before being set on line 63
-           "${SED}" -i "s;XXXXWEBROOT_DIRECTORYXXXX;${webroot_directory};g" ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/application/${APPLICATION}.dat
-
-=== adt-build-machine-scripts/buildservers/BuildDatabase.sh ===
-  Line 40: ${SERVER_USER} referenced before being set on line 78
-           store_config_value_script="/home/${SERVER_USER}/utilities/config/StoreConfigValue.sh"
-
-=== adt-build-machine-scripts/buildservers/FinaliseBuildProcessing.sh ===
-  Line 35: ${SERVER_USER} referenced before being set on line 97
-           restart_webserver_script="/home/${SERVER_USER}/services/webserver/RestartWebserver.sh"
-  Line 331: ${rp_webserver_installed} referenced before being set on line 336
-           while [ "${rp_webserver_installed}" = "" ]
-  Line 351: ${webserver_installed} referenced before being set on line 356
-           while [ "${webserver_installed}" = "" ]
-
-=== adt-build-machine-scripts/helpers/backup/GenerateLocalBackups.sh ===
-  Line 32: ${SERVER_USERNAME} referenced before being set on line 118
-           bundle_sourcecode_by_application_script="/home/${SERVER_USERNAME}/application/processing/BundleSourcecodeByApplication.sh"
-
-=== adt-build-machine-scripts/helpers/backup/PerformDatabaseBackup.sh ===
-  Line 32: ${SERVER_USERNAME} referenced before being set on line 175
-           extract_config_value_script="/home/${SERVER_USERNAME}/utilities/config/ExtractConfigValue.sh"
-
-=== adt-build-machine-scripts/helpers/backup/PerformWebsiteBackup.sh ===
-  Line 32: ${SERVER_USERNAME} referenced before being set on line 175
-           extract_config_value_script="/home/${SERVER_USERNAME}/utilities/config/ExtractConfigValue.sh"
-
-=== adt-build-machine-scripts/helpers/baseline/PerformDatabaseBaseline.sh ===
-  Line 33: ${SERVER_USERNAME} referenced before being set on line 120
-           extract_config_value_script="/home/${SERVER_USERNAME}/utilities/config/ExtractConfigValue.sh"
-
-=== adt-build-machine-scripts/helpers/baseline/PerformWebsiteBaseline.sh ===
-  Line 33: ${SERVER_USERNAME} referenced before being set on line 120
-           extract_config_value_script="/home/${SERVER_USERNAME}/utilities/config/ExtractConfigValue.sh"
-
-=== adt-build-machine-scripts/helpers/servers/CopyToRemoteMachine.sh ===
-  Line 53: ${SERVER_USER} referenced before being set on line 205
-           "${ECHO}" "Please enter the full path to the directory you would like to copy the file to on the remove machine. The user ${SERVER_USER} must have write permission"
-
-=== adt-build-machine-scripts/helpers/servers/ExecuteOnRemoteMachine.sh ===
-  Line 32: ${SERVER_USERNAME} referenced before being set on line 284
-           take_webserver_offline_script="/home/${SERVER_USERNAME}/webserver/TakeWebserverOffline.sh"
-
-=== adt-build-machine-scripts/selection/SelectBuildIdentifier.sh ===
-  Line 44: ${build_identifier} referenced before being set on line 56
-           while [ "${build_identifier}" = "" ] && [ "$("${is_hardcore_build_script}")" = "0" ]
-
-=== adt-build-machine-scripts/services/datastore/operations/MountDatastore.sh ===
-  Line 45: ${log_status_messages_script} referenced before being set on line 64
-           "${log_status_messages_script}" "${1}"  "${2}"  2>/dev/null
-
-=== adt-build-machine-scripts/services/datastore/operations/MoveDatastoreObject.sh ===
-  Line 64: ${datastore_tool} referenced before being set on line 121
-           perform_move_datastore_object_script="${BUILD_HOME}/services/datastore/operations/${datastore_tool}/PerformMoveDatastoreObject.sh"
-
-=== adt-build-machine-scripts/services/dbaas/AdjustDBaaSFirewall.sh ===
-  Line 58: ${CLOUDHOST} referenced before being set on line 74
-           adjust_d_baa_s_firewall_script="${BUILD_HOME}/services/dbaas/${CLOUDHOST}/AdjustDBaaSFirewall.sh"
-
-=== adt-build-machine-scripts/services/dbaas/ProvisionDBaaS.sh ===
-  Line 57: ${CLOUDHOST} referenced before being set on line 73
-           provision_d_baa_s_script="${BUILD_HOME}/services/dbaas/${CLOUDHOST}/ProvisionDBaaS.sh"
 
 === adt-build-machine-scripts/services/dbaas/linode/AdjustDBaaSFirewall.sh ===
   Line 60: ${CLOUDHOST} referenced before being set on line 70
