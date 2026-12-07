@@ -57,6 +57,8 @@ else
 	exit 1
 fi
 
+log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
+
 # Route status log entries to the centralized logging utility on stderr
 status()
 {
@@ -86,7 +88,6 @@ then
 	exit 1
 fi
 
-log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
 get_file_contents_from_repository_script="${BUILD_HOME}/services/git/${repository_provider}/GetFileContentsFromRepository.sh"
 
 # Verify provider sub-driver script exists and is executable before delegating
