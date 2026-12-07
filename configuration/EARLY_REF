@@ -4,16 +4,6 @@
 
 3.
 
-=== adt-autoscaler-scripts/services/server/linode/ProvisionServer.sh ===
-  Line 68: ${driver_dir} referenced before being set on line 143
-           list_vpcs_script="${driver_dir}/list_vpcs.sh"
-
-=== adt-autoscaler-scripts/services/server/linode/TerminateServer.sh ===
-  Line 60: ${linode_dir} referenced before being set on line 101
-           get_server_name_script="${linode_dir}/GetServerName.sh"
-  Line 62: ${driver_dir} referenced before being set on line 102
-           shutdown_instance_script="${driver_dir}/shutdown_instance.sh"
-
 === adt-autoscaler-scripts/utilities/housekeeping/PurgeWebserverIPFromProxy.sh ===
   Line 40: ${SERVER_USER} referenced before being set on line 50
            remove_old_ip_from_reverse_proxy_ip_list_script="/home/${SERVER_USER}/services/webserver/configuration/reverseproxy/RemoveOldIPFromReverseProxyIPList.sh"
