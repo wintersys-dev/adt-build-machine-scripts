@@ -55,6 +55,14 @@ else
 	exit 1
 fi
 
+log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
+
+# Route status log entries to the centralized logging utility
+status()
+{
+	"${log_status_messages_script}" "${1}" 2>/dev/null
+}
+
 # Resolve the active datastore tool from software.dat and validate its object delete driver
 software_file="${BUILD_HOME}/configuration/software.dat"
 if [ ! -r "${software_file}" ]
@@ -70,16 +78,9 @@ then
 	exit 1
 fi
 
-log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
 get_variable_value_script="${BUILD_HOME}/helpers/services/GetVariableValue.sh"
 resolve_bucket_name_script="${BUILD_HOME}/services/datastore/operations/ResolveBucketName.sh"
 perform_list_datastore_script="${BUILD_HOME}/services/datastore/operations/${datastore_tool}/PerformListDatastore.sh"
-
-# Route status log entries to the centralized logging utility
-status()
-{
-	"${log_status_messages_script}" "${1}" 2>/dev/null
-}
 
 # Validate mandatory positional parameters
 if [ -z "${1}" ]
