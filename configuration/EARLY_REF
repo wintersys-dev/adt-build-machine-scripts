@@ -4,8 +4,6 @@
 
 3.
 
-
-
 === adt-database-scripts/application/InstallApplicationDB.sh ===
   Line 93: ${BUILD_ARCHIVE_CHOICE} referenced before being set on line 95
            if [ "${BUILD_ARCHIVE_CHOICE}" = "" ]
