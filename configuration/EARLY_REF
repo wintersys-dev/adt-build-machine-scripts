@@ -1,0 +1,853 @@
+=== adt-autoscaler-scripts/autoscaler/BuildWebserver.sh ===
+  Line 49: ${SERVER_USER} referenced before being set on line 88
+           install_application_language_script="/home/${SERVER_USER}/runtime/installedsoftware/InstallApplicationLanguage.sh"
+
+=== adt-autoscaler-scripts/autoscaler/DeadOrAliveReverseProxies.sh ===
+  Line 67: ${ip} referenced before being set on line 77
+           if [ "$(${CURL} -s -m 20 --insecure -I "https://${ip}:443/${file}" 2>&1 | ${GREP} "HTTP" | ${GREP} -E "200|301|302|303|authenticate: Basic realm")" != "" ]
+
+=== adt-autoscaler-scripts/autoscaler/RecordNumberOfWebserversRunning.sh ===
+  Line 52: ${no_active} referenced before being set on line 54
+           if [ "${no_active}" = "" ]
+
+=== adt-autoscaler-scripts/services/datastore/operations/DeleteFromDatastore.sh ===
+  Line 45: ${DATASTORE_TOOL} referenced before being set on line 86
+           perform_delete_from_datastore_script="${HOME}/services/datastore/operations/${DATASTORE_TOOL}/PerformDeleteFromDatastore.sh"
+
+=== adt-autoscaler-scripts/services/datastore/operations/GetFromDatastore.sh ===
+  Line 45: ${DATASTORE_TOOL} referenced before being set on line 101
+           perform_get_from_datastore_script="${HOME}/services/datastore/operations/${DATASTORE_TOOL}/PerformGetFromDatastore.sh"
+
+=== adt-autoscaler-scripts/services/datastore/operations/ListFromDatastore.sh ===
+  Line 45: ${DATASTORE_TOOL} referenced before being set on line 101
+           perform_list_from_datastore_script="${HOME}/services/datastore/operations/${DATASTORE_TOOL}/PerformListFromDatastore.sh"
+
+=== adt-autoscaler-scripts/services/datastore/operations/MountDatastore.sh ===
+  Line 45: ${DATASTORE_TOOL} referenced before being set on line 95
+           perform_datastore_mount_script="${HOME}/services/datastore/operations/${DATASTORE_TOOL}/PerformDatastoreMount.sh"
+
+=== adt-autoscaler-scripts/services/datastore/operations/MoveDatastoreObject.sh ===
+  Line 45: ${DATASTORE_TOOL} referenced before being set on line 86
+           perform_move_datastore_object_script="${HOME}/services/datastore/operations/${DATASTORE_TOOL}/PerformMoveDatastoreObject.sh"
+
+=== adt-autoscaler-scripts/services/datastore/operations/PutToDatastore.sh ===
+  Line 45: ${DATASTORE_TOOL} referenced before being set on line 88
+           perform_put_to_datastore_script="${HOME}/services/datastore/operations/${DATASTORE_TOOL}/PerformPutToDatastore.sh"
+
+=== adt-autoscaler-scripts/services/dbaas/AdjustDBaaSFirewall.sh ===
+  Line 65: ${CLOUDHOST} referenced before being set on line 85
+           list_database_script="${HOME}/services/dbaas/${CLOUDHOST}/${orchestration_tool}/${database_engine}/list_database.sh"
+  Line 65: ${orchestration_tool} referenced before being set on line 107
+           list_database_script="${HOME}/services/dbaas/${CLOUDHOST}/${orchestration_tool}/${database_engine}/list_database.sh"
+  Line 65: ${database_engine} referenced before being set on line 99
+           list_database_script="${HOME}/services/dbaas/${CLOUDHOST}/${orchestration_tool}/${database_engine}/list_database.sh"
+
+=== adt-autoscaler-scripts/services/dbaas/linode/cli/mysql/update_database_firewall.sh ===
+  Line 56: ${IFS} referenced before being set on line 57
+           OLD_IFS="${IFS}"
+
+=== adt-autoscaler-scripts/services/dbaas/linode/cli/postgres/update_database_firewall.sh ===
+  Line 56: ${IFS} referenced before being set on line 57
+           OLD_IFS="${IFS}"
+
+=== adt-autoscaler-scripts/services/dns/AddRecord.sh ===
+  Line 56: ${DNS_CHOICE} referenced before being set on line 69
+           add_record_script="${HOME}/services/dns/${DNS_CHOICE}/AddRecord.sh"
+
+=== adt-autoscaler-scripts/services/dns/DeleteRecord.sh ===
+  Line 57: ${DNS_CHOICE} referenced before being set on line 70
+           delete_record_script="${HOME}/services/dns/${DNS_CHOICE}/DeleteRecord.sh"
+
+=== adt-autoscaler-scripts/services/dns/DeleteRecordByIP.sh ===
+  Line 56: ${DNS_CHOICE} referenced before being set on line 69
+           delete_record_by_ip_script="${HOME}/services/dns/${DNS_CHOICE}/DeleteRecordByIP.sh"
+
+=== adt-autoscaler-scripts/services/dns/GetIPAddresses.sh ===
+  Line 51: ${DNS_CHOICE} referenced before being set on line 74
+           get_ip_addresses_script="${HOME}/services/dns/${DNS_CHOICE}/GetIPAddresses.sh"
+
+=== adt-autoscaler-scripts/services/dns/GetRecordID.sh ===
+  Line 57: ${DNS_CHOICE} referenced before being set on line 70
+           get_record_id_script="${HOME}/services/dns/${DNS_CHOICE}/GetRecordID.sh"
+
+=== adt-autoscaler-scripts/services/dns/GetZoneID.sh ===
+  Line 55: ${DNS_CHOICE} referenced before being set on line 67
+           get_zone_id_script="${HOME}/services/dns/${DNS_CHOICE}/GetZoneID.sh"
+
+=== adt-autoscaler-scripts/services/dns/cloudflare/AddRecord.sh ===
+  Line 59: ${DNS_CHOICE} referenced before being set on line 74
+           add_record_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/add_record.sh"
+  Line 59: ${orchestration_tool} referenced before being set on line 100
+           add_record_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/add_record.sh"
+
+=== adt-autoscaler-scripts/services/dns/cloudflare/DeleteRecord.sh ===
+  Line 59: ${DNS_CHOICE} referenced before being set on line 72
+           delete_record_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/delete_record.sh"
+  Line 59: ${orchestration_tool} referenced before being set on line 88
+           delete_record_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/delete_record.sh"
+
+=== adt-autoscaler-scripts/services/dns/cloudflare/DeleteRecordByIP.sh ===
+  Line 60: ${DNS_CHOICE} referenced before being set on line 74
+           get_record_id_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/get_record_id.sh"
+  Line 60: ${orchestration_tool} referenced before being set on line 90
+           get_record_id_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/get_record_id.sh"
+
+=== adt-autoscaler-scripts/services/dns/cloudflare/GetIPAddresses.sh ===
+  Line 56: ${DNS_CHOICE} referenced before being set on line 68
+           get_ip_addresses_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/get_ip_addresses.sh"
+  Line 56: ${orchestration_tool} referenced before being set on line 84
+           get_ip_addresses_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/get_ip_addresses.sh"
+
+=== adt-autoscaler-scripts/services/dns/cloudflare/GetRecordID.sh ===
+  Line 57: ${DNS_CHOICE} referenced before being set on line 70
+           get_record_id_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/get_record_id.sh"
+  Line 57: ${orchestration_tool} referenced before being set on line 86
+           get_record_id_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/get_record_id.sh"
+
+=== adt-autoscaler-scripts/services/dns/cloudflare/GetZoneID.sh ===
+  Line 56: ${DNS_CHOICE} referenced before being set on line 68
+           get_zone_id_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/get_zone_id.sh"
+  Line 56: ${orchestration_tool} referenced before being set on line 84
+           get_zone_id_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/get_zone_id.sh"
+
+=== adt-autoscaler-scripts/services/dns/linode/AddRecord.sh ===
+  Line 58: ${orchestration_tool} referenced before being set on line 83
+           get_domains_script="${HOME}/services/dns/linode/${orchestration_tool}/get_domains.sh"
+
+=== adt-autoscaler-scripts/services/dns/linode/DeleteRecord.sh ===
+  Line 58: ${orchestration_tool} referenced before being set on line 82
+           get_domains_script="${HOME}/services/dns/linode/${orchestration_tool}/get_domains.sh"
+
+=== adt-autoscaler-scripts/services/dns/linode/DeleteRecordByIP.sh ===
+  Line 59: ${DNS_CHOICE} referenced before being set on line 75
+           get_domains_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/get_domains.sh"
+  Line 59: ${orchestration_tool} referenced before being set on line 91
+           get_domains_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/get_domains.sh"
+
+=== adt-autoscaler-scripts/services/dns/linode/GetIPAddresses.sh ===
+  Line 57: ${orchestration_tool} referenced before being set on line 81
+           get_domains_script="${HOME}/services/dns/linode/${orchestration_tool}/get_domains.sh"
+
+=== adt-autoscaler-scripts/services/dns/linode/GetRecordID.sh ===
+  Line 58: ${DNS_CHOICE} referenced before being set on line 73
+           get_domains_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/get_domains.sh"
+  Line 58: ${orchestration_tool} referenced before being set on line 89
+           get_domains_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/get_domains.sh"
+
+=== adt-autoscaler-scripts/services/email/SendEmail.sh ===
+  Line 63: ${email_util} referenced before being set on line 116
+           send_email_script="${HOME}/services/email/${email_util}/SendEmail.sh"
+
+=== adt-autoscaler-scripts/services/git/CloneRepository.sh ===
+  Line 59: ${repository_provider} referenced before being set on line 83
+           clone_repository_script="${HOME}/services/git/${repository_provider}/CloneRepository.sh"
+
+=== adt-autoscaler-scripts/services/git/CreateRepository.sh ===
+  Line 58: ${repository_provider} referenced before being set on line 62
+           create_repository_script="${HOME}/services/git/${repository_provider}/CreateRepository.sh"
+
+=== adt-autoscaler-scripts/services/git/GetProviderURL.sh ===
+  Line 54: ${repository_provider} referenced before being set on line 56
+           get_provider_url_script="${HOME}/services/git/${repository_provider}/GetProviderURL.sh"
+
+=== adt-autoscaler-scripts/services/git/ListRepository.sh ===
+  Line 58: ${repository_provider} referenced before being set on line 69
+           list_repository_script="${HOME}/services/git/${repository_provider}/ListRepository.sh"
+
+=== adt-autoscaler-scripts/services/git/PushToRepository.sh ===
+  Line 61: ${repository_provider} referenced before being set on line 67
+           push_to_repository_script="${HOME}/services/git/${repository_provider}/PushToRepository.sh"
+
+=== adt-autoscaler-scripts/services/git/bitbucket/CloneRepository.sh ===
+  Line 57: ${orchestration_tool} referenced before being set on line 78
+           clone_repository_script="${HOME}/services/git/bitbucket/${orchestration_tool}/clone_repository.sh"
+
+=== adt-autoscaler-scripts/services/git/bitbucket/CreateRepository.sh ===
+  Line 55: ${orchestration_tool} referenced before being set on line 75
+           create_repository_script="${HOME}/services/git/bitbucket/${orchestration_tool}/create_repository.sh"
+
+=== adt-autoscaler-scripts/services/git/bitbucket/ListRepository.sh ===
+  Line 55: ${orchestration_tool} referenced before being set on line 74
+           list_repository_script="${HOME}/services/git/bitbucket/${orchestration_tool}/list_repository.sh"
+
+=== adt-autoscaler-scripts/services/git/bitbucket/PushToRepository.sh ===
+  Line 61: ${orchestration_tool} referenced before being set on line 93
+           push_to_repository_script="${HOME}/services/git/bitbucket/${orchestration_tool}/push_to_repository.sh"
+
+=== adt-autoscaler-scripts/services/git/github/CloneRepository.sh ===
+  Line 57: ${orchestration_tool} referenced before being set on line 79
+           clone_repository_script="${HOME}/services/git/github/${orchestration_tool}/clone_repository.sh"
+
+=== adt-autoscaler-scripts/services/git/github/CreateRepository.sh ===
+  Line 55: ${orchestration_tool} referenced before being set on line 75
+           create_repository_script="${HOME}/services/git/github/${orchestration_tool}/create_repository.sh"
+
+=== adt-autoscaler-scripts/services/git/github/ListRepository.sh ===
+  Line 55: ${orchestration_tool} referenced before being set on line 74
+           list_repository_script="${HOME}/services/git/github/${orchestration_tool}/list_repository.sh"
+
+=== adt-autoscaler-scripts/services/git/github/PushToRepository.sh ===
+  Line 60: ${orchestration_tool} referenced before being set on line 91
+           push_to_repository_script="${HOME}/services/git/github/${orchestration_tool}/push_to_repository.sh"
+
+=== adt-autoscaler-scripts/services/git/gitlab/CloneRepository.sh ===
+  Line 57: ${orchestration_tool} referenced before being set on line 79
+           clone_repository_script="${HOME}/services/git/gitlab/${orchestration_tool}/clone_repository.sh"
+
+=== adt-autoscaler-scripts/services/git/gitlab/CreateRepository.sh ===
+  Line 55: ${orchestration_tool} referenced before being set on line 75
+           create_repository_script="${HOME}/services/git/gitlab/${orchestration_tool}/create_repository.sh"
+
+=== adt-autoscaler-scripts/services/git/gitlab/ListRepository.sh ===
+  Line 55: ${orchestration_tool} referenced before being set on line 74
+           list_repository_script="${HOME}/services/git/gitlab/${orchestration_tool}/list_repository.sh"
+
+=== adt-autoscaler-scripts/services/git/gitlab/PushToRepository.sh ===
+  Line 61: ${orchestration_tool} referenced before being set on line 93
+           push_to_repository_script="${HOME}/services/git/gitlab/${orchestration_tool}/push_to_repository.sh"
+
+=== adt-autoscaler-scripts/services/security/firewall/KnickersUp.sh ===
+  Line 58: ${firewall_type} referenced before being set on line 74
+           knickers_up_script="${HOME}/services/security/firewall/${firewall_type}/KnickersUp.sh"
+
+=== adt-autoscaler-scripts/services/security/firewall/MonitorFirewall.sh ===
+  Line 57: ${firewall_type} referenced before being set on line 73
+           monitor_firewall_script="${HOME}/services/security/firewall/${firewall_type}/MonitorFirewall.sh"
+
+=== adt-autoscaler-scripts/services/server/GetServerName.sh ===
+  Line 57: ${CLOUDHOST} referenced before being set on line 88
+           get_server_name_script="${HOME}/services/server/${CLOUDHOST}/GetServerName.sh"
+
+=== adt-autoscaler-scripts/services/server/GetServerPrivateIPAddressByPublicIPAddress.sh ===
+  Line 57: ${CLOUDHOST} referenced before being set on line 88
+           get_server_private_ip_address_by_public_ip_address_script="${HOME}/services/server/${CLOUDHOST}/GetServerPrivateIPAddressByPublicIPAddress.sh"
+
+=== adt-autoscaler-scripts/services/server/GetServerPrivateIPAddresses.sh ===
+  Line 57: ${CLOUDHOST} referenced before being set on line 82
+           get_server_private_ip_addresses_script="${HOME}/services/server/${CLOUDHOST}/GetServerPrivateIPAddresses.sh"
+
+=== adt-autoscaler-scripts/services/server/GetServerPublicIPAddressByPrivateIPAddress.sh ===
+  Line 57: ${CLOUDHOST} referenced before being set on line 88
+           get_server_public_ip_address_by_private_ip_address_script="${HOME}/services/server/${CLOUDHOST}/GetServerPublicIPAddressByPrivateIPAddress.sh"
+
+=== adt-autoscaler-scripts/services/server/GetServerPublicIPAddresses.sh ===
+  Line 57: ${CLOUDHOST} referenced before being set on line 82
+           get_server_public_ip_addresses_script="${HOME}/services/server/${CLOUDHOST}/GetServerPublicIPAddresses.sh"
+
+=== adt-autoscaler-scripts/services/server/IsInstanceRunning.sh ===
+  Line 57: ${CLOUDHOST} referenced before being set on line 82
+           is_instance_running_script="${HOME}/services/server/${CLOUDHOST}/IsInstanceRunning.sh"
+
+=== adt-autoscaler-scripts/services/server/ListServerIDs.sh ===
+  Line 57: ${CLOUDHOST} referenced before being set on line 83
+           list_server_i_ds_script="${HOME}/services/server/${CLOUDHOST}/ListServerIDs.sh"
+
+=== adt-autoscaler-scripts/services/server/NumberOfServers.sh ===
+  Line 57: ${CLOUDHOST} referenced before being set on line 82
+           number_of_servers_script="${HOME}/services/server/${CLOUDHOST}/NumberOfServers.sh"
+
+=== adt-autoscaler-scripts/services/server/ProvisionServer.sh ===
+  Line 64: ${CLOUDHOST} referenced before being set on line 93
+           provision_server_script="${HOME}/services/server/${CLOUDHOST}/ProvisionServer.sh"
+
+=== adt-autoscaler-scripts/services/server/TerminateServer.sh ===
+  Line 57: ${CLOUDHOST} referenced before being set on line 88
+           terminate_server_script="${HOME}/services/server/${CLOUDHOST}/TerminateServer.sh"
+
+=== adt-autoscaler-scripts/services/server/linode/GetServerName.sh ===
+  Line 58: ${orchestration_tool} referenced before being set on line 105
+           list_instances_script="${HOME}/services/server/linode/${orchestration_tool}/list_instances.sh"
+
+=== adt-autoscaler-scripts/services/server/linode/GetServerPrivateIPAddressByPublicIPAddress.sh ===
+  Line 58: ${orchestration_tool} referenced before being set on line 105
+           get_vpc_ips_script="${HOME}/services/server/linode/${orchestration_tool}/get_vpc_ips.sh"
+
+=== adt-autoscaler-scripts/services/server/linode/GetServerPrivateIPAddresses.sh ===
+  Line 58: ${orchestration_tool} referenced before being set on line 82
+           get_instance_ips_script="${HOME}/services/server/linode/${orchestration_tool}/get_instance_ips.sh"
+
+=== adt-autoscaler-scripts/services/server/linode/GetServerPublicIPAddressByPrivateIPAddress.sh ===
+  Line 44: ${orchestration_tool} referenced before being set on line 68
+           get_vpc_ips_script="${HOME}/services/server/linode/${orchestration_tool}/get_vpc_ips.sh"
+
+=== adt-autoscaler-scripts/services/server/linode/GetServerPublicIPAddresses.sh ===
+  Line 43: ${orchestration_tool} referenced before being set on line 67
+           list_instances_script="${HOME}/services/server/linode/${orchestration_tool}/list_instances.sh"
+
+=== adt-autoscaler-scripts/services/server/linode/IsInstanceRunning.sh ===
+  Line 58: ${orchestration_tool} referenced before being set on line 82
+           list_instances_script="${HOME}/services/server/linode/${orchestration_tool}/list_instances.sh"
+
+=== adt-autoscaler-scripts/services/server/linode/ListServerIDs.sh ===
+  Line 58: ${orchestration_tool} referenced before being set on line 99
+           list_instances_script="${HOME}/services/server/linode/${orchestration_tool}/list_instances.sh"
+
+=== adt-autoscaler-scripts/services/server/linode/NumberOfServers.sh ===
+  Line 58: ${orchestration_tool} referenced before being set on line 82
+           list_instances_script="${HOME}/services/server/linode/${orchestration_tool}/list_instances.sh"
+
+=== adt-autoscaler-scripts/services/server/linode/ProvisionServer.sh ===
+  Line 68: ${driver_dir} referenced before being set on line 143
+           list_vpcs_script="${driver_dir}/list_vpcs.sh"
+
+=== adt-autoscaler-scripts/services/server/linode/TerminateServer.sh ===
+  Line 60: ${linode_dir} referenced before being set on line 101
+           get_server_name_script="${linode_dir}/GetServerName.sh"
+  Line 62: ${driver_dir} referenced before being set on line 102
+           shutdown_instance_script="${driver_dir}/shutdown_instance.sh"
+
+=== adt-autoscaler-scripts/utilities/housekeeping/PurgeWebserverIPFromProxy.sh ===
+  Line 40: ${SERVER_USER} referenced before being set on line 50
+           remove_old_ip_from_reverse_proxy_ip_list_script="/home/${SERVER_USER}/services/webserver/configuration/reverseproxy/RemoveOldIPFromReverseProxyIPList.sh"
+
+=== adt-build-machine-scripts/application/php/3rd-party/ossn/SetApplicationConfig.sh ===
+  Line 59: ${webroot_directory} referenced before being set on line 63
+           "${SED}" -i "s;XXXXWEBROOT_DIRECTORYXXXX;${webroot_directory};g" ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/application/${APPLICATION}.dat
+
+=== adt-build-machine-scripts/buildservers/BuildDatabase.sh ===
+  Line 40: ${SERVER_USER} referenced before being set on line 78
+           store_config_value_script="/home/${SERVER_USER}/utilities/config/StoreConfigValue.sh"
+
+=== adt-build-machine-scripts/buildservers/FinaliseBuildProcessing.sh ===
+  Line 35: ${SERVER_USER} referenced before being set on line 97
+           restart_webserver_script="/home/${SERVER_USER}/services/webserver/RestartWebserver.sh"
+  Line 331: ${rp_webserver_installed} referenced before being set on line 336
+           while [ "${rp_webserver_installed}" = "" ]
+  Line 351: ${webserver_installed} referenced before being set on line 356
+           while [ "${webserver_installed}" = "" ]
+
+=== adt-build-machine-scripts/helpers/backup/GenerateLocalBackups.sh ===
+  Line 32: ${SERVER_USERNAME} referenced before being set on line 118
+           bundle_sourcecode_by_application_script="/home/${SERVER_USERNAME}/application/processing/BundleSourcecodeByApplication.sh"
+
+=== adt-build-machine-scripts/helpers/backup/PerformDatabaseBackup.sh ===
+  Line 32: ${SERVER_USERNAME} referenced before being set on line 175
+           extract_config_value_script="/home/${SERVER_USERNAME}/utilities/config/ExtractConfigValue.sh"
+
+=== adt-build-machine-scripts/helpers/backup/PerformWebsiteBackup.sh ===
+  Line 32: ${SERVER_USERNAME} referenced before being set on line 175
+           extract_config_value_script="/home/${SERVER_USERNAME}/utilities/config/ExtractConfigValue.sh"
+
+=== adt-build-machine-scripts/helpers/baseline/PerformDatabaseBaseline.sh ===
+  Line 33: ${SERVER_USERNAME} referenced before being set on line 120
+           extract_config_value_script="/home/${SERVER_USERNAME}/utilities/config/ExtractConfigValue.sh"
+
+=== adt-build-machine-scripts/helpers/baseline/PerformWebsiteBaseline.sh ===
+  Line 33: ${SERVER_USERNAME} referenced before being set on line 120
+           extract_config_value_script="/home/${SERVER_USERNAME}/utilities/config/ExtractConfigValue.sh"
+
+=== adt-build-machine-scripts/helpers/servers/CopyToRemoteMachine.sh ===
+  Line 53: ${SERVER_USER} referenced before being set on line 205
+           "${ECHO}" "Please enter the full path to the directory you would like to copy the file to on the remove machine. The user ${SERVER_USER} must have write permission"
+
+=== adt-build-machine-scripts/helpers/servers/ExecuteOnRemoteMachine.sh ===
+  Line 32: ${SERVER_USERNAME} referenced before being set on line 284
+           take_webserver_offline_script="/home/${SERVER_USERNAME}/webserver/TakeWebserverOffline.sh"
+
+=== adt-build-machine-scripts/selection/SelectBuildIdentifier.sh ===
+  Line 44: ${build_identifier} referenced before being set on line 56
+           while [ "${build_identifier}" = "" ] && [ "$("${is_hardcore_build_script}")" = "0" ]
+
+=== adt-build-machine-scripts/services/datastore/operations/MountDatastore.sh ===
+  Line 45: ${log_status_messages_script} referenced before being set on line 64
+           "${log_status_messages_script}" "${1}"  "${2}"  2>/dev/null
+
+=== adt-build-machine-scripts/services/datastore/operations/MoveDatastoreObject.sh ===
+  Line 64: ${datastore_tool} referenced before being set on line 121
+           perform_move_datastore_object_script="${BUILD_HOME}/services/datastore/operations/${datastore_tool}/PerformMoveDatastoreObject.sh"
+
+=== adt-build-machine-scripts/services/dbaas/AdjustDBaaSFirewall.sh ===
+  Line 58: ${CLOUDHOST} referenced before being set on line 74
+           adjust_d_baa_s_firewall_script="${BUILD_HOME}/services/dbaas/${CLOUDHOST}/AdjustDBaaSFirewall.sh"
+
+=== adt-build-machine-scripts/services/dbaas/ProvisionDBaaS.sh ===
+  Line 57: ${CLOUDHOST} referenced before being set on line 73
+           provision_d_baa_s_script="${BUILD_HOME}/services/dbaas/${CLOUDHOST}/ProvisionDBaaS.sh"
+
+=== adt-build-machine-scripts/services/dbaas/linode/AdjustDBaaSFirewall.sh ===
+  Line 60: ${CLOUDHOST} referenced before being set on line 70
+           obtain_dbaas_id_script="${BUILD_HOME}/services/dbaas/${CLOUDHOST}/${orchestration_tool}/obtain_dbaas_id.sh"
+  Line 60: ${orchestration_tool} referenced before being set on line 87
+           obtain_dbaas_id_script="${BUILD_HOME}/services/dbaas/${CLOUDHOST}/${orchestration_tool}/obtain_dbaas_id.sh"
+
+=== adt-build-machine-scripts/services/dbaas/linode/ProvisionDBaaS.sh ===
+  Line 61: ${CLOUDHOST} referenced before being set on line 83
+           verify_selected_engine_script="${BUILD_HOME}/services/dbaas/${CLOUDHOST}/${orchestration_tool}/verify_selected_engine.sh"
+  Line 61: ${orchestration_tool} referenced before being set on line 104
+           verify_selected_engine_script="${BUILD_HOME}/services/dbaas/${CLOUDHOST}/${orchestration_tool}/verify_selected_engine.sh"
+
+=== adt-build-machine-scripts/services/dns/AddRecord.sh ===
+  Line 63: ${log_status_messages_script} referenced before being set on line 82
+           "${log_status_messages_script}" "${1}"
+  Line 71: ${auth} referenced before being set on line 96
+           if [ "${auth}" = "yes" ]
+
+=== adt-build-machine-scripts/services/dns/CreateZone.sh ===
+  Line 61: ${log_status_messages_script} referenced before being set on line 75
+           "${log_status_messages_script}" "${1}"
+
+=== adt-build-machine-scripts/services/dns/DeleteRecord.sh ===
+  Line 63: ${log_status_messages_script} referenced before being set on line 82
+           "${log_status_messages_script}" "${1}"
+  Line 71: ${auth} referenced before being set on line 96
+           if [ "${auth}" = "yes" ]
+
+=== adt-build-machine-scripts/services/dns/GetAllRecordIDs.sh ===
+  Line 62: ${log_status_messages_script} referenced before being set on line 81
+           "${log_status_messages_script}" "${1}"
+  Line 70: ${auth} referenced before being set on line 94
+           if [ "${auth}" = "yes" ]
+
+=== adt-build-machine-scripts/services/dns/GetProxyDNSIPs.sh ===
+  Line 60: ${log_status_messages_script} referenced before being set on line 80
+           "${log_status_messages_script}" "${1}"
+  Line 69: ${auth} referenced before being set on line 92
+           if [ "${auth}" = "yes" ]
+
+=== adt-build-machine-scripts/services/dns/GetZoneID.sh ===
+  Line 61: ${log_status_messages_script} referenced before being set on line 97
+           "${log_status_messages_script}" "${1}"
+
+=== adt-build-machine-scripts/services/dns/cloudflare/AddRecord.sh ===
+  Line 62: ${orchestration_tool} referenced before being set on line 120
+           add_record_script="${BUILD_HOME}/services/dns/cloudflare/${orchestration_tool}/add_record.sh"
+
+=== adt-build-machine-scripts/services/dns/cloudflare/CreateZone.sh ===
+  Line 59: ${orchestration_tool} referenced before being set on line 96
+           create_zone_script="${BUILD_HOME}/services/dns/cloudflare/${orchestration_tool}/create_zone.sh"
+
+=== adt-build-machine-scripts/services/dns/cloudflare/DeleteRecord.sh ===
+  Line 63: ${orchestration_tool} referenced before being set on line 119
+           delete_record_script="${BUILD_HOME}/services/dns/cloudflare/${orchestration_tool}/delete_record.sh"
+
+=== adt-build-machine-scripts/services/dns/cloudflare/GetAllRecordIDs.sh ===
+  Line 62: ${orchestration_tool} referenced before being set on line 119
+           get_all_record_ids_script="${BUILD_HOME}/services/dns/cloudflare/${orchestration_tool}/get_all_record_ids.sh"
+
+=== adt-build-machine-scripts/services/dns/cloudflare/GetZoneID.sh ===
+  Line 59: ${orchestration_tool} referenced before being set on line 94
+           get_zone_id_script="${BUILD_HOME}/services/dns/cloudflare/${orchestration_tool}/get_zone_id.sh"
+
+=== adt-build-machine-scripts/services/dns/digitalocean/api/AddRecord.sh ===
+  Line 95: ${domain_id} referenced before being set on line 97
+           while [ "${count}" -lt "5" ] && [ "${domain_id}" = "" ]
+
+=== adt-build-machine-scripts/services/dns/digitalocean/cli/AddRecord.sh ===
+  Line 95: ${domain_id} referenced before being set on line 97
+           while [ "${count}" -lt "5" ] && [ "${domain_id}" = "" ]
+
+=== adt-build-machine-scripts/services/dns/exoscale/api/AddRecord.sh ===
+  Line 95: ${domain_id} referenced before being set on line 97
+           while [ "${count}" -lt "5" ] && [ "${domain_id}" = "" ]
+
+=== adt-build-machine-scripts/services/dns/exoscale/cli/AddRecord.sh ===
+  Line 95: ${domain_id} referenced before being set on line 97
+           while [ "${count}" -lt "5" ] && [ "${domain_id}" = "" ]
+
+=== adt-build-machine-scripts/services/dns/linode/AddRecord.sh ===
+  Line 60: ${orchestration_tool} referenced before being set on line 101
+           get_domains_script="${BUILD_HOME}/services/dns/linode/${orchestration_tool}/get_domains.sh"
+
+=== adt-build-machine-scripts/services/dns/linode/CreateZone.sh ===
+  Line 60: ${DNS_CHOICE} referenced before being set on line 88
+           get_domains_script="${BUILD_HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/get_domains.sh"
+  Line 60: ${orchestration_tool} referenced before being set on line 106
+           get_domains_script="${BUILD_HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/get_domains.sh"
+
+=== adt-build-machine-scripts/services/dns/linode/DeleteRecord.sh ===
+  Line 59: ${orchestration_tool} referenced before being set on line 87
+           get_domains_script="${BUILD_HOME}/services/dns/linode/${orchestration_tool}/get_domains.sh"
+
+=== adt-build-machine-scripts/services/dns/linode/GetAllRecordIDs.sh ===
+  Line 58: ${orchestration_tool} referenced before being set on line 87
+           get_domains_script="${BUILD_HOME}/services/dns/linode/${orchestration_tool}/get_domains.sh"
+
+=== adt-build-machine-scripts/services/dns/vultr/api/AddRecord.sh ===
+  Line 95: ${domain_id} referenced before being set on line 97
+           while [ "${count}" -lt "5" ] && [ "${domain_id}" = "" ]
+
+=== adt-build-machine-scripts/services/dns/vultr/cli/AddRecord.sh ===
+  Line 95: ${domain_id} referenced before being set on line 97
+           while [ "${count}" -lt "5" ] && [ "${domain_id}" = "" ]
+
+=== adt-build-machine-scripts/services/email/SendEmail.sh ===
+  Line 64: ${email_util} referenced before being set on line 110
+           send_email_script="${BUILD_HOME}/services/email/${email_util}/SendEmail.sh"
+  Line 124: ${content_type} referenced before being set on line 126
+           if [ -z "${content_type}" ]
+
+=== adt-build-machine-scripts/services/git/CloneRepository.sh ===
+  Line 61: ${log_status_messages_script} referenced before being set on line 78
+           "${log_status_messages_script}" "${1}" 2>/dev/null
+  Line 75: ${get_variable_value_script} referenced before being set on line 79
+           repository_provider="${4:-$("${get_variable_value_script}" 'APPLICATION_REPOSITORY_PROVIDER')}"
+
+=== adt-build-machine-scripts/services/git/GetFileContentsFromRepository.sh ===
+  Line 63: ${log_status_messages_script} referenced before being set on line 89
+           "${log_status_messages_script}" "${1}"
+
+=== adt-build-machine-scripts/services/git/ListRepository.sh ===
+  Line 60: ${log_status_messages_script} referenced before being set on line 82
+           "${log_status_messages_script}" "${1}" 2>/dev/null
+  Line 72: ${get_variable_value_script} referenced before being set on line 83
+           repository_provider="${2:-$("${get_variable_value_script}" 'APPLICATION_REPOSITORY_PROVIDER')}"
+
+=== adt-build-machine-scripts/services/git/bitbucket/CloneRepository.sh ===
+  Line 58: ${orchestration_tool} referenced before being set on line 84
+           clone_repository_script="${BUILD_HOME}/services/git/bitbucket/${orchestration_tool}/clone_repository.sh"
+
+=== adt-build-machine-scripts/services/git/bitbucket/GetFileContentsFromRepository.sh ===
+  Line 59: ${orchestration_tool} referenced before being set on line 85
+           get_file_contents_script="${BUILD_HOME}/services/git/bitbucket/${orchestration_tool}/get_file_contents.sh"
+
+=== adt-build-machine-scripts/services/git/bitbucket/ListRepository.sh ===
+  Line 57: ${orchestration_tool} referenced before being set on line 81
+           list_repository_script="${BUILD_HOME}/services/git/bitbucket/${orchestration_tool}/list_repository.sh"
+
+=== adt-build-machine-scripts/services/git/github/CloneRepository.sh ===
+  Line 58: ${orchestration_tool} referenced before being set on line 86
+           clone_repository_script="${BUILD_HOME}/services/git/github/${orchestration_tool}/clone_repository.sh"
+
+=== adt-build-machine-scripts/services/git/github/ListRepository.sh ===
+  Line 57: ${orchestration_tool} referenced before being set on line 82
+           list_repository_script="${BUILD_HOME}/services/git/github/${orchestration_tool}/list_repository.sh"
+
+=== adt-build-machine-scripts/services/git/gitlab/CloneRepository.sh ===
+  Line 58: ${orchestration_tool} referenced before being set on line 86
+           clone_repository_script="${BUILD_HOME}/services/git/gitlab/${orchestration_tool}/clone_repository.sh"
+
+=== adt-build-machine-scripts/services/git/gitlab/GetFileContentsFromRepository.sh ===
+  Line 59: ${orchestration_tool} referenced before being set on line 86
+           get_file_contents_script="${BUILD_HOME}/services/git/gitlab/${orchestration_tool}/get_file_contents.sh"
+
+=== adt-build-machine-scripts/services/git/gitlab/ListRepository.sh ===
+  Line 57: ${orchestration_tool} referenced before being set on line 82
+           list_repository_script="${BUILD_HOME}/services/git/gitlab/${orchestration_tool}/list_repository.sh"
+
+=== adt-build-machine-scripts/services/security/firewall/InitialiseFirewall.sh ===
+  Line 73: ${BUILD_IDENTIFIER} referenced before being set on line 75
+           if [ -z "${BUILD_IDENTIFIER}" ] && [ -r "${BUILD_HOME}/runtime/ACTIVE_BUILD_IDENTIFIER" ]
+
+=== adt-build-machine-scripts/services/security/firewall/exoscale/ConfigureNativeFirewall.sh ===
+  Line 57: ${BUILD_IDENTIFIER} referenced before being set on line 68
+           "${EXO}" compute security-group rule add "${firewall_name}-${BUILD_IDENTIFIER}" --protocol tcp --network "${ip_address}" --port "${port}" &
+
+=== adt-build-machine-scripts/services/security/ssl/ProvisionAndArrangeSSLCertificate.sh ===
+  Line 63: ${ssl_provider} referenced before being set on line 93
+           obtain_ssl_certificate_script="${BUILD_HOME}/services/security/ssl/${ssl_provider}/ObtainSSLCertificate.sh"
+
+=== adt-build-machine-scripts/services/security/ssl/acme/ObtainSSLCertificate.sh ===
+  Line 65: ${acme_home} referenced before being set on line 144
+           acme_script="${acme_home}/acme.sh"
+  Line 68: ${DNS_CHOICE} referenced before being set on line 98
+           apply_override_and_issue_script="${BUILD_HOME}/services/security/ssl/acme/${DNS_CHOICE}/ApplyOverrideAndIssue.sh"
+
+=== adt-build-machine-scripts/services/security/ssl/lego/ObtainSSLCertificate.sh ===
+  Line 65: ${DNS_CHOICE} referenced before being set on line 93
+           load_credentials_script="${BUILD_HOME}/services/security/ssl/lego/${DNS_CHOICE}/LoadCredentials.sh"
+
+=== adt-build-machine-scripts/templatedconfigurations/ValidateTemplate.sh ===
+  Line 58: ${key} referenced before being set on line 83
+           case "${key}" in
+  Line 60: ${log_command} referenced before being set on line 164
+           ${log_command} "Security error on line ${line_num}: template cannot override protected variable '${key}'"
+  Line 263: ${S3_HOST_BASE} referenced before being set on line 280
+           for host_base in $("${ECHO}" "${S3_HOST_BASE}" | "${SED}" 's/:/ /g')
+  Line 377: ${IN_PARALLEL} referenced before being set on line 379
+           if ! check_spec "IN_PARALLEL" "${IN_PARALLEL}"
+
+=== adt-build-machine-scripts/templatedconfigurations/templateoverrides/OverrideScript.sh ===
+  Line 38: ${BUILDMACHINE_USER} referenced before being set on line 45
+           BUILD_HOME="/home/${BUILDMACHINE_USER}/adt-build-machine-scripts"
+
+=== adt-build-machine-scripts/templatedconfigurations/templateoverrides/OverrideScriptLinode.sh ===
+  Line 78: ${BUILDMACHINE_SSH_PORT} referenced before being set on line 80
+           if [ "${BUILDMACHINE_SSH_PORT}" = "" ]
+
+=== adt-database-scripts/application/InstallApplicationDB.sh ===
+  Line 93: ${BUILD_ARCHIVE_CHOICE} referenced before being set on line 95
+           if [ "${BUILD_ARCHIVE_CHOICE}" = "" ]
+
+=== adt-database-scripts/application/backup/Backup.sh ===
+  Line 70: ${datastore_ops} referenced before being set on line 178
+           mount_datastore_script="${datastore_ops}/MountDatastore.sh"
+
+=== adt-database-scripts/services/datastore/operations/DeleteFromDatastore.sh ===
+  Line 45: ${DATASTORE_TOOL} referenced before being set on line 86
+           perform_delete_from_datastore_script="${HOME}/services/datastore/operations/${DATASTORE_TOOL}/PerformDeleteFromDatastore.sh"
+
+=== adt-database-scripts/services/datastore/operations/GetFromDatastore.sh ===
+  Line 45: ${DATASTORE_TOOL} referenced before being set on line 101
+           perform_get_from_datastore_script="${HOME}/services/datastore/operations/${DATASTORE_TOOL}/PerformGetFromDatastore.sh"
+
+=== adt-database-scripts/services/datastore/operations/ListFromDatastore.sh ===
+  Line 45: ${DATASTORE_TOOL} referenced before being set on line 101
+           perform_list_from_datastore_script="${HOME}/services/datastore/operations/${DATASTORE_TOOL}/PerformListFromDatastore.sh"
+
+=== adt-database-scripts/services/datastore/operations/MountDatastore.sh ===
+  Line 45: ${DATASTORE_TOOL} referenced before being set on line 95
+           perform_datastore_mount_script="${HOME}/services/datastore/operations/${DATASTORE_TOOL}/PerformDatastoreMount.sh"
+
+=== adt-database-scripts/services/datastore/operations/MoveDatastoreObject.sh ===
+  Line 45: ${DATASTORE_TOOL} referenced before being set on line 86
+           perform_move_datastore_object_script="${HOME}/services/datastore/operations/${DATASTORE_TOOL}/PerformMoveDatastoreObject.sh"
+
+=== adt-database-scripts/services/datastore/operations/PutToDatastore.sh ===
+  Line 45: ${DATASTORE_TOOL} referenced before being set on line 88
+           perform_put_to_datastore_script="${HOME}/services/datastore/operations/${DATASTORE_TOOL}/PerformPutToDatastore.sh"
+
+=== adt-database-scripts/services/email/SendEmail.sh ===
+  Line 63: ${email_util} referenced before being set on line 116
+           send_email_script="${HOME}/services/email/${email_util}/SendEmail.sh"
+
+=== adt-database-scripts/services/git/CloneRepository.sh ===
+  Line 59: ${repository_provider} referenced before being set on line 83
+           clone_repository_script="${HOME}/services/git/${repository_provider}/CloneRepository.sh"
+
+=== adt-database-scripts/services/git/CreateRepository.sh ===
+  Line 58: ${repository_provider} referenced before being set on line 62
+           create_repository_script="${HOME}/services/git/${repository_provider}/CreateRepository.sh"
+
+=== adt-database-scripts/services/git/GetProviderURL.sh ===
+  Line 54: ${repository_provider} referenced before being set on line 56
+           get_provider_url_script="${HOME}/services/git/${repository_provider}/GetProviderURL.sh"
+
+=== adt-database-scripts/services/git/ListRepository.sh ===
+  Line 58: ${repository_provider} referenced before being set on line 69
+           list_repository_script="${HOME}/services/git/${repository_provider}/ListRepository.sh"
+
+=== adt-database-scripts/services/git/PushToRepository.sh ===
+  Line 61: ${repository_provider} referenced before being set on line 67
+           push_to_repository_script="${HOME}/services/git/${repository_provider}/PushToRepository.sh"
+
+=== adt-database-scripts/services/git/bitbucket/CloneRepository.sh ===
+  Line 57: ${orchestration_tool} referenced before being set on line 78
+           clone_repository_script="${HOME}/services/git/bitbucket/${orchestration_tool}/clone_repository.sh"
+
+=== adt-database-scripts/services/git/bitbucket/CreateRepository.sh ===
+  Line 55: ${orchestration_tool} referenced before being set on line 75
+           create_repository_script="${HOME}/services/git/bitbucket/${orchestration_tool}/create_repository.sh"
+
+=== adt-database-scripts/services/git/bitbucket/ListRepository.sh ===
+  Line 55: ${orchestration_tool} referenced before being set on line 74
+           list_repository_script="${HOME}/services/git/bitbucket/${orchestration_tool}/list_repository.sh"
+
+=== adt-database-scripts/services/git/bitbucket/PushToRepository.sh ===
+  Line 61: ${orchestration_tool} referenced before being set on line 93
+           push_to_repository_script="${HOME}/services/git/bitbucket/${orchestration_tool}/push_to_repository.sh"
+
+=== adt-database-scripts/services/git/github/CloneRepository.sh ===
+  Line 57: ${orchestration_tool} referenced before being set on line 79
+           clone_repository_script="${HOME}/services/git/github/${orchestration_tool}/clone_repository.sh"
+
+=== adt-database-scripts/services/git/github/CreateRepository.sh ===
+  Line 55: ${orchestration_tool} referenced before being set on line 75
+           create_repository_script="${HOME}/services/git/github/${orchestration_tool}/create_repository.sh"
+
+=== adt-database-scripts/services/git/github/ListRepository.sh ===
+  Line 55: ${orchestration_tool} referenced before being set on line 74
+           list_repository_script="${HOME}/services/git/github/${orchestration_tool}/list_repository.sh"
+
+=== adt-database-scripts/services/git/github/PushToRepository.sh ===
+  Line 60: ${orchestration_tool} referenced before being set on line 91
+           push_to_repository_script="${HOME}/services/git/github/${orchestration_tool}/push_to_repository.sh"
+
+=== adt-database-scripts/services/git/gitlab/CloneRepository.sh ===
+  Line 57: ${orchestration_tool} referenced before being set on line 79
+           clone_repository_script="${HOME}/services/git/gitlab/${orchestration_tool}/clone_repository.sh"
+
+=== adt-database-scripts/services/git/gitlab/CreateRepository.sh ===
+  Line 55: ${orchestration_tool} referenced before being set on line 75
+           create_repository_script="${HOME}/services/git/gitlab/${orchestration_tool}/create_repository.sh"
+
+=== adt-database-scripts/services/git/gitlab/ListRepository.sh ===
+  Line 55: ${orchestration_tool} referenced before being set on line 74
+           list_repository_script="${HOME}/services/git/gitlab/${orchestration_tool}/list_repository.sh"
+
+=== adt-database-scripts/services/git/gitlab/PushToRepository.sh ===
+  Line 61: ${orchestration_tool} referenced before being set on line 93
+           push_to_repository_script="${HOME}/services/git/gitlab/${orchestration_tool}/push_to_repository.sh"
+
+=== adt-database-scripts/services/security/firewall/KnickersUp.sh ===
+  Line 58: ${firewall_type} referenced before being set on line 74
+           knickers_up_script="${HOME}/services/security/firewall/${firewall_type}/KnickersUp.sh"
+
+=== adt-database-scripts/services/security/firewall/MonitorFirewall.sh ===
+  Line 57: ${firewall_type} referenced before being set on line 73
+           monitor_firewall_script="${HOME}/services/security/firewall/${firewall_type}/MonitorFirewall.sh"
+
+=== adt-webserver-scripts/application/backup/Backup.sh ===
+  Line 48: ${datastore_ops} referenced before being set on line 156
+           mount_datastore_script="${datastore_ops}/MountDatastore.sh"
+
+=== adt-webserver-scripts/application/configuration/InitialiseApplicationConfiguration.sh ===
+  Line 39: ${APPLICATION} referenced before being set on line 43
+           initialise_application_configuration_script="${HOME}/application/configuration/cms/${APPLICATION}/InitialiseApplicationConfiguration.sh"
+
+=== adt-webserver-scripts/application/configuration/SelectHeadFile.sh ===
+  Line 40: ${APPLICATION} referenced before being set on line 44
+           select_head_file_script="${HOME}/application/configuration/cms/${APPLICATION}/SelectHeadFile.sh"
+
+=== adt-webserver-scripts/application/configuration/cms/drupal/InitialiseApplicationConfiguration.sh ===
+  Line 337: ${tag} referenced before being set on line 532
+           theme_list="$(${GREP} "^${tag}_THEMES_TO_INSTALL:" ${HOME}/runtime/application.dat | ${SED} "s/${tag}_THEMES_TO_INSTALL://g")"
+
+=== adt-webserver-scripts/application/configuration/cms/wordpress/InitialiseApplicationConfiguration.sh ===
+  Line 165: ${ready} referenced before being set on line 169
+           while [ "${ready}" = "0" ]
+
+=== adt-webserver-scripts/application/installation/InstallVirginApplication.sh ===
+  Line 39: ${APPLICATION} referenced before being set on line 43
+           install_virgin_application_script="${HOME}/application/installation/cms/${APPLICATION}/InstallVirginApplication.sh"
+
+=== adt-webserver-scripts/application/monitoring/CheckIfApplicationIsInstalled.sh ===
+  Line 39: ${APPLICATION} referenced before being set on line 43
+           check_if_application_is_installed_script="${HOME}/application/monitoring/cms/${APPLICATION}/CheckIfApplicationIsInstalled.sh"
+
+=== adt-webserver-scripts/services/cron/InitialiseCron.sh ===
+  Line 63: ${AUTHENTICATOR_TYPE} referenced before being set on line 176
+           accept_ip_addresses_script="${HOME}/webserver/configuration/authenticator/${AUTHENTICATOR_TYPE}/AcceptIPAddresses.sh"
+
+=== adt-webserver-scripts/services/datastore/filesystem-deltas/SyncFilesystemDeltasViaDB.sh ===
+  Line 45: ${datastore_ops_dir} referenced before being set on line 62
+           list_from_datastore_script="${datastore_ops_dir}/ListFromDatastore.sh"
+
+=== adt-webserver-scripts/services/datastore/filesystem-deltas/SyncFilesystemDeltasViaS3.sh ===
+  Line 48: ${datastore_ops_dir} referenced before being set on line 64
+           datastore_cache_script="${datastore_ops_dir}/DatastoreCache.sh"
+
+=== adt-webserver-scripts/services/datastore/filesystem-deltas/SyncFilesystemsDeltas.sh ===
+  Line 48: ${deltas_dir} referenced before being set on line 59
+           sync_filesystem_deltas_via_db_script="${deltas_dir}/SyncFilesystemDeltasViaDB.sh"
+
+=== adt-webserver-scripts/services/datastore/filesystem-deltas/dbnew.sh ===
+  Line 35: ${HOME} referenced before being set on line 46
+           extract_config_value_script="${HOME}/utilities/config/ExtractConfigValue.sh"
+  Line 38: ${datastore_ops_dir} referenced before being set on line 69
+           list_from_datastore_script="${datastore_ops_dir}/ListFromDatastore.sh"
+
+=== adt-webserver-scripts/services/datastore/filesystem-deltas/s3new.sh ===
+  Line 52: ${datastore_ops_dir} referenced before being set on line 74
+           datastore_cache_script="${datastore_ops_dir}/DatastoreCache.sh"
+
+=== adt-webserver-scripts/services/datastore/filesystems-sync/SyncWebrootDeltas.sh ===
+  Line 43: ${datastore_ops_dir} referenced before being set on line 65
+           list_from_datastore_script="${datastore_ops_dir}/ListFromDatastore.sh"
+
+=== adt-webserver-scripts/services/datastore/filesystems-sync/heavyweight/DeleteHistoricalAdditions.sh ===
+  Line 42: ${datastore_ops} referenced before being set on line 47
+           list_from_datastore_script="${datastore_ops}/ListFromDatastore.sh"
+
+=== adt-webserver-scripts/services/datastore/filesystems-sync/heavyweight/FilesystemsSyncingController.sh ===
+  Line 42: ${datastore_ops} referenced before being set on line 61
+           list_from_datastore_script="${datastore_ops}/ListFromDatastore.sh"
+  Line 45: ${filesync_dir} referenced before being set on line 70
+           process_incoming_historical_filesystem_updates_script="${filesync_dir}/ProcessIncomingHistoricalFilesystemUpdates.sh"
+
+=== adt-webserver-scripts/services/datastore/filesystems-sync/heavyweight/HousekeepAdditionsSyncing.sh ===
+  Line 42: ${datastore_ops} referenced before being set on line 47
+           list_from_datastore_script="${datastore_ops}/ListFromDatastore.sh"
+
+=== adt-webserver-scripts/services/datastore/filesystems-sync/heavyweight/HousekeepDeletionsSyncing.sh ===
+  Line 42: ${datastore_ops} referenced before being set on line 47
+           list_from_datastore_script="${datastore_ops}/ListFromDatastore.sh"
+
+=== adt-webserver-scripts/services/datastore/filesystems-sync/heavyweight/ProcessIncomingFilesystemUpdates.sh ===
+  Line 43: ${datastore_ops} referenced before being set on line 56
+           list_from_datastore_script="${datastore_ops}/ListFromDatastore.sh"
+
+=== adt-webserver-scripts/services/datastore/filesystems-sync/heavyweight/ProcessIncomingHistoricalFilesystemUpdates.sh ===
+  Line 43: ${datastore_ops} referenced before being set on line 56
+           list_from_datastore_script="${datastore_ops}/ListFromDatastore.sh"
+
+=== adt-webserver-scripts/services/datastore/filesystems-sync/heavyweight/ProcessOutgoingFilesystemUpdates.sh ===
+  Line 39: ${datastore_ops} referenced before being set on line 155
+           put_to_datastore_script="${datastore_ops}/PutToDatastore.sh"
+
+=== adt-webserver-scripts/services/email/SendEmail.sh ===
+  Line 63: ${email_util} referenced before being set on line 116
+           send_email_script="${HOME}/services/email/${email_util}/SendEmail.sh"
+
+=== adt-webserver-scripts/services/git/CloneRepository.sh ===
+  Line 59: ${repository_provider} referenced before being set on line 83
+           clone_repository_script="${HOME}/services/git/${repository_provider}/CloneRepository.sh"
+
+=== adt-webserver-scripts/services/git/CreateRepository.sh ===
+  Line 58: ${repository_provider} referenced before being set on line 62
+           create_repository_script="${HOME}/services/git/${repository_provider}/CreateRepository.sh"
+
+=== adt-webserver-scripts/services/git/GetProviderURL.sh ===
+  Line 54: ${repository_provider} referenced before being set on line 56
+           get_provider_url_script="${HOME}/services/git/${repository_provider}/GetProviderURL.sh"
+
+=== adt-webserver-scripts/services/git/ListRepository.sh ===
+  Line 58: ${repository_provider} referenced before being set on line 69
+           list_repository_script="${HOME}/services/git/${repository_provider}/ListRepository.sh"
+
+=== adt-webserver-scripts/services/git/PushToRepository.sh ===
+  Line 61: ${repository_provider} referenced before being set on line 67
+           push_to_repository_script="${HOME}/services/git/${repository_provider}/PushToRepository.sh"
+
+=== adt-webserver-scripts/services/git/bitbucket/CloneRepository.sh ===
+  Line 57: ${orchestration_tool} referenced before being set on line 78
+           clone_repository_script="${HOME}/services/git/bitbucket/${orchestration_tool}/clone_repository.sh"
+
+=== adt-webserver-scripts/services/git/bitbucket/CreateRepository.sh ===
+  Line 55: ${orchestration_tool} referenced before being set on line 75
+           create_repository_script="${HOME}/services/git/bitbucket/${orchestration_tool}/create_repository.sh"
+
+=== adt-webserver-scripts/services/git/bitbucket/ListRepository.sh ===
+  Line 55: ${orchestration_tool} referenced before being set on line 74
+           list_repository_script="${HOME}/services/git/bitbucket/${orchestration_tool}/list_repository.sh"
+
+=== adt-webserver-scripts/services/git/bitbucket/PushToRepository.sh ===
+  Line 61: ${orchestration_tool} referenced before being set on line 93
+           push_to_repository_script="${HOME}/services/git/bitbucket/${orchestration_tool}/push_to_repository.sh"
+
+=== adt-webserver-scripts/services/git/github/CloneRepository.sh ===
+  Line 57: ${orchestration_tool} referenced before being set on line 79
+           clone_repository_script="${HOME}/services/git/github/${orchestration_tool}/clone_repository.sh"
+
+=== adt-webserver-scripts/services/git/github/CreateRepository.sh ===
+  Line 55: ${orchestration_tool} referenced before being set on line 75
+           create_repository_script="${HOME}/services/git/github/${orchestration_tool}/create_repository.sh"
+
+=== adt-webserver-scripts/services/git/github/ListRepository.sh ===
+  Line 55: ${orchestration_tool} referenced before being set on line 74
+           list_repository_script="${HOME}/services/git/github/${orchestration_tool}/list_repository.sh"
+
+=== adt-webserver-scripts/services/git/github/PushToRepository.sh ===
+  Line 60: ${orchestration_tool} referenced before being set on line 91
+           push_to_repository_script="${HOME}/services/git/github/${orchestration_tool}/push_to_repository.sh"
+
+=== adt-webserver-scripts/services/git/gitlab/CloneRepository.sh ===
+  Line 57: ${orchestration_tool} referenced before being set on line 79
+           clone_repository_script="${HOME}/services/git/gitlab/${orchestration_tool}/clone_repository.sh"
+
+=== adt-webserver-scripts/services/git/gitlab/CreateRepository.sh ===
+  Line 55: ${orchestration_tool} referenced before being set on line 75
+           create_repository_script="${HOME}/services/git/gitlab/${orchestration_tool}/create_repository.sh"
+
+=== adt-webserver-scripts/services/git/gitlab/ListRepository.sh ===
+  Line 55: ${orchestration_tool} referenced before being set on line 74
+           list_repository_script="${HOME}/services/git/gitlab/${orchestration_tool}/list_repository.sh"
+
+=== adt-webserver-scripts/services/git/gitlab/PushToRepository.sh ===
+  Line 61: ${orchestration_tool} referenced before being set on line 93
+           push_to_repository_script="${HOME}/services/git/gitlab/${orchestration_tool}/push_to_repository.sh"
+
+=== adt-webserver-scripts/services/security/firewall/KnickersUp.sh ===
+  Line 58: ${firewall_type} referenced before being set on line 74
+           knickers_up_script="${HOME}/services/security/firewall/${firewall_type}/KnickersUp.sh"
+
+=== adt-webserver-scripts/services/security/firewall/MonitorFirewall.sh ===
+  Line 57: ${firewall_type} referenced before being set on line 73
+           monitor_firewall_script="${HOME}/services/security/firewall/${firewall_type}/MonitorFirewall.sh"
+
+=== adt-webserver-scripts/utilities/housekeeping/WarnAboutSSLExpiry.sh ===
+  Line 86: ${WEBSITE_URL} referenced before being set on line 91
+           if [ -z "${WEBSITE_URL}" ]
+
+=== adt-webserver-scripts/utilities/remote/ManageTaskLock.sh ===
+  Line 63: ${remote_utils} referenced before being set on line 86
+           connect_to_remote_postgres_script="${remote_utils}/ConnectToRemotePostgres.sh"
