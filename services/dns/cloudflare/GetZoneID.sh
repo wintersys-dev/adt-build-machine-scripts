@@ -56,7 +56,6 @@ fi
 
 log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
 get_variable_value_script="${BUILD_HOME}/helpers/services/GetVariableValue.sh"
-get_zone_id_script="${BUILD_HOME}/services/dns/cloudflare/${orchestration_tool}/get_zone_id.sh"
 
 # Route status log entries to the centralized logging utility
 status()
@@ -103,6 +102,8 @@ if [ ! -d "${BUILD_HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}" ]
 then
 	orchestration_tool="api"
 fi
+
+get_zone_id_script="${BUILD_HOME}/services/dns/cloudflare/${orchestration_tool}/get_zone_id.sh"
 
 # Query the Cloudflare zone ID via the active orchestration wrapper
 set +e
