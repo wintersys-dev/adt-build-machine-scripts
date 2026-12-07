@@ -64,7 +64,6 @@ log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
 get_variable_value_script="${BUILD_HOME}/helpers/services/GetVariableValue.sh"
 install_socat_script="${BUILD_HOME}/installation/InstallSocat.sh"
 install_acme_script="${BUILD_HOME}/installation/InstallAcme.sh"
-apply_override_and_issue_script="${BUILD_HOME}/services/security/ssl/acme/${DNS_CHOICE}/ApplyOverrideAndIssue.sh"
 
 if [ -z "${BUILD_HOME}" ] || [ ! -d "${BUILD_HOME}" ]
 then
@@ -120,6 +119,8 @@ then
 	status "Error: Missing required SSL/DNS configuration values (WEBSITE_URL, DNS_CHOICE, or BUILDOS)."
 	exit 1
 fi
+
+apply_override_and_issue_script="${BUILD_HOME}/services/security/ssl/acme/${DNS_CHOICE}/ApplyOverrideAndIssue.sh"
 
 server="letsencrypt"
 backup_server="zerossl"
