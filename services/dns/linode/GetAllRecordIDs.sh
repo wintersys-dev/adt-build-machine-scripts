@@ -55,8 +55,6 @@ else
 fi
 
 log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
-get_domains_script="${BUILD_HOME}/services/dns/linode/${orchestration_tool}/get_domains.sh"
-get_record_ids_script="${BUILD_HOME}/services/dns/linode/${orchestration_tool}/get_record_ids.sh"
 
 # Route status log entries to the centralized logging utility
 status()
@@ -91,6 +89,9 @@ then
 	status "Error: ORCHESTRATION_TOOL not found in ${software_file}"
 	exit 1
 fi
+
+get_domains_script="${BUILD_HOME}/services/dns/linode/${orchestration_tool}/get_domains.sh"
+get_record_ids_script="${BUILD_HOME}/services/dns/linode/${orchestration_tool}/get_record_ids.sh"
 
 # Query the Linode DNS domain catalog via the active orchestration wrapper
 set +e
