@@ -35,19 +35,19 @@ then
 
 fi
 
-BUILD_HOME="/home/${BUILDMACHINE_USER}/adt-build-machine-scripts"
-
-run_service_command_script="${BUILD_HOME}/helpers/services/RunServiceCommand.sh"
-initialise_editor_script="${BUILD_HOME}/initialisation/InitialiseEditor.sh"
-install_firewall_script="${BUILD_HOME}/installation/InstallFirewall.sh"
-initialise_firewall_script="${BUILD_HOME}/services/security/firewall/InitialiseFirewall.sh"
-
 export BUILDMACHINE_USER="agile-user"
 export BUILDMACHINE_PASSWORD="Hjdhfb34hd£" #Make sure any password you choose is strong enough to pass any strength enforcement rules of your OS (vultr is really strict and a weak password will be a problem) also, do not use the dollar symbol in your password
 export BUILDMACHINE_SSH_PORT="1035"
 export LAPTOP_IP=""
 git_branch="main"
 config_git_branch="main"
+
+BUILD_HOME="/home/${BUILDMACHINE_USER}/adt-build-machine-scripts"
+
+run_service_command_script="${BUILD_HOME}/helpers/services/RunServiceCommand.sh"
+initialise_editor_script="${BUILD_HOME}/initialisation/InitialiseEditor.sh"
+install_firewall_script="${BUILD_HOME}/installation/InstallFirewall.sh"
+initialise_firewall_script="${BUILD_HOME}/services/security/firewall/InitialiseFirewall.sh"
 
 "${ECHO}" '
 #BASE OVERRIDES
