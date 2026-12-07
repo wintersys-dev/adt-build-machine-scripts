@@ -70,7 +70,7 @@ initialise_new_ssl_certificate_script="${BUILD_HOME}/initialisation/InitialiseNe
 perform_standard_build_chain_script="${BUILD_HOME}/buildservers/PerformStandardBuildChain.sh"
 build_webserver_script="${BUILD_HOME}/buildservers/BuildWebserver.sh"
 build_database_script="${BUILD_HOME}/buildservers/BuildDatabase.sh"
-adjust_build_machine_firewall_script="${BUILD_HOME}/services/security/firewall/AdjustBuildMachineFirewall.sh"
+#adjust_build_machine_firewall_script="${BUILD_HOME}/services/security/firewall/AdjustBuildMachineFirewall.sh"
 finalise_build_processing_script="${BUILD_HOME}/buildservers/FinaliseBuildProcessing.sh"
 initialise_crontabs_script="${BUILD_HOME}/services/cron/InitialiseCrontabs.sh"
 post_processing_messages_script="${BUILD_HOME}/processing/PostProcessingMessages.sh"
@@ -433,7 +433,7 @@ then
 	"${build_database_script}"
 fi
 
-"${adjust_build_machine_firewall_script}"
+#"${adjust_build_machine_firewall_script}"
 "${finalise_build_processing_script}"
 
 if [ ! -f "${BUILD_HOME}/runtime/BUILDING_ON_LAPTOP" ]
