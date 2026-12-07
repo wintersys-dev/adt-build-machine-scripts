@@ -54,7 +54,6 @@ else
 fi
 
 log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
-provision_d_baa_s_script="${BUILD_HOME}/services/dbaas/${CLOUDHOST}/ProvisionDBaaS.sh"
 
 # Route status log entries to the centralized logging utility
 status()
@@ -77,6 +76,8 @@ then
 	status "Error: CLOUDHOST variable is empty."
 	exit 1
 fi
+
+provision_d_baa_s_script="${BUILD_HOME}/services/dbaas/${CLOUDHOST}/ProvisionDBaaS.sh"
 
 # Locate and verify execution permissions on the provider-specific DBaaS provisioner
 script_path="${provision_d_baa_s_script}"
