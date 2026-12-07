@@ -62,7 +62,6 @@ fi
 log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
 get_variable_value_script="${BUILD_HOME}/helpers/services/GetVariableValue.sh"
 install_lego_script="${BUILD_HOME}/installation/InstallLego.sh"
-load_credentials_script="${BUILD_HOME}/services/security/ssl/lego/${DNS_CHOICE}/LoadCredentials.sh"
 
 if [ -z "${BUILD_HOME}" ] || [ ! -d "${BUILD_HOME}" ]
 then
@@ -172,6 +171,7 @@ trap cleanup_dns_env EXIT INT TERM
 
 status "Generating new SSL certificate for the ${DNS_CHOICE} DNS service"
 
+load_credentials_script="${BUILD_HOME}/services/security/ssl/lego/${DNS_CHOICE}/LoadCredentials.sh"
 credentials_script="${load_credentials_script}"
 
 if [ ! -f "${credentials_script}" ]
