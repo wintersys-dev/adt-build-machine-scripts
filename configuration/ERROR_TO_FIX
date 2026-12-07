@@ -66,6 +66,139 @@ esac
 exit 1
 
 
+This will check for any variables that are referenced before they are set
+
+
+#!/usr/bin/env python3
+"""
+Wintersys ADT Variable Ordering Checker
+Recursively scans .sh scripts (in folders or .zip archives) and flags any
+variable that is referenced on an earlier line than where it is first set.
+"""
+
+import re
+import sys
+import zipfile
+from pathlib import Path
+
+EXCLUDED_DIRS = {".git", "__pycache__"}
+
+def strip_comment(line: str) -> str:
+    in_s = in_d = esc = False
+    for i, ch in enumerate(line):
+        if esc:
+            esc = False
+            continue
+        if ch == "\\" and not in_s:
+            esc = True
+            continue
+        if ch == "'" and not in_d:
+            in_s = not in_s
+        elif ch == '"' and not in_s:
+            in_d = not in_d
+        elif ch == "#" and not in_s and not in_d:
+            if i == 0 or line[i - 1].isspace():
+                return line[:i]
+    return line
+
+def strip_single_quoted(line: str) -> str:
+    """Mask single-quoted substrings so literal '$var' inside awk/sed is ignored."""
+    return re.sub(r"'[^']*'", "''", line)
+
+def check_script(text: str) -> list[str]:
+    first_set: dict[str, int] = {}
+    first_use: dict[str, tuple[int, str]] = {}
+    in_heredoc: str | None = None
+
+    for lineno, raw in enumerate(text.splitlines(), start=1):
+        if in_heredoc is not None:
+            if raw.strip().lstrip("\t") == in_heredoc:
+                in_heredoc = None
+            continue
+
+        code = strip_comment(raw)
+        stripped = code.strip()
+        if not stripped:
+            continue
+
+        hd = re.search(r"<<-?\s*['\"]?([A-Za-z_][A-Za-z0-9_]*)['\"]?", code)
+        if hd:
+            in_heredoc = hd.group(1)
+
+        scan_line = strip_single_quoted(code)
+
+        # Check right-hand side of assignment first (handles VAR="${VAR}/sub")
+        lhs, sep, rhs = scan_line.partition("=")
+        has_simple_assign = bool(sep and re.match(r"^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)$", lhs.strip()))
+        use_zone = rhs if has_simple_assign else scan_line
+
+        for m in re.finditer(r"\$(?:\{([A-Za-z_][A-Za-z0-9_]*)[^}]*\}|([A-Za-z_][A-Za-z0-9_]*))", use_zone):
+            var = m.group(1) or m.group(2)
+            if var not in first_use:
+                first_use[var] = (lineno, stripped)
+
+        # Record variable assignments: VAR=..., for VAR in ..., read VAR
+        if has_simple_assign:
+            var_name = re.sub(r"^export\s+", "", lhs.strip())
+            if var_name not in first_set:
+                first_set[var_name] = lineno
+
+        m_for = re.match(r"^for\s+([A-Za-z_][A-Za-z0-9_]*)\b", stripped)
+        if m_for and m_for.group(1) not in first_set:
+            first_set[m_for.group(1)] = lineno
+
+        m_read = re.search(r"\bread\b(?:\s+-[a-zA-Z]+)*\s+([A-Za-z_][A-Za-z0-9_ ]*)", stripped)
+        if m_read:
+            for v in m_read.group(1).split():
+                if re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", v) and v not in first_set:
+                    first_set[v] = lineno
+
+    issues: list[str] = []
+    for var, (use_line, snippet) in sorted(first_use.items(), key=lambda item: item[1][0]):
+        if var in first_set and use_line < first_set[var]:
+            issues.append(
+                f"  Line {use_line}: ${{{var}}} referenced before being set on line {first_set[var]}\n"
+                f"           {snippet}"
+            )
+
+    return issues
+
+def main() -> None:
+    targets = [Path(a) for a in sys.argv[1:]] if len(sys.argv) > 1 else [Path(".")]
+    flagged_files = 0
+    total_files = 0
+
+    for target in targets:
+        if target.is_file() and target.suffix == ".zip":
+            with zipfile.ZipFile(target, "r") as zf:
+                for info in sorted(zf.infolist(), key=lambda x: x.filename):
+                    if not info.is_dir() and info.filename.endswith(".sh"):
+                        total_files += 1
+                        text = zf.read(info).decode("utf-8", errors="replace")
+                        errs = check_script(text)
+                        if errs:
+                            flagged_files += 1
+                            print(f"\n=== {target.name}/{info.filename} ===")
+                            print("\n".join(errs))
+        elif target.is_dir():
+            for sh in sorted(target.rglob("*.sh")):
+                if any(part in EXCLUDED_DIRS for part in sh.parts) or not sh.is_file():
+                    continue
+                total_files += 1
+                text = sh.read_text(encoding="utf-8", errors="replace")
+                errs = check_script(text)
+                if errs:
+                    flagged_files += 1
+                    print(f"\n=== {sh} ===")
+                    print("\n".join(errs))
+
+    print(f"\nSummary: {flagged_files} of {total_files} .sh files reference variables before setting them.")
+
+if __name__ == "__main__":
+    main()
+
+
+
 
 
 
