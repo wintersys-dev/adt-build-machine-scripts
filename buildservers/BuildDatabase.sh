@@ -230,10 +230,10 @@ do
 			"${MKDIR}" -p ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/keys
 		fi
 
-		if [ "${BASELINE_DB_REPOSITORY}" != "" ]
-		then
-			"${SSH}" -q -p ${SSH_PORT} ${OPTIONS} -i ${BUILD_KEY} ${SERVER_USER}@${db_active_ip} "${CUSTOM_USER_SUDO} "${store_config_value_script}" 'BASELINEDBREPOSITORY' ${BASELINE_DB_REPOSITORY}"
-		fi
+	#	if [ "${BASELINE_DB_REPOSITORY}" != "" ]
+#		then
+#		    "${SSH}" -q -p "${SSH_PORT}" ${OPTIONS}  -i "${BUILD_KEY}" "${SERVER_USER}@${db_active_ip}" "${CUSTOM_USER_SUDO} ${store_config_value_script} 'BASELINEDBREPOSITORY' '${BASELINE_DB_REPOSITORY}'"
+#		fi
 
 		status "Waiting for the database machine ${database_name} to complete its build. If you are waiting on this for more than 10 minutes, something is likely wrong"
 		status "This is the current time for your reference `${DATE}`"
