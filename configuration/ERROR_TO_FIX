@@ -1,434 +1,155 @@
-1.
+This will check for unguarded or unset parameters in preparation for using set -eu
 
-run this script across all four repositories to get the GREP and CUT after the environment
+#!/usr/bin/env python3
+"""
+Wintersys ADT `set -u` (nounset) Readiness Checker
+Scans .sh files (in folders or .zip archives) for:
+  1. Unguarded positional parameters ($1, ${2}, etc. without :- or := fallback)
+  2. Local/lowercase variables referenced before assignment without :- / := fallback
+"""
 
-import pathlib
 import re
-import subprocess
+import sys
+import zipfile
+from pathlib import Path
 
-HELP_BLOCK_RE = re.compile(
-    r'(?:#[^\n]*\n)?'
-    r'if \[ "\$\{1\}" = "-h" \] \|\| \[ "\$\{1\}" = "--help" \]\n'
-    r'then\n'
-    r'\s*(?:"\$\{GREP\}"|grep) \'\^#:\' "\$0" \| (?:"\$\{CUT\}"|cut) -c 4-\n'
-    r'\s*exit 0\n'
-    r'fi\n*',
-    re.MULTILINE,
-)
+EXCLUDED_DIRS = {".git", "__pycache__"}
 
-for repo in sorted(d for d in pathlib.Path(".").iterdir() if d.is_dir()):
-    is_build = (repo / "helpers").is_dir()
-    dat_file = "/home/buildhome.dat" if is_build else "/home/homedir.dat"
-    home_var = "BUILD_HOME" if is_build else "HOME"
-    env_rel = "helpers/services/Environment.sh" if is_build else "utilities/config/Environment.sh"
+# Standard POSIX/shell built-ins and variables populated by Environment.sh
+KNOWN_GLOBALS = {
+    "HOME", "PATH", "PWD", "OLDPWD", "USER", "LOGNAME", "SHELL", "TERM",
+    "IFS", "OPTIND", "OPTARG", "PPID", "LINENO", "SECONDS", "RANDOM",
+    "BUILD_HOME", "DEBIAN_FRONTEND",
+}
 
-    source_line = f'[ -r "${{{home_var}}}/{env_rel}" ] && . "${{{home_var}}}/{env_rel}"'
-    clean_help = (
-        'if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]\n'
-        'then\n'
-        '        "${GREP:-grep}" \'^#:\' "$0" | "${CUT:-cut}" -c 4-\n'
-        '        exit 0\n'
-        'fi\n'
-    )
-
-    updated = 0
-    for sh in sorted(repo.rglob("*.sh")):
-        if sh.name == "Environment.sh":
+def strip_comment(line: str) -> str:
+    in_s = in_d = esc = False
+    for i, ch in enumerate(line):
+        if esc:
+            esc = False
             continue
-        orig = sh.read_text(encoding="utf-8", errors="replace")
+        if ch == "\\" and not in_s:
+            esc = True
+            continue
+        if ch == "'" and not in_d:
+            in_s = not in_s
+        elif ch == '"' and not in_s:
+            in_d = not in_d
+        elif ch == "#" and not in_s and not in_d:
+            if i == 0 or line[i - 1].isspace():
+                return line[:i]
+    return line
 
-        # Fix any "${ECHO}" in the missing dat_file else branch before Environment.sh is sourced
-        text = orig.replace(
-            f'"${{ECHO}}" "Application root configuration file missing at {dat_file}" >&2',
-            f'echo "Application root configuration file missing at {dat_file}" >&2',
-        )
+def strip_single_quoted(line: str) -> str:
+    """Mask single-quoted substrings so literal '$1' inside awk/sed isn't flagged."""
+    return re.sub(r"'[^']*'", "''", line)
 
-        # Move -h|--help block immediately after the Environment.sh source line
-        if source_line in text and HELP_BLOCK_RE.search(text):
-            text = HELP_BLOCK_RE.sub("", text, count=1)
-            text = text.replace(source_line, f"{source_line}\n\n{clean_help}", 1)
+def check_script(text: str) -> list[str]:
+    issues: list[str] = []
+    assigned_vars: set[str] = set(KNOWN_GLOBALS)
+    has_set_u = False
+    sources_env = False
+    in_heredoc: str | None = None
 
-        if text != orig:
-            sh.write_text(text, encoding="utf-8")
-            if subprocess.run(["/bin/sh", "-n", str(sh)], capture_output=True).returncode != 0:
-                sh.write_text(orig, encoding="utf-8")
-                print(f"REVERTED: {sh}")
-            else:
-                updated += 1
+    for lineno, raw in enumerate(text.splitlines(), start=1):
+        if in_heredoc is not None:
+            if raw.strip().lstrip("\t") == in_heredoc:
+                in_heredoc = None
+            continue
 
-    print(f"{repo.name}: updated {updated} scripts")
+        code = strip_comment(raw)
+        stripped = code.strip()
+        if not stripped:
+            continue
 
+        hd = re.search(r"<<-?\s*['\"]?([A-Za-z_][A-Za-z0-9_]*)['\"]?", code)
+        if hd:
+            in_heredoc = hd.group(1)
 
+        if re.match(r"^set\s+-[a-zA-Z]*u", stripped):
+            has_set_u = True
 
-2. Run this against server repositories to fix CAT to cat
+        if "Environment.sh" in stripped:
+            sources_env = True
 
-find adt-*-scripts*/ -name "*.sh" -exec sed -i \
-  -e 's/\${CAT} \/home\/homedir\.dat/cat \/home\/homedir.dat/g' \
-  -e 's/"\${ECHO}" "Application root configuration file missing at \/home\/homedir\.dat"/echo "Application root configuration file missing at \/home\/homedir.dat"/g' \
-  {} +
+        # Track variable assignments: VAR=..., read VAR, for VAR in ...
+        for m in re.finditer(r"\b([A-Za-z_][A-Za-z0-9_]*)=", stripped):
+            assigned_vars.add(m.group(1))
+        m_for = re.match(r"^for\s+([A-Za-z_][A-Za-z0-9_]*)\b", stripped)
+        if m_for:
+            assigned_vars.add(m_for.group(1))
+        m_read = re.search(r"\bread\b(?:\s+-[a-zA-Z]+)*\s+([A-Za-z_][A-Za-z0-9_ ]*)", stripped)
+        if m_read:
+            for v in m_read.group(1).split():
+                if re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", v):
+                    assigned_vars.add(v)
 
+        # Mask single quotes (so awk '{print $1}' is ignored)
+        scan_line = strip_single_quoted(code)
 
-3. all these files need this fix (exit 1 instead of exit 400 etc)
+        # 1. Check positional parameters: $1..$9 or ${1}..${19} without :- / := / :? / :+
+        for m in re.finditer(r"\$(?:\{([1-9][0-9]*)([^}]*)\}|([1-9]))", scan_line):
+            num = m.group(1) or m.group(3)
+            mod = m.group(2) or ""
+            if not any(op in mod for op in (":-", "-", ":=", "=", ":?", "?", ":+", "+")):
+                issues.append(
+                    f"  [UNGUARDED_ARG] Line {lineno}: ${{{num}}} has no default (use ${{{num}:-}} for set -u)"
+                )
 
-instead of 
+        # 2. Check named variables referenced without default fallback
+        for m in re.finditer(r"\$(?:\{([A-Za-z_][A-Za-z0-9_]*)([^}]*)\}|([A-Za-z_][A-Za-z0-9_]*))", scan_line):
+            var = m.group(1) or m.group(3)
+            mod = m.group(2) or ""
+            if any(op in mod for op in (":-", "-", ":=", "=", ":?", "?", ":+", "+")):
+                assigned_vars.add(var)
+                continue
+            if var not in assigned_vars:
+                # UPPERCASE variables may come from Environment.sh; lowercase are always local
+                if var.islower():
+                    issues.append(
+                        f"  [UNSET_LOCAL] Line {lineno}: ${{{var}}} referenced before assignment"
+                    )
+                elif not sources_env:
+                    issues.append(
+                        f"  [UNSET_GLOBAL] Line {lineno}: ${{{var}}} referenced without assignment or Environment.sh"
+                    )
 
-case "${HTTP_CODE}" in
-        200)
-                "${ECHO}" "${RESPONSE_BODY}"
-                ;;
-        400)
-                status "Error 400: Bad Request."
-                exit 400
-                ;;
-        401)
-                status "Error 401: Unauthorized."
-                exit 401
-                ;;
-        403)
-                status "Error 403: Forbidden."
-                exit 403
-                ;;
-        404)
-                status "Error 404: Not Found."
-                exit 404
-                ;;
-        429)
-                status "Error 429: Rate Limit Exceeded."
-                exit 429
-                ;;
-        500)
-                status "Error 500: Internal Server Error."
-                exit 500
-                ;;
-        *)
-                status "Error ${HTTP_CODE}: Unexpected response."
-                exit 1
-                ;;
-esac
+    if has_set_u and issues:
+        issues.insert(0, "  [ACTIVE_SET_U] Script already has `set -u` enabled with potential unbound vars!")
 
-case "${HTTP_CODE}" in
-        200)
-                "${ECHO}" "${RESPONSE_BODY}"
-                ;;
-        400)
-                status "Error 400: Bad Request."
-                exit 1
-                ;;
-        401)
-                status "Error 401: Unauthorized."
-                exit 1
-                ;;
-        403)
-                status "Error 403: Forbidden."
-                exit 1
-                ;;
-        404)
-                status "Error 404: Not Found."
-                exit 1
-                ;;
-        429)
-                status "Error 429: Rate Limit Exceeded."
-                exit 1
-                ;;
-        500)
-                status "Error 500: Internal Server Error."
-                exit 1
-                ;;
-        *)
-                status "Error ${HTTP_CODE}: Unexpected response."
-                exit 1
-                ;;
-esac
+    return issues
 
+def main() -> None:
+    targets = [Path(a) for a in sys.argv[1:]] if len(sys.argv) > 1 else [Path(".")]
+    flagged_files = 0
+    total_scripts = 0
 
+    for target in targets:
+        if target.is_file() and target.suffix == ".zip":
+            with zipfile.ZipFile(target, "r") as zf:
+                for info in sorted(zf.infolist(), key=lambda x: x.filename):
+                    if not info.is_dir() and info.filename.endswith(".sh"):
+                        total_scripts += 1
+                        text = zf.read(info).decode("utf-8", errors="replace")
+                        errs = check_script(text)
+                        if errs:
+                            flagged_files += 1
+                            print(f"\n=== {target.name}/{info.filename} ===")
+                            print("\n".join(errs))
+        elif target.is_dir():
+            for sh in sorted(target.rglob("*.sh")):
+                if any(part in EXCLUDED_DIRS for part in sh.parts) or not sh.is_file():
+                    continue
+                total_scripts += 1
+                text = sh.read_text(encoding="utf-8", errors="replace")
+                errs = check_script(text)
+                if errs:
+                    flagged_files += 1
+                    print(f"\n=== {sh} ===")
+                    print("\n".join(errs))
 
+    print(f"\nSummary: {flagged_files} of {total_scripts} .sh scripts have potential `set -u` hazards.")
 
-adt-autoscaler-scripts/services/dbaas/linode/api/postgres/update_database_firewall.sh:104:        exit 400
-adt-autoscaler-scripts/services/dbaas/linode/api/postgres/update_database_firewall.sh:108:        exit 401
-adt-autoscaler-scripts/services/dbaas/linode/api/postgres/update_database_firewall.sh:112:        exit 403
-adt-autoscaler-scripts/services/dbaas/linode/api/postgres/update_database_firewall.sh:116:        exit 404
-adt-autoscaler-scripts/services/dbaas/linode/api/postgres/update_database_firewall.sh:120:        exit 429
-adt-autoscaler-scripts/services/dbaas/linode/api/postgres/update_database_firewall.sh:124:        exit 500
-adt-autoscaler-scripts/services/dbaas/linode/api/postgres/list_database.sh:74:        exit 400
-adt-autoscaler-scripts/services/dbaas/linode/api/postgres/list_database.sh:78:        exit 401
-adt-autoscaler-scripts/services/dbaas/linode/api/postgres/list_database.sh:82:        exit 403
-adt-autoscaler-scripts/services/dbaas/linode/api/postgres/list_database.sh:86:        exit 404
-adt-autoscaler-scripts/services/dbaas/linode/api/postgres/list_database.sh:90:        exit 429
-adt-autoscaler-scripts/services/dbaas/linode/api/postgres/list_database.sh:94:        exit 500
-adt-autoscaler-scripts/services/dbaas/linode/api/mysql/update_database_firewall.sh:104:        exit 400
-adt-autoscaler-scripts/services/dbaas/linode/api/mysql/update_database_firewall.sh:108:        exit 401
-adt-autoscaler-scripts/services/dbaas/linode/api/mysql/update_database_firewall.sh:112:        exit 403
-adt-autoscaler-scripts/services/dbaas/linode/api/mysql/update_database_firewall.sh:116:        exit 404
-adt-autoscaler-scripts/services/dbaas/linode/api/mysql/update_database_firewall.sh:120:        exit 429
-adt-autoscaler-scripts/services/dbaas/linode/api/mysql/update_database_firewall.sh:124:        exit 500
-adt-autoscaler-scripts/services/dbaas/linode/api/mysql/list_database.sh:74:        exit 400
-adt-autoscaler-scripts/services/dbaas/linode/api/mysql/list_database.sh:78:        exit 401
-adt-autoscaler-scripts/services/dbaas/linode/api/mysql/list_database.sh:82:        exit 403
-adt-autoscaler-scripts/services/dbaas/linode/api/mysql/list_database.sh:86:        exit 404
-adt-autoscaler-scripts/services/dbaas/linode/api/mysql/list_database.sh:90:        exit 429
-adt-autoscaler-scripts/services/dbaas/linode/api/mysql/list_database.sh:94:        exit 500
-adt-autoscaler-scripts/services/git/gitlab/api/create_repository.sh:104:                exit 404
-adt-autoscaler-scripts/services/git/gitlab/api/create_repository.sh:130:                exit 400
-adt-autoscaler-scripts/services/git/gitlab/api/create_repository.sh:134:                exit 401
-adt-autoscaler-scripts/services/git/gitlab/api/create_repository.sh:138:                exit 403
-adt-autoscaler-scripts/services/git/gitlab/api/create_repository.sh:143:                exit 404
-adt-autoscaler-scripts/services/git/gitlab/api/create_repository.sh:147:                exit 429
-adt-autoscaler-scripts/services/git/gitlab/api/create_repository.sh:151:                exit 500
-adt-autoscaler-scripts/services/git/gitlab/api/clone_repository.sh:144:                exit 401
-adt-autoscaler-scripts/services/git/gitlab/api/clone_repository.sh:148:                exit 403
-adt-autoscaler-scripts/services/git/gitlab/api/clone_repository.sh:152:                exit 404
-adt-autoscaler-scripts/services/git/gitlab/api/clone_repository.sh:156:                exit 429
-adt-autoscaler-scripts/services/git/gitlab/api/clone_repository.sh:160:                exit 500
-adt-autoscaler-scripts/services/git/gitlab/api/list_repository.sh:147:                exit 401
-adt-autoscaler-scripts/services/git/gitlab/api/list_repository.sh:151:                exit 403
-adt-autoscaler-scripts/services/git/gitlab/api/list_repository.sh:155:                exit 429
-adt-autoscaler-scripts/services/git/gitlab/api/list_repository.sh:159:                exit 500
-adt-autoscaler-scripts/services/git/github/api/create_repository.sh:121:                exit 401
-adt-autoscaler-scripts/services/git/github/api/create_repository.sh:125:                exit 403
-adt-autoscaler-scripts/services/git/github/api/create_repository.sh:130:                exit 404
-adt-autoscaler-scripts/services/git/github/api/create_repository.sh:135:                exit 422
-adt-autoscaler-scripts/services/git/github/api/create_repository.sh:139:                exit 429
-adt-autoscaler-scripts/services/git/github/api/create_repository.sh:143:                exit 500
-adt-autoscaler-scripts/services/git/github/api/clone_repository.sh:137:                exit 401
-adt-autoscaler-scripts/services/git/github/api/clone_repository.sh:141:                exit 403
-adt-autoscaler-scripts/services/git/github/api/clone_repository.sh:145:                exit 404
-adt-autoscaler-scripts/services/git/github/api/clone_repository.sh:149:                exit 429
-adt-autoscaler-scripts/services/git/github/api/clone_repository.sh:153:                exit 500
-adt-autoscaler-scripts/services/git/github/api/list_repository.sh:127:                exit 401
-adt-autoscaler-scripts/services/git/github/api/list_repository.sh:132:                exit 403
-adt-autoscaler-scripts/services/git/github/api/list_repository.sh:137:                exit 429
-adt-autoscaler-scripts/services/git/github/api/list_repository.sh:142:                exit 500
-adt-autoscaler-scripts/services/git/bitbucket/api/create_repository.sh:110:                exit 400
-adt-autoscaler-scripts/services/git/bitbucket/api/create_repository.sh:114:                exit 401
-adt-autoscaler-scripts/services/git/bitbucket/api/create_repository.sh:118:                exit 403
-adt-autoscaler-scripts/services/git/bitbucket/api/create_repository.sh:123:                exit 404
-adt-autoscaler-scripts/services/git/bitbucket/api/create_repository.sh:127:                exit 429
-adt-autoscaler-scripts/services/git/bitbucket/api/create_repository.sh:131:                exit 500
-adt-autoscaler-scripts/services/git/bitbucket/api/clone_repository.sh:105:                        exit 404
-adt-autoscaler-scripts/services/git/bitbucket/api/clone_repository.sh:196:                exit 400
-adt-autoscaler-scripts/services/git/bitbucket/api/clone_repository.sh:200:                exit 401
-adt-autoscaler-scripts/services/git/bitbucket/api/clone_repository.sh:204:                exit 403
-adt-autoscaler-scripts/services/git/bitbucket/api/clone_repository.sh:208:                exit 404
-adt-autoscaler-scripts/services/git/bitbucket/api/clone_repository.sh:212:                exit 429
-adt-autoscaler-scripts/services/git/bitbucket/api/clone_repository.sh:216:                exit 500
-adt-autoscaler-scripts/services/git/bitbucket/api/list_repository.sh:136:                exit 401
-adt-autoscaler-scripts/services/git/bitbucket/api/list_repository.sh:140:                exit 403
-adt-autoscaler-scripts/services/git/bitbucket/api/list_repository.sh:144:                exit 429
-adt-autoscaler-scripts/services/git/bitbucket/api/list_repository.sh:148:                exit 500
-adt-build-machine-scripts/services/server/linode/api/list_subnets.sh:104:                exit 400
-adt-build-machine-scripts/services/server/linode/api/list_subnets.sh:108:                exit 401
-adt-build-machine-scripts/services/server/linode/api/list_subnets.sh:112:                exit 403
-adt-build-machine-scripts/services/server/linode/api/list_subnets.sh:116:                exit 404
-adt-build-machine-scripts/services/server/linode/api/list_subnets.sh:120:                exit 429
-adt-build-machine-scripts/services/server/linode/api/list_subnets.sh:124:                exit 500
-adt-build-machine-scripts/services/server/linode/api/shutdown_instance.sh:105:                exit 400
-adt-build-machine-scripts/services/server/linode/api/shutdown_instance.sh:109:                exit 401
-adt-build-machine-scripts/services/server/linode/api/shutdown_instance.sh:113:                exit 403
-adt-build-machine-scripts/services/server/linode/api/shutdown_instance.sh:117:                exit 404
-adt-build-machine-scripts/services/server/linode/api/shutdown_instance.sh:121:                exit 429
-adt-build-machine-scripts/services/server/linode/api/shutdown_instance.sh:125:                exit 500
-adt-build-machine-scripts/services/server/linode/api/get_instance_status.sh:104:                exit 400
-adt-build-machine-scripts/services/server/linode/api/get_instance_status.sh:108:                exit 401
-adt-build-machine-scripts/services/server/linode/api/get_instance_status.sh:112:                exit 403
-adt-build-machine-scripts/services/server/linode/api/get_instance_status.sh:116:                exit 404
-adt-build-machine-scripts/services/server/linode/api/get_instance_status.sh:120:                exit 429
-adt-build-machine-scripts/services/server/linode/api/get_instance_status.sh:124:                exit 500
-adt-build-machine-scripts/services/server/linode/api/get_instance_ips.sh:105:                exit 400
-adt-build-machine-scripts/services/server/linode/api/get_instance_ips.sh:109:                exit 401
-adt-build-machine-scripts/services/server/linode/api/get_instance_ips.sh:113:                exit 403
-adt-build-machine-scripts/services/server/linode/api/get_instance_ips.sh:117:                exit 404
-adt-build-machine-scripts/services/server/linode/api/get_instance_ips.sh:121:                exit 429
-adt-build-machine-scripts/services/server/linode/api/get_instance_ips.sh:125:                exit 500
-adt-build-machine-scripts/services/server/linode/api/create_vpc.sh:105:                exit 400
-adt-build-machine-scripts/services/server/linode/api/create_vpc.sh:109:                exit 401
-adt-build-machine-scripts/services/server/linode/api/create_vpc.sh:113:                exit 403
-adt-build-machine-scripts/services/server/linode/api/create_vpc.sh:117:                exit 429
-adt-build-machine-scripts/services/server/linode/api/create_vpc.sh:121:                exit 500
-adt-build-machine-scripts/services/server/linode/api/list_vpcs.sh:113:                exit 400
-adt-build-machine-scripts/services/server/linode/api/list_vpcs.sh:117:                exit 401
-adt-build-machine-scripts/services/server/linode/api/list_vpcs.sh:121:                exit 403
-adt-build-machine-scripts/services/server/linode/api/list_vpcs.sh:126:                exit 404
-adt-build-machine-scripts/services/server/linode/api/list_vpcs.sh:130:                exit 429
-adt-build-machine-scripts/services/server/linode/api/list_vpcs.sh:134:                exit 500
-adt-build-machine-scripts/services/server/linode/api/delete_instance.sh:105:                exit 400
-adt-build-machine-scripts/services/server/linode/api/delete_instance.sh:109:                exit 401
-adt-build-machine-scripts/services/server/linode/api/delete_instance.sh:113:                exit 403
-adt-build-machine-scripts/services/server/linode/api/delete_instance.sh:117:                exit 404
-adt-build-machine-scripts/services/server/linode/api/delete_instance.sh:121:                exit 429
-adt-build-machine-scripts/services/server/linode/api/delete_instance.sh:125:                exit 500
-adt-build-machine-scripts/services/server/linode/api/get_vpc_ips.sh:113:                exit 400
-adt-build-machine-scripts/services/server/linode/api/get_vpc_ips.sh:117:                exit 401
-adt-build-machine-scripts/services/server/linode/api/get_vpc_ips.sh:121:                exit 403
-adt-build-machine-scripts/services/server/linode/api/get_vpc_ips.sh:126:                exit 404
-adt-build-machine-scripts/services/server/linode/api/get_vpc_ips.sh:130:                exit 429
-adt-build-machine-scripts/services/server/linode/api/get_vpc_ips.sh:134:                exit 500
-adt-build-machine-scripts/services/server/linode/api/list_instances.sh:113:                exit 400
-adt-build-machine-scripts/services/server/linode/api/list_instances.sh:117:                exit 401
-adt-build-machine-scripts/services/server/linode/api/list_instances.sh:121:                exit 403
-adt-build-machine-scripts/services/server/linode/api/list_instances.sh:126:                exit 404
-adt-build-machine-scripts/services/server/linode/api/list_instances.sh:130:                exit 429
-adt-build-machine-scripts/services/server/linode/api/list_instances.sh:134:                exit 500
-adt-build-machine-scripts/services/dns/linode/api/delete_record.sh:106:                exit 400
-adt-build-machine-scripts/services/dns/linode/api/delete_record.sh:110:                exit 401
-adt-build-machine-scripts/services/dns/linode/api/delete_record.sh:114:                exit 403
-adt-build-machine-scripts/services/dns/linode/api/delete_record.sh:118:                exit 404
-adt-build-machine-scripts/services/dns/linode/api/delete_record.sh:122:                exit 429
-adt-build-machine-scripts/services/dns/linode/api/delete_record.sh:126:                exit 500
-adt-build-machine-scripts/services/dns/linode/api/create_record.sh:112:                exit 400
-adt-build-machine-scripts/services/dns/linode/api/create_record.sh:116:                exit 401
-adt-build-machine-scripts/services/dns/linode/api/create_record.sh:120:                exit 403
-adt-build-machine-scripts/services/dns/linode/api/create_record.sh:124:                exit 404
-adt-build-machine-scripts/services/dns/linode/api/create_record.sh:128:                exit 429
-adt-build-machine-scripts/services/dns/linode/api/create_record.sh:132:                exit 500
-adt-build-machine-scripts/services/dns/linode/api/get_record_ids.sh:104:                exit 400
-adt-build-machine-scripts/services/dns/linode/api/get_record_ids.sh:108:                exit 401
-adt-build-machine-scripts/services/dns/linode/api/get_record_ids.sh:112:                exit 403
-adt-build-machine-scripts/services/dns/linode/api/get_record_ids.sh:116:                exit 404
-adt-build-machine-scripts/services/dns/linode/api/get_record_ids.sh:120:                exit 429
-adt-build-machine-scripts/services/dns/linode/api/get_record_ids.sh:124:                exit 500
-adt-build-machine-scripts/services/dns/linode/api/get_domains.sh:94:                exit 400
-adt-build-machine-scripts/services/dns/linode/api/get_domains.sh:98:                exit 401
-adt-build-machine-scripts/services/dns/linode/api/get_domains.sh:102:                exit 403
-adt-build-machine-scripts/services/dns/linode/api/get_domains.sh:106:                exit 404
-adt-build-machine-scripts/services/dns/linode/api/get_domains.sh:110:                exit 429
-adt-build-machine-scripts/services/dns/linode/api/get_domains.sh:114:                exit 500
-adt-build-machine-scripts/services/git/gitlab/api/get_file_contents.sh:196:                exit 404
-adt-build-machine-scripts/services/git/gitlab/api/get_file_contents.sh:200:                exit 401
-adt-build-machine-scripts/services/git/gitlab/api/get_file_contents.sh:204:                exit 403
-adt-build-machine-scripts/services/git/gitlab/api/get_file_contents.sh:208:                exit 429
-adt-build-machine-scripts/services/git/gitlab/api/get_file_contents.sh:212:                exit 500
-adt-build-machine-scripts/services/git/gitlab/api/clone_repository.sh:150:                exit 401
-adt-build-machine-scripts/services/git/gitlab/api/clone_repository.sh:154:                exit 403
-adt-build-machine-scripts/services/git/gitlab/api/clone_repository.sh:158:                exit 404
-adt-build-machine-scripts/services/git/gitlab/api/clone_repository.sh:162:                exit 429
-adt-build-machine-scripts/services/git/gitlab/api/clone_repository.sh:166:                exit 500
-adt-build-machine-scripts/services/git/gitlab/api/list_repository.sh:153:                exit 401
-adt-build-machine-scripts/services/git/gitlab/api/list_repository.sh:157:                exit 403
-adt-build-machine-scripts/services/git/gitlab/api/list_repository.sh:161:                exit 429
-adt-build-machine-scripts/services/git/gitlab/api/list_repository.sh:165:                exit 500
-adt-build-machine-scripts/services/git/github/api/get_file_contents.sh:142:                exit 404
-adt-build-machine-scripts/services/git/github/api/get_file_contents.sh:146:                exit 401
-adt-build-machine-scripts/services/git/github/api/get_file_contents.sh:150:                exit 403
-adt-build-machine-scripts/services/git/github/api/get_file_contents.sh:154:                exit 429
-adt-build-machine-scripts/services/git/github/api/get_file_contents.sh:158:                exit 500
-adt-build-machine-scripts/services/git/github/api/clone_repository.sh:143:                exit 401
-adt-build-machine-scripts/services/git/github/api/clone_repository.sh:147:                exit 403
-adt-build-machine-scripts/services/git/github/api/clone_repository.sh:151:                exit 404
-adt-build-machine-scripts/services/git/github/api/clone_repository.sh:155:                exit 429
-adt-build-machine-scripts/services/git/github/api/clone_repository.sh:159:                exit 500
-adt-build-machine-scripts/services/git/github/api/list_repository.sh:133:                exit 401
-adt-build-machine-scripts/services/git/github/api/list_repository.sh:138:                exit 403
-adt-build-machine-scripts/services/git/github/api/list_repository.sh:143:                exit 429
-adt-build-machine-scripts/services/git/github/api/list_repository.sh:148:                exit 500
-adt-build-machine-scripts/services/git/bitbucket/api/get_file_contents.sh:205:                exit 404
-adt-build-machine-scripts/services/git/bitbucket/api/get_file_contents.sh:209:                exit 401
-adt-build-machine-scripts/services/git/bitbucket/api/get_file_contents.sh:213:                exit 403
-adt-build-machine-scripts/services/git/bitbucket/api/get_file_contents.sh:217:                exit 429
-adt-build-machine-scripts/services/git/bitbucket/api/get_file_contents.sh:221:                exit 500
-adt-build-machine-scripts/services/git/bitbucket/api/clone_repository.sh:110:                        exit 404
-adt-build-machine-scripts/services/git/bitbucket/api/clone_repository.sh:202:                exit 400
-adt-build-machine-scripts/services/git/bitbucket/api/clone_repository.sh:206:                exit 401
-adt-build-machine-scripts/services/git/bitbucket/api/clone_repository.sh:210:                exit 403
-adt-build-machine-scripts/services/git/bitbucket/api/clone_repository.sh:214:                exit 404
-adt-build-machine-scripts/services/git/bitbucket/api/clone_repository.sh:218:                exit 429
-adt-build-machine-scripts/services/git/bitbucket/api/clone_repository.sh:222:                exit 500
-adt-build-machine-scripts/services/git/bitbucket/api/list_repository.sh:141:                exit 401
-adt-build-machine-scripts/services/git/bitbucket/api/list_repository.sh:145:                exit 403
-adt-build-machine-scripts/services/git/bitbucket/api/list_repository.sh:149:                exit 429
-adt-build-machine-scripts/services/git/bitbucket/api/list_repository.sh:153:                exit 500
-adt-database-scripts/services/git/gitlab/api/create_repository.sh:104:                exit 404
-adt-database-scripts/services/git/gitlab/api/create_repository.sh:130:                exit 400
-adt-database-scripts/services/git/gitlab/api/create_repository.sh:134:                exit 401
-adt-database-scripts/services/git/gitlab/api/create_repository.sh:138:                exit 403
-adt-database-scripts/services/git/gitlab/api/create_repository.sh:143:                exit 404
-adt-database-scripts/services/git/gitlab/api/create_repository.sh:147:                exit 429
-adt-database-scripts/services/git/gitlab/api/create_repository.sh:151:                exit 500
-adt-database-scripts/services/git/gitlab/api/clone_repository.sh:146:                exit 401
-adt-database-scripts/services/git/gitlab/api/clone_repository.sh:150:                exit 403
-adt-database-scripts/services/git/gitlab/api/clone_repository.sh:154:                exit 404
-adt-database-scripts/services/git/gitlab/api/clone_repository.sh:158:                exit 429
-adt-database-scripts/services/git/gitlab/api/clone_repository.sh:162:                exit 500
-adt-database-scripts/services/git/gitlab/api/list_repository.sh:147:                exit 401
-adt-database-scripts/services/git/gitlab/api/list_repository.sh:151:                exit 403
-adt-database-scripts/services/git/gitlab/api/list_repository.sh:155:                exit 429
-adt-database-scripts/services/git/gitlab/api/list_repository.sh:159:                exit 500
-adt-database-scripts/services/git/github/api/create_repository.sh:121:                exit 401
-adt-database-scripts/services/git/github/api/create_repository.sh:125:                exit 403
-adt-database-scripts/services/git/github/api/create_repository.sh:130:                exit 404
-adt-database-scripts/services/git/github/api/create_repository.sh:135:                exit 422
-adt-database-scripts/services/git/github/api/create_repository.sh:139:                exit 429
-adt-database-scripts/services/git/github/api/create_repository.sh:143:                exit 500
-adt-database-scripts/services/git/github/api/clone_repository.sh:137:                exit 401
-adt-database-scripts/services/git/github/api/clone_repository.sh:141:                exit 403
-adt-database-scripts/services/git/github/api/clone_repository.sh:145:                exit 404
-adt-database-scripts/services/git/github/api/clone_repository.sh:149:                exit 429
-adt-database-scripts/services/git/github/api/clone_repository.sh:153:                exit 500
-adt-database-scripts/services/git/github/api/list_repository.sh:127:                exit 401
-adt-database-scripts/services/git/github/api/list_repository.sh:132:                exit 403
-adt-database-scripts/services/git/github/api/list_repository.sh:137:                exit 429
-adt-database-scripts/services/git/github/api/list_repository.sh:142:                exit 500
-adt-database-scripts/services/git/bitbucket/api/create_repository.sh:110:                exit 400
-adt-database-scripts/services/git/bitbucket/api/create_repository.sh:114:                exit 401
-adt-database-scripts/services/git/bitbucket/api/create_repository.sh:118:                exit 403
-adt-database-scripts/services/git/bitbucket/api/create_repository.sh:123:                exit 404
-adt-database-scripts/services/git/bitbucket/api/create_repository.sh:127:                exit 429
-adt-database-scripts/services/git/bitbucket/api/create_repository.sh:131:                exit 500
-adt-database-scripts/services/git/bitbucket/api/clone_repository.sh:105:                        exit 404
-adt-database-scripts/services/git/bitbucket/api/clone_repository.sh:197:                exit 400
-adt-database-scripts/services/git/bitbucket/api/clone_repository.sh:201:                exit 401
-adt-database-scripts/services/git/bitbucket/api/clone_repository.sh:205:                exit 403
-adt-database-scripts/services/git/bitbucket/api/clone_repository.sh:209:                exit 404
-adt-database-scripts/services/git/bitbucket/api/clone_repository.sh:213:                exit 429
-adt-database-scripts/services/git/bitbucket/api/clone_repository.sh:217:                exit 500
-adt-database-scripts/services/git/bitbucket/api/list_repository.sh:136:                exit 401
-adt-database-scripts/services/git/bitbucket/api/list_repository.sh:140:                exit 403
-adt-database-scripts/services/git/bitbucket/api/list_repository.sh:144:                exit 429
-adt-database-scripts/services/git/bitbucket/api/list_repository.sh:148:                exit 500
-adt-webserver-scripts/services/git/gitlab/api/create_repository.sh:104:                exit 404
-adt-webserver-scripts/services/git/gitlab/api/create_repository.sh:130:                exit 400
-adt-webserver-scripts/services/git/gitlab/api/create_repository.sh:134:                exit 401
-adt-webserver-scripts/services/git/gitlab/api/create_repository.sh:138:                exit 403
-adt-webserver-scripts/services/git/gitlab/api/create_repository.sh:143:                exit 404
-adt-webserver-scripts/services/git/gitlab/api/create_repository.sh:147:                exit 429
-adt-webserver-scripts/services/git/gitlab/api/create_repository.sh:151:                exit 500
-adt-webserver-scripts/services/git/gitlab/api/clone_repository.sh:144:                exit 401
-adt-webserver-scripts/services/git/gitlab/api/clone_repository.sh:148:                exit 403
-adt-webserver-scripts/services/git/gitlab/api/clone_repository.sh:152:                exit 404
-adt-webserver-scripts/services/git/gitlab/api/clone_repository.sh:156:                exit 429
-adt-webserver-scripts/services/git/gitlab/api/clone_repository.sh:160:                exit 500
-adt-webserver-scripts/services/git/gitlab/api/list_repository.sh:147:                exit 401
-adt-webserver-scripts/services/git/gitlab/api/list_repository.sh:151:                exit 403
-adt-webserver-scripts/services/git/gitlab/api/list_repository.sh:155:                exit 429
-adt-webserver-scripts/services/git/gitlab/api/list_repository.sh:159:                exit 500
-adt-webserver-scripts/services/git/github/api/create_repository.sh:121:                exit 401
-adt-webserver-scripts/services/git/github/api/create_repository.sh:125:                exit 403
-adt-webserver-scripts/services/git/github/api/create_repository.sh:130:                exit 404
-adt-webserver-scripts/services/git/github/api/create_repository.sh:135:                exit 422
-adt-webserver-scripts/services/git/github/api/create_repository.sh:139:                exit 429
-adt-webserver-scripts/services/git/github/api/create_repository.sh:143:                exit 500
-adt-webserver-scripts/services/git/github/api/clone_repository.sh:137:                exit 401
-adt-webserver-scripts/services/git/github/api/clone_repository.sh:141:                exit 403
-adt-webserver-scripts/services/git/github/api/clone_repository.sh:145:                exit 404
-adt-webserver-scripts/services/git/github/api/clone_repository.sh:149:                exit 429
-adt-webserver-scripts/services/git/github/api/clone_repository.sh:153:                exit 500
-adt-webserver-scripts/services/git/github/api/list_repository.sh:127:                exit 401
-adt-webserver-scripts/services/git/github/api/list_repository.sh:132:                exit 403
-adt-webserver-scripts/services/git/github/api/list_repository.sh:137:                exit 429
-adt-webserver-scripts/services/git/github/api/list_repository.sh:142:                exit 500
-adt-webserver-scripts/services/git/bitbucket/api/create_repository.sh:110:                exit 400
-adt-webserver-scripts/services/git/bitbucket/api/create_repository.sh:114:                exit 401
-adt-webserver-scripts/services/git/bitbucket/api/create_repository.sh:118:                exit 403
-adt-webserver-scripts/services/git/bitbucket/api/create_repository.sh:123:                exit 404
-adt-webserver-scripts/services/git/bitbucket/api/create_repository.sh:127:                exit 429
-adt-webserver-scripts/services/git/bitbucket/api/create_repository.sh:131:                exit 500
-adt-webserver-scripts/services/git/bitbucket/api/clone_repository.sh:105:                        exit 404
-adt-webserver-scripts/services/git/bitbucket/api/clone_repository.sh:197:                exit 400
-adt-webserver-scripts/services/git/bitbucket/api/clone_repository.sh:201:                exit 401
-adt-webserver-scripts/services/git/bitbucket/api/clone_repository.sh:205:                exit 403
-adt-webserver-scripts/services/git/bitbucket/api/clone_repository.sh:209:                exit 404
-adt-webserver-scripts/services/git/bitbucket/api/clone_repository.sh:213:                exit 429
-adt-webserver-scripts/services/git/bitbucket/api/clone_repository.sh:217:                exit 500
-adt-webserver-scripts/services/git/bitbucket/api/list_repository.sh:136:                exit 401
-adt-webserver-scripts/services/git/bitbucket/api/list_repository.sh:140:                exit 403
-adt-webserver-scripts/services/git/bitbucket/api/list_repository.sh:144:                exit 429
-adt-webserver-scripts/services/git/bitbucket/api/list_repository.sh:148:                exit 500
+if __name__ == "__main__":
+    main()
+
