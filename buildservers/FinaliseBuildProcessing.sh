@@ -32,20 +32,11 @@ list_server_ids_script="${BUILD_HOME}/services/server/ListServerIDs.sh"
 number_of_servers_script="${BUILD_HOME}/services/server/NumberOfServers.sh"
 get_server_private_ip_addresses_script="${BUILD_HOME}/services/server/GetServerPrivateIPAddresses.sh"
 get_server_public_ip_addresses_script="${BUILD_HOME}/services/server/GetServerPublicIPAddresses.sh"
-restart_webserver_script="/home/${SERVER_USER}/services/webserver/RestartWebserver.sh"
-install_application_language_script="/home/${SERVER_USER}/runtime/installedsoftware/InstallApplicationLanguage.sh"
+
 obtain_database_credentials_script="${BUILD_HOME}/helpers/database/ObtainDatabaseCredentials.sh"
-initialise_application_configuration_script="/home/${SERVER_USER}/application/configuration/InitialiseApplicationConfiguration.sh"
-enforce_permissions_script="/home/${SERVER_USER}/utilities/security/EnforcePermissions.sh"
-install_reverse_proxy_script="/home/${SERVER_USER}/runtime/installedsoftware/InstallReverseProxy.sh"
-install_webserver_script="/home/${SERVER_USER}/runtime/installedsoftware/InstallWebserver.sh"
-are_assets_mounted_script="/home/${SERVER_USER}/services/datastore/assets/AreAssetsMounted.sh"
-check_server_alive_script="/home/${SERVER_USER}/application/monitoring/CheckServerAlive.sh"
-is_a_webserver_running_script="/home/${SERVER_USER}/services/webserver/IsAWebserverRunning.sh"
 set_head_file_script="${BUILD_HOME}/application/SetHeadFile.sh"
 check_website_online_status_script="${BUILD_HOME}/helpers/status/CheckWebsiteOnlineStatus.sh"
 put_to_datastore_script="${BUILD_HOME}/services/datastore/operations/PutToDatastore.sh"
-
 
 status () {
 	"${log_status_messages_script}" "${1}"
@@ -100,6 +91,18 @@ SERVER_USER_PASSWORD="$(${CAT} ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTI
 SUDO="DEBIAN_FRONTEND=noninteractive ${ECHO} ${SERVER_USER_PASSWORD} | ${SUDO} -S "
 
 BUILD_KEY="${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/keys/id_${ALGORITHM}_AGILE_DEPLOYMENT_BUILD_KEY_${BUILD_IDENTIFIER}"
+
+
+enforce_permissions_script="/home/${SERVER_USER}/utilities/security/EnforcePermissions.sh"
+install_reverse_proxy_script="/home/${SERVER_USER}/runtime/installedsoftware/InstallReverseProxy.sh"
+install_webserver_script="/home/${SERVER_USER}/runtime/installedsoftware/InstallWebserver.sh"
+are_assets_mounted_script="/home/${SERVER_USER}/services/datastore/assets/AreAssetsMounted.sh"
+check_server_alive_script="/home/${SERVER_USER}/application/monitoring/CheckServerAlive.sh"
+is_a_webserver_running_script="/home/${SERVER_USER}/services/webserver/IsAWebserverRunning.sh"
+restart_webserver_script="/home/${SERVER_USER}/services/webserver/RestartWebserver.sh"
+install_application_language_script="/home/${SERVER_USER}/runtime/installedsoftware/InstallApplicationLanguage.sh"
+initialise_application_configuration_script="/home/${SERVER_USER}/application/configuration/InitialiseApplicationConfiguration.sh"
+
 
 OPTIONS_AS="-o ConnectTimeout=10 -o ConnectionAttempts=30 -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no "
 OPTIONS_WS="-o ConnectTimeout=10 -o ConnectionAttempts=30 -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no "
