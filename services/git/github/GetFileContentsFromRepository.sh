@@ -55,23 +55,7 @@ else
 	exit 1
 fi
 
-software_file="${BUILD_HOME}/configuration/software.dat"
-if [ ! -f "${software_file}" ] || [ ! -r "${software_file}" ]
-then
-	status "Error: Cannot read software configuration file at ${software_file}"
-	exit 1
-fi
-
-orchestration_tool="$(${AWK} -F':' '/^ORCHESTRATION_TOOL:/ {print $NF}' "${software_file}" 2>/dev/null | "${TR}" -d ' ')"
-
-if [ -z "${orchestration_tool}" ]
-then
-	status "Error: ORCHESTRATION_TOOL not found in ${software_file}"
-	exit 1
-fi
-
 log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
-get_file_contents_script="${BUILD_HOME}/services/git/github/${orchestration_tool}/get_file_contents.sh"
 
 status()
 {
@@ -90,7 +74,22 @@ repository_ownername="${2}"
 file_path="${3}"
 git_ref="${4}"
 
+software_file="${BUILD_HOME}/configuration/software.dat"
+if [ ! -f "${software_file}" ] || [ ! -r "${software_file}" ]
+then
+	status "Error: Cannot read software configuration file at ${software_file}"
+	exit 1
+fi
 
+orchestration_tool="$(${AWK} -F':' '/^ORCHESTRATION_TOOL:/ {print $NF}' "${software_file}" 2>/dev/null | "${TR}" -d ' ')"
+
+if [ -z "${orchestration_tool}" ]
+then
+	status "Error: ORCHESTRATION_TOOL not found in ${software_file}"
+	exit 1
+fi
+
+get_file_contents_script="${BUILD_HOME}/services/git/github/${orchestration_tool}/get_file_contents.sh"
 worker_script="${get_file_contents_script}"
 
 if [ ! -x "${worker_script}" ]
