@@ -1,3 +1,40 @@
+THE API scripts throughout the toolkit can be simplified to
+
+case "${HTTP_CODE}" in
+    200|201)
+        status "Success! Linode instance created."
+        "${ECHO}" "${RESPONSE_BODY}"
+        exit 0
+        ;;
+
+    400|401|403|429|5*)
+        case "${HTTP_CODE}" in
+            400) MESSAGE="Bad Request. Check your payload syntax." ;;
+            401) MESSAGE="Unauthorized. Check your TOKEN." ;;
+            403) MESSAGE="Forbidden. Missing permissions." ;;
+            429) MESSAGE="Rate Limit Exceeded." ;;
+            5*)  MESSAGE="Linode Server Error." ;;
+        esac
+        status "Error ${HTTP_CODE}: ${MESSAGE}"
+        ;;
+
+    *)
+        status "Error ${HTTP_CODE}: Unexpected response."
+        ;;
+esac
+
+if [ "${HTTP_CODE}" -ge 400 ] 2>/dev/null; then
+    status "API Response: ${RESPONSE_BODY}"
+fi
+
+exit 1
+
+
+
+
+
+
+
 This will check for unguarded or unset parameters in preparation for using set -eu
 
 #!/usr/bin/env python3
