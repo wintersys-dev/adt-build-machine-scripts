@@ -70,6 +70,7 @@ INFRASTRUCTURE_REPOSITORY_OWNER="$("${get_variable_value_script}" INFRASTRUCTURE
 NO_AUTOSCALERS="$("${get_variable_value_script}" NO_AUTOSCALERS)"
 AS_SERVER_TYPE="$("${get_variable_value_script}" AS_SERVER_TYPE)"
 SSH_PORT="$("${get_variable_value_script}" SSH_PORT)"
+ALGORITHM="$("${get_variable_value_script}" ALGORITHM)"
 
 SERVER_USER="$(${CAT} ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/credentials/SERVERUSER)"
 SERVER_USER_PASSWORD="$(${CAT} ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/credentials/SERVERUSERPASSWORD)"
