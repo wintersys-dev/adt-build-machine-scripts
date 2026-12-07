@@ -61,7 +61,6 @@ fi
 log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
 get_build_machine_ip_script="${BUILD_HOME}/helpers/services/GetBuildMachineIP.sh"
 get_variable_value_script="${BUILD_HOME}/helpers/services/GetVariableValue.sh"
-send_email_script="${BUILD_HOME}/services/email/${email_util}/SendEmail.sh"
 
 # Route status log entries to the centralized logging utility
 status()
@@ -114,6 +113,8 @@ then
 	status "Error: EMAILUTIL is not configured in ${software_config}"
 	exit 1
 fi
+
+send_email_script="${BUILD_HOME}/services/email/${email_util}/SendEmail.sh"
 
 # Apply defaults for optional recipient and content type parameters
 if [ -z "${to_address}" ]
