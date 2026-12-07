@@ -56,7 +56,6 @@ else
 fi
 
 log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
-get_file_contents_script="${BUILD_HOME}/services/git/gitlab/${orchestration_tool}/get_file_contents.sh"
 
 # Route status log entries to the centralized logging utility
 status()
@@ -90,6 +89,8 @@ then
 	status "Error: ORCHESTRATION_TOOL not found in ${software_file}"
 	exit 1
 fi
+
+get_file_contents_script="${BUILD_HOME}/services/git/gitlab/${orchestration_tool}/get_file_contents.sh"
 
 worker_script="${get_file_contents_script}"
 
