@@ -218,7 +218,10 @@ do
 		do
 			count="$((count + 1))"
 			"${SLEEP}" 2
-			alive="$(${SSH} -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS} ${SERVER_USER}@${auth_active_ip} "/usr/bin/test -f /home/${SERVER_USER}/runtime/AUTHENTICATOR_READY && "${ECHO}" 'AUTHENTICATOR_READY'")"
+			if ${SSH} -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS} "${SERVER_USER}@${auth_active_ip}" "/usr/bin/test -f /home/${SERVER_USER}/runtime/AUTHENTICATOR_READY"
+			then
+				alive="AUTHENTICATOR_READY"
+			fi
 		done
 
 		if [ "${count}" = "${probe_attempts}" ]
