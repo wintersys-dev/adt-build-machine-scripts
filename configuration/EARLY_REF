@@ -3,46 +3,6 @@
            install_application_language_script="/home/${SERVER_USER}/runtime/installedsoftware/InstallApplicationLanguage.sh"
 
 
-=== adt-autoscaler-scripts/services/dbaas/AdjustDBaaSFirewall.sh ===
-  Line 65: ${CLOUDHOST} referenced before being set on line 85
-           list_database_script="${HOME}/services/dbaas/${CLOUDHOST}/${orchestration_tool}/${database_engine}/list_database.sh"
-  Line 65: ${orchestration_tool} referenced before being set on line 107
-           list_database_script="${HOME}/services/dbaas/${CLOUDHOST}/${orchestration_tool}/${database_engine}/list_database.sh"
-  Line 65: ${database_engine} referenced before being set on line 99
-           list_database_script="${HOME}/services/dbaas/${CLOUDHOST}/${orchestration_tool}/${database_engine}/list_database.sh"
-
-=== adt-autoscaler-scripts/services/dbaas/linode/cli/mysql/update_database_firewall.sh ===
-  Line 56: ${IFS} referenced before being set on line 57
-           OLD_IFS="${IFS}"
-
-=== adt-autoscaler-scripts/services/dbaas/linode/cli/postgres/update_database_firewall.sh ===
-  Line 56: ${IFS} referenced before being set on line 57
-           OLD_IFS="${IFS}"
-
-=== adt-autoscaler-scripts/services/dns/AddRecord.sh ===
-  Line 56: ${DNS_CHOICE} referenced before being set on line 69
-           add_record_script="${HOME}/services/dns/${DNS_CHOICE}/AddRecord.sh"
-
-=== adt-autoscaler-scripts/services/dns/DeleteRecord.sh ===
-  Line 57: ${DNS_CHOICE} referenced before being set on line 70
-           delete_record_script="${HOME}/services/dns/${DNS_CHOICE}/DeleteRecord.sh"
-
-=== adt-autoscaler-scripts/services/dns/DeleteRecordByIP.sh ===
-  Line 56: ${DNS_CHOICE} referenced before being set on line 69
-           delete_record_by_ip_script="${HOME}/services/dns/${DNS_CHOICE}/DeleteRecordByIP.sh"
-
-=== adt-autoscaler-scripts/services/dns/GetIPAddresses.sh ===
-  Line 51: ${DNS_CHOICE} referenced before being set on line 74
-           get_ip_addresses_script="${HOME}/services/dns/${DNS_CHOICE}/GetIPAddresses.sh"
-
-=== adt-autoscaler-scripts/services/dns/GetRecordID.sh ===
-  Line 57: ${DNS_CHOICE} referenced before being set on line 70
-           get_record_id_script="${HOME}/services/dns/${DNS_CHOICE}/GetRecordID.sh"
-
-=== adt-autoscaler-scripts/services/dns/GetZoneID.sh ===
-  Line 55: ${DNS_CHOICE} referenced before being set on line 67
-           get_zone_id_script="${HOME}/services/dns/${DNS_CHOICE}/GetZoneID.sh"
-
 === adt-autoscaler-scripts/services/dns/cloudflare/AddRecord.sh ===
   Line 59: ${DNS_CHOICE} referenced before being set on line 74
            add_record_script="${HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/add_record.sh"
