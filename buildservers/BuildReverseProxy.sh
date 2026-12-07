@@ -218,7 +218,10 @@ do
 		do
 			count="$((count + 1))"
 			"${SLEEP}" 2
-			alive="$(${SSH} -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS} ${SERVER_USER}@${rp_active_ip} "/usr/bin/test -f /home/${SERVER_USER}/runtime/REVERSEPROXY_READY && "${ECHO}" 'REVERSEPROXY_READY'")"
+			if ${SSH} -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS} "${SERVER_USER}@${rp_active_ip}" "/usr/bin/test -f /home/${SERVER_USER}/runtime/REVERSEPROXY_READY"
+			then
+				alive="REVERSEPROXY_READY"
+			fi
 		done
 
 		if [ "${count}" = "${probe_attempts}" ]
