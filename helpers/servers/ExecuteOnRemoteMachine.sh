@@ -29,11 +29,6 @@ BUILD_HOME="$(cat /home/buildhome.dat)"
 get_variable_value_script="${BUILD_HOME}/helpers/services/GetVariableValue.sh"
 get_server_private_ip_addresses_script="${BUILD_HOME}/services/server/GetServerPrivateIPAddresses.sh"
 get_server_public_ip_addresses_script="${BUILD_HOME}/services/server/GetServerPublicIPAddresses.sh"
-take_webserver_offline_script="/home/${SERVER_USERNAME}/webserver/TakeWebserverOffline.sh"
-shutdown_this_machine_script="/home/${SERVER_USERNAME}/utilities/housekeeping/ShutdownThisMachine.sh"
-backup_script="/home/${SERVER_USERNAME}/application/backup/Backup.sh"
-create_baseline_script="/home/${SERVER_USERNAME}/application/baseline/CreateBaseline.sh"
-create_db_baseline_script="/home/${SERVER_USERNAME}/application/baseline/CreateDBBaseline.sh"
 
 if [ ! -f  ./ExecuteOnRemoteMachine.sh ]
 then
@@ -287,6 +282,12 @@ do
 	SSH_PORT="$("${get_variable_value_script}" SSH_PORT)"
 	ALGORITHM="$("${get_variable_value_script}" ALGORITHM)"
 	MACHINE_PUBLIC_KEYS="${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/keys/${machine_type}_${MACHINE_IP}keys"
+
+	take_webserver_offline_script="/home/${SERVER_USERNAME}/webserver/TakeWebserverOffline.sh"
+	shutdown_this_machine_script="/home/${SERVER_USERNAME}/utilities/housekeeping/ShutdownThisMachine.sh"
+	backup_script="/home/${SERVER_USERNAME}/application/backup/Backup.sh"
+	create_baseline_script="/home/${SERVER_USERNAME}/application/baseline/CreateBaseline.sh"
+	create_db_baseline_script="/home/${SERVER_USERNAME}/application/baseline/CreateDBBaseline.sh"
 
 	if [ ! -f ${MACHINE_PUBLIC_KEYS} ]
 	then
