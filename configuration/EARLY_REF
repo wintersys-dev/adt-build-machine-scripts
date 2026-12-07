@@ -4,39 +4,6 @@
 
 3.
 
-
-=== adt-autoscaler-scripts/services/server/linode/GetServerName.sh ===
-  Line 58: ${orchestration_tool} referenced before being set on line 105
-           list_instances_script="${HOME}/services/server/linode/${orchestration_tool}/list_instances.sh"
-
-=== adt-autoscaler-scripts/services/server/linode/GetServerPrivateIPAddressByPublicIPAddress.sh ===
-  Line 58: ${orchestration_tool} referenced before being set on line 105
-           get_vpc_ips_script="${HOME}/services/server/linode/${orchestration_tool}/get_vpc_ips.sh"
-
-=== adt-autoscaler-scripts/services/server/linode/GetServerPrivateIPAddresses.sh ===
-  Line 58: ${orchestration_tool} referenced before being set on line 82
-           get_instance_ips_script="${HOME}/services/server/linode/${orchestration_tool}/get_instance_ips.sh"
-
-=== adt-autoscaler-scripts/services/server/linode/GetServerPublicIPAddressByPrivateIPAddress.sh ===
-  Line 44: ${orchestration_tool} referenced before being set on line 68
-           get_vpc_ips_script="${HOME}/services/server/linode/${orchestration_tool}/get_vpc_ips.sh"
-
-=== adt-autoscaler-scripts/services/server/linode/GetServerPublicIPAddresses.sh ===
-  Line 43: ${orchestration_tool} referenced before being set on line 67
-           list_instances_script="${HOME}/services/server/linode/${orchestration_tool}/list_instances.sh"
-
-=== adt-autoscaler-scripts/services/server/linode/IsInstanceRunning.sh ===
-  Line 58: ${orchestration_tool} referenced before being set on line 82
-           list_instances_script="${HOME}/services/server/linode/${orchestration_tool}/list_instances.sh"
-
-=== adt-autoscaler-scripts/services/server/linode/ListServerIDs.sh ===
-  Line 58: ${orchestration_tool} referenced before being set on line 99
-           list_instances_script="${HOME}/services/server/linode/${orchestration_tool}/list_instances.sh"
-
-=== adt-autoscaler-scripts/services/server/linode/NumberOfServers.sh ===
-  Line 58: ${orchestration_tool} referenced before being set on line 82
-           list_instances_script="${HOME}/services/server/linode/${orchestration_tool}/list_instances.sh"
-
 === adt-autoscaler-scripts/services/server/linode/ProvisionServer.sh ===
   Line 68: ${driver_dir} referenced before being set on line 143
            list_vpcs_script="${driver_dir}/list_vpcs.sh"
