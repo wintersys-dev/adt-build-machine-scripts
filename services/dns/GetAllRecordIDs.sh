@@ -56,6 +56,8 @@ else
 	exit 1
 fi
 
+log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
+
 # Route status log entries to the centralized logging utility
 status()
 {
@@ -78,9 +80,7 @@ then
 	exit 1
 fi
 
-log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
 get_all_record_i_ds_script="${BUILD_HOME}/services/dns/${DNS_CHOICE}/GetAllRecordIDs.sh"
-
 
 # Validate that both required DNS query parameters were provided
 if [ -z "${1}" ] || [ -z "${2}" ]
