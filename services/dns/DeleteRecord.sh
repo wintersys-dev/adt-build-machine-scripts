@@ -57,6 +57,8 @@ else
 	exit 1
 fi
 
+log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
+
 # Route status log entries to the centralized logging utility
 status()
 {
@@ -79,9 +81,7 @@ then
 	exit 1
 fi
 
-log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
 delete_record_script="${BUILD_HOME}/services/dns/${DNS_CHOICE}/DeleteRecord.sh"
-
 
 # Validate that all 3 required DNS deletion parameters were provided
 if [ -z "${1}" ] || [ -z "${2}" ] || [ -z "${3}" ]
