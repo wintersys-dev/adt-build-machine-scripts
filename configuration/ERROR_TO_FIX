@@ -31,6 +31,42 @@ exit 1
 
 
 
+and for git clone (for example) something like:
+
+case "${HTTP_CODE}" in
+    200)
+        "${MKDIR}" -p "${destination_directory}"
+
+        if ! "${TAR}" -xzf "${tmp_archive}" -C "${destination_directory}" --strip-components=1 >&2; then
+            status "Error: Failed to extract repository archive into ${destination_directory}."
+            exit 1
+        fi
+
+        "${ECHO}" "${destination_directory}"
+        exit 0
+        ;;
+
+    000|401|403|404|429|5*)
+        case "${HTTP_CODE}" in
+            000) MESSAGE="Connection failed or timed out while reaching GitHub." ;;
+            401) MESSAGE="Unauthorized. APPLICATION_REPOSITORY_TOKEN is invalid or expired." ;;
+            403) MESSAGE="Forbidden. Token lacks read permissions for ${repository_ownername}/${repository_name}." ;;
+            404) MESSAGE="Not Found. Repository ${repository_ownername}/${repository_name} or branch '${branch}' does not exist." ;;
+            429) MESSAGE="Rate Limit Exceeded. Back off request frequency." ;;
+            5*)  MESSAGE="GitHub Gateway or Remote Server Exception." ;;
+        esac
+        status "Error ${HTTP_CODE}: ${MESSAGE}"
+        ;;
+
+    *)
+        status "Error ${HTTP_CODE}: Remote endpoint returned an unexpected response."
+        ;;
+esac
+
+exit 1
+
+
+
 
 
 
