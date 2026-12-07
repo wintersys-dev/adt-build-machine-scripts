@@ -55,7 +55,6 @@ else
 fi
 
 log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
-clone_repository_script="${BUILD_HOME}/services/git/github/${orchestration_tool}/clone_repository.sh"
 
 # Route status log entries to the centralized logging utility
 status()
@@ -90,6 +89,8 @@ then
 	status "Error: ORCHESTRATION_TOOL not found in ${software_file}"
 	exit 1
 fi
+
+clone_repository_script="${BUILD_HOME}/services/git/github/${orchestration_tool}/clone_repository.sh"
 
 worker_script="${clone_repository_script}"
 
