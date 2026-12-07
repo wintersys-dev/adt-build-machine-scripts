@@ -60,7 +60,6 @@ fi
 get_variable_value_script="${BUILD_HOME}/helpers/services/GetVariableValue.sh"
 log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
 is_hardcore_build_script="${BUILD_HOME}/helpers/services/IsHardcoreBuild.sh"
-obtain_ssl_certificate_script="${BUILD_HOME}/services/security/ssl/${ssl_provider}/ObtainSSLCertificate.sh"
 
 if [ -z "${BUILD_HOME}" ] || [ ! -d "${BUILD_HOME}" ]
 then
@@ -91,6 +90,8 @@ status()
 target_domain="${1}"
 auth="${2}"
 ssl_provider="${3}"
+
+obtain_ssl_certificate_script="${BUILD_HOME}/services/security/ssl/${ssl_provider}/ObtainSSLCertificate.sh"
 
 set +e
 CLOUDHOST="$("${var_helper}" 'CLOUDHOST')"
