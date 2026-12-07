@@ -55,6 +55,8 @@ else
 	exit 1
 fi
 
+log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
+
 # Route status log entries to the centralized logging utility
 status()
 {
@@ -94,9 +96,7 @@ then
 	orchestration_tool="api"
 fi
 
-log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
 get_zone_id_script="${BUILD_HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}/get_zone_id.sh"
-
 
 # Validate that the required target DNS zone name argument was provided
 if [ -z "${1}" ]
