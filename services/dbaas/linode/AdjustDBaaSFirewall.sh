@@ -57,8 +57,7 @@ fi
 
 log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
 get_variable_value_script="${BUILD_HOME}/helpers/services/GetVariableValue.sh"
-obtain_dbaas_id_script="${BUILD_HOME}/services/dbaas/${CLOUDHOST}/${orchestration_tool}/obtain_dbaas_id.sh"
-update_dbaas_firewall_script="${BUILD_HOME}/services/dbaas/${CLOUDHOST}/${orchestration_tool}/update_dbaas_firewall.sh"
+
 
 # Route status log entries to the centralized logging utility
 status()
@@ -91,6 +90,9 @@ then
 	status "Error: ORCHESTRATION_TOOL not found in ${software_file}"
 	exit 1
 fi
+
+obtain_dbaas_id_script="${BUILD_HOME}/services/dbaas/${CLOUDHOST}/${orchestration_tool}/obtain_dbaas_id.sh"
+update_dbaas_firewall_script="${BUILD_HOME}/services/dbaas/${CLOUDHOST}/${orchestration_tool}/update_dbaas_firewall.sh"
 
 # Apply DBaaS firewall allow-list updates only on single-region or primary multi-region builds
 if [ "${MULTI_REGION}" = "0" ] || ( [ "${MULTI_REGION}" = "1" ] && [ "${PRIMARY_REGION}" = "1" ] )
