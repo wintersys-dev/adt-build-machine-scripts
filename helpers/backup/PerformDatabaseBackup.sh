@@ -29,8 +29,6 @@ BUILD_HOME="$(cat /home/buildhome.dat)"
 get_variable_value_script="${BUILD_HOME}/helpers/services/GetVariableValue.sh"
 get_server_private_ip_addresses_script="${BUILD_HOME}/services/server/GetServerPrivateIPAddresses.sh"
 get_server_public_ip_addresses_script="${BUILD_HOME}/services/server/GetServerPublicIPAddresses.sh"
-extract_config_value_script="/home/${SERVER_USERNAME}/utilities/config/ExtractConfigValue.sh"
-backup_script="/home/${SERVER_USERNAME}/application/backup/Backup.sh"
 list_from_datastore_script="${BUILD_HOME}/services/datastore/operations/ListFromDatastore.sh"
 get_from_datastore_script="${BUILD_HOME}/services/datastore/operations/GetFromDatastore.sh"
 
@@ -176,6 +174,9 @@ SERVER_USERNAME="$(${CAT} ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}
 SERVER_USER_PASSWORD="$(${CAT} ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/credentials/SERVERUSERPASSWORD)"
 SUDO="DEBIAN_FRONTEND=noninteractive ${ECHO} ${SERVER_USER_PASSWORD} | ${SUDO} -S "
 SSH_PORT="$("${get_variable_value_script}" SSH_PORT)"
+
+extract_config_value_script="/home/${SERVER_USERNAME}/utilities/config/ExtractConfigValue.sh"
+backup_script="/home/${SERVER_USERNAME}/application/backup/Backup.sh"
 
 DATABASE_PUBLIC_KEYS="${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/keys/database_${DB_IP}keys"
 
