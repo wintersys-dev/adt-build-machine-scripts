@@ -54,7 +54,6 @@ else
 fi
 
 log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
-list_repository_script="${BUILD_HOME}/services/git/bitbucket/${orchestration_tool}/list_repository.sh"
 
 status()
 {
@@ -86,6 +85,7 @@ then
 	exit 1
 fi
 
+list_repository_script="${BUILD_HOME}/services/git/bitbucket/${orchestration_tool}/list_repository.sh"
 worker_script="${list_repository_script}"
 
 if [ ! -x "${worker_script}" ]
