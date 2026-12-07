@@ -203,7 +203,10 @@ do
 		do
 			count="$((count + 1))"
 			"${SLEEP}" 2
-			alive="$(${SSH} -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS} ${SERVER_USER}@${as_active_ip} "/usr/bin/test -f /home/${SERVER_USER}/runtime/AUTOSCALER_READY && "${ECHO}" 'AUTOSCALER_READY'")"
+			if ${SSH} -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS} "${SERVER_USER}@${as_active_ip}" "/usr/bin/test -f /home/${SERVER_USER}/runtime/AUTOSCALER_READY"
+			then
+				alive="AUTOSCALER_READY"
+			fi
 		done
 
 		if [ "${count}" = "300" ]
