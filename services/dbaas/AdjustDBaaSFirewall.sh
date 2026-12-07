@@ -55,7 +55,6 @@ else
 fi
 
 log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
-adjust_d_baa_s_firewall_script="${BUILD_HOME}/services/dbaas/${CLOUDHOST}/AdjustDBaaSFirewall.sh"
 
 # Route status log entries to the centralized logging utility
 status()
@@ -78,6 +77,8 @@ then
 	status "Error: CLOUDHOST variable is empty."
 	exit 1
 fi
+
+adjust_d_baa_s_firewall_script="${BUILD_HOME}/services/dbaas/${CLOUDHOST}/AdjustDBaaSFirewall.sh"
 
 # Locate and verify execution permissions on the provider-specific DBaaS firewall adjuster
 script_path="${adjust_d_baa_s_firewall_script}"
