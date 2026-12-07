@@ -59,7 +59,6 @@ log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
 get_variable_value_script="${BUILD_HOME}/helpers/services/GetVariableValue.sh"
 get_zone_id_script="${BUILD_HOME}/services/dns/GetZoneID.sh"
 create_zone_script="${BUILD_HOME}/services/dns/CreateZone.sh"
-get_all_record_ids_script="${BUILD_HOME}/services/dns/cloudflare/${orchestration_tool}/get_all_record_ids.sh"
 
 # Route status log entries to the centralized logging utility
 status()
@@ -128,6 +127,8 @@ if [ ! -d "${BUILD_HOME}/services/dns/${DNS_CHOICE}/${orchestration_tool}" ]
 then
 	orchestration_tool="api"
 fi
+
+get_all_record_ids_script="${BUILD_HOME}/services/dns/cloudflare/${orchestration_tool}/get_all_record_ids.sh"
 
 # Query Cloudflare record IDs matching the website URL within the resolved zone
 set +e
