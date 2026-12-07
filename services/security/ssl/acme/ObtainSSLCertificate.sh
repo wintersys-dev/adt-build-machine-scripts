@@ -141,12 +141,12 @@ then
 fi
 
 acme_home="${HOME}/.acme.sh"
+acme_script="${acme_home}/acme.sh"
 acme_bin="${acme_script}"
 acme_domain_dir="${acme_home}/${WEBSITE_URL}_ecc"
 acme_cert="${acme_domain_dir}/fullchain.cer"
 acme_key="${acme_domain_dir}/${WEBSITE_URL}.key"
 
-acme_script="${acme_home}/acme.sh"
 
 "${install_socat_script}" "${BUILDOS}"
 "${install_acme_script}" "${BUILDOS}" "${SYSTEM_FROM_EMAIL_ADDRESS}"
