@@ -4,37 +4,6 @@
 
 3.
 
-=== adt-database-scripts/application/InstallApplicationDB.sh ===
-  Line 93: ${BUILD_ARCHIVE_CHOICE} referenced before being set on line 95
-           if [ "${BUILD_ARCHIVE_CHOICE}" = "" ]
-
-=== adt-database-scripts/application/backup/Backup.sh ===
-  Line 70: ${datastore_ops} referenced before being set on line 178
-           mount_datastore_script="${datastore_ops}/MountDatastore.sh"
-
-=== adt-database-scripts/services/datastore/operations/DeleteFromDatastore.sh ===
-  Line 45: ${DATASTORE_TOOL} referenced before being set on line 86
-           perform_delete_from_datastore_script="${HOME}/services/datastore/operations/${DATASTORE_TOOL}/PerformDeleteFromDatastore.sh"
-
-=== adt-database-scripts/services/datastore/operations/GetFromDatastore.sh ===
-  Line 45: ${DATASTORE_TOOL} referenced before being set on line 101
-           perform_get_from_datastore_script="${HOME}/services/datastore/operations/${DATASTORE_TOOL}/PerformGetFromDatastore.sh"
-
-=== adt-database-scripts/services/datastore/operations/ListFromDatastore.sh ===
-  Line 45: ${DATASTORE_TOOL} referenced before being set on line 101
-           perform_list_from_datastore_script="${HOME}/services/datastore/operations/${DATASTORE_TOOL}/PerformListFromDatastore.sh"
-
-=== adt-database-scripts/services/datastore/operations/MountDatastore.sh ===
-  Line 45: ${DATASTORE_TOOL} referenced before being set on line 95
-           perform_datastore_mount_script="${HOME}/services/datastore/operations/${DATASTORE_TOOL}/PerformDatastoreMount.sh"
-
-=== adt-database-scripts/services/datastore/operations/MoveDatastoreObject.sh ===
-  Line 45: ${DATASTORE_TOOL} referenced before being set on line 86
-           perform_move_datastore_object_script="${HOME}/services/datastore/operations/${DATASTORE_TOOL}/PerformMoveDatastoreObject.sh"
-
-=== adt-database-scripts/services/datastore/operations/PutToDatastore.sh ===
-  Line 45: ${DATASTORE_TOOL} referenced before being set on line 88
-           perform_put_to_datastore_script="${HOME}/services/datastore/operations/${DATASTORE_TOOL}/PerformPutToDatastore.sh"
 
 === adt-database-scripts/services/email/SendEmail.sh ===
   Line 63: ${email_util} referenced before being set on line 116
