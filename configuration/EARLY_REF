@@ -1,6 +1,8 @@
-find . -path '*/.git' -prune -o -type f -name '*.sh' -exec sed -i -E 's/^#:[[:space:]]+Dependencies:/#: Dependencies:/' {} +
+1. Sort out script double assignments
 
+2. find . -path '*/.git' -prune -o -type f -name '*.sh' -exec sed -i -E 's/^#:[[:space:]]+Dependencies:/#: Dependencies:/' {} +
 
+3.
 === adt-autoscaler-scripts/autoscaler/BuildWebserver.sh ===
   Line 49: ${SERVER_USER} referenced before being set on line 88
            install_application_language_script="/home/${SERVER_USER}/runtime/installedsoftware/InstallApplicationLanguage.sh"
