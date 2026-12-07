@@ -73,6 +73,7 @@ BASELINE_DB_REPOSITORY="$("${get_variable_value_script}" BASELINE_DB_REPOSITORY)
 SSH_PORT="$("${get_variable_value_script}" SSH_PORT)"
 BUILD_MACHINE_VPC="$("${get_variable_value_script}" BUILD_MACHINE_VPC)"
 WEBSITE_IDENTIFIER="$(${ECHO} ${WEBSITE_URL} | ${SED} 's/\./-/g')"
+ALGORITHM="$("${get_variable_value_script}" ALGORITHM)"
 
 SERVER_USER="$(${CAT} ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/credentials/SERVERUSER)"
 SERVER_USER_PASSWORD="$(${CAT} ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/credentials/SERVERUSERPASSWORD)"
