@@ -2,37 +2,6 @@
   Line 49: ${SERVER_USER} referenced before being set on line 88
            install_application_language_script="/home/${SERVER_USER}/runtime/installedsoftware/InstallApplicationLanguage.sh"
 
-=== adt-autoscaler-scripts/autoscaler/DeadOrAliveReverseProxies.sh ===
-  Line 67: ${ip} referenced before being set on line 77
-           if [ "$(${CURL} -s -m 20 --insecure -I "https://${ip}:443/${file}" 2>&1 | ${GREP} "HTTP" | ${GREP} -E "200|301|302|303|authenticate: Basic realm")" != "" ]
-
-=== adt-autoscaler-scripts/autoscaler/RecordNumberOfWebserversRunning.sh ===
-  Line 52: ${no_active} referenced before being set on line 54
-           if [ "${no_active}" = "" ]
-
-=== adt-autoscaler-scripts/services/datastore/operations/DeleteFromDatastore.sh ===
-  Line 45: ${DATASTORE_TOOL} referenced before being set on line 86
-           perform_delete_from_datastore_script="${HOME}/services/datastore/operations/${DATASTORE_TOOL}/PerformDeleteFromDatastore.sh"
-
-=== adt-autoscaler-scripts/services/datastore/operations/GetFromDatastore.sh ===
-  Line 45: ${DATASTORE_TOOL} referenced before being set on line 101
-           perform_get_from_datastore_script="${HOME}/services/datastore/operations/${DATASTORE_TOOL}/PerformGetFromDatastore.sh"
-
-=== adt-autoscaler-scripts/services/datastore/operations/ListFromDatastore.sh ===
-  Line 45: ${DATASTORE_TOOL} referenced before being set on line 101
-           perform_list_from_datastore_script="${HOME}/services/datastore/operations/${DATASTORE_TOOL}/PerformListFromDatastore.sh"
-
-=== adt-autoscaler-scripts/services/datastore/operations/MountDatastore.sh ===
-  Line 45: ${DATASTORE_TOOL} referenced before being set on line 95
-           perform_datastore_mount_script="${HOME}/services/datastore/operations/${DATASTORE_TOOL}/PerformDatastoreMount.sh"
-
-=== adt-autoscaler-scripts/services/datastore/operations/MoveDatastoreObject.sh ===
-  Line 45: ${DATASTORE_TOOL} referenced before being set on line 86
-           perform_move_datastore_object_script="${HOME}/services/datastore/operations/${DATASTORE_TOOL}/PerformMoveDatastoreObject.sh"
-
-=== adt-autoscaler-scripts/services/datastore/operations/PutToDatastore.sh ===
-  Line 45: ${DATASTORE_TOOL} referenced before being set on line 88
-           perform_put_to_datastore_script="${HOME}/services/datastore/operations/${DATASTORE_TOOL}/PerformPutToDatastore.sh"
 
 === adt-autoscaler-scripts/services/dbaas/AdjustDBaaSFirewall.sh ===
   Line 65: ${CLOUDHOST} referenced before being set on line 85
