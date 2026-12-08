@@ -78,7 +78,7 @@ then
 	exit 1
 fi
 
-adjust_d_baa_s_firewall_script="${BUILD_HOME}/services/dbaas/${CLOUDHOST}/AdjustDBaaSFirewall.sh"
+adjust_d_baa_s_firewall_script="${BUILD_HOME}/services/database/dbaas/${CLOUDHOST}/AdjustDBaaSFirewall.sh"
 
 # Locate and verify execution permissions on the provider-specific DBaaS firewall adjuster
 script_path="${adjust_d_baa_s_firewall_script}"
