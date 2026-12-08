@@ -33,3 +33,5 @@ DB_IDENTIFIER="self-managed"
 "${set_variable_value_script}" "DB_USERNAME=${DB_USERNAME}"
 "${set_variable_value_script}" "DB_PORT=${DB_PORT}"
 "${set_variable_value_script}" "DB_IDENTIFIER=${DB_IDENTIFIER}"
+
+exit 0
