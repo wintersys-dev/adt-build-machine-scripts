@@ -103,13 +103,13 @@ then
 	exit 1
 fi
 
-verify_selected_engine_script="${BUILD_HOME}/services/dbaas/${CLOUDHOST}/${orchestration_tool}/verify_selected_engine.sh"
-obtain_dbaas_id_script="${BUILD_HOME}/services/dbaas/${CLOUDHOST}/${orchestration_tool}/obtain_dbaas_id.sh"
-create_dbaas_server_script="${BUILD_HOME}/services/dbaas/${CLOUDHOST}/${orchestration_tool}/create_dbaas_server.sh"
-check_dbaas_service_status_script="${BUILD_HOME}/services/dbaas/${CLOUDHOST}/${orchestration_tool}/check_dbaas_service_status.sh"
-update_dbaas_firewall_script="${BUILD_HOME}/services/dbaas/${CLOUDHOST}/${orchestration_tool}/update_dbaas_firewall.sh"
-obtain_dbaas_details_script="${BUILD_HOME}/services/dbaas/${CLOUDHOST}/${orchestration_tool}/obtain_dbaas_details.sh"
-obtain_dbaas_cert_script="${BUILD_HOME}/services/dbaas/${CLOUDHOST}/${orchestration_tool}/obtain_dbaas_cert.sh"
+verify_selected_engine_script="${BUILD_HOME}/services/database/dbaas/${CLOUDHOST}/${orchestration_tool}/verify_selected_engine.sh"
+obtain_dbaas_id_script="${BUILD_HOME}/services/database/dbaas/${CLOUDHOST}/${orchestration_tool}/obtain_dbaas_id.sh"
+create_dbaas_server_script="${BUILD_HOME}/services/database/dbaas/${CLOUDHOST}/${orchestration_tool}/create_dbaas_server.sh"
+check_dbaas_service_status_script="${BUILD_HOME}/services/database/dbaas/${CLOUDHOST}/${orchestration_tool}/check_dbaas_service_status.sh"
+update_dbaas_firewall_script="${BUILD_HOME}/services/database/dbaas/${CLOUDHOST}/${orchestration_tool}/update_dbaas_firewall.sh"
+obtain_dbaas_details_script="${BUILD_HOME}/services/database/dbaas/${CLOUDHOST}/${orchestration_tool}/obtain_dbaas_details.sh"
+obtain_dbaas_cert_script="${BUILD_HOME}/services/database/dbaas/${CLOUDHOST}/${orchestration_tool}/obtain_dbaas_cert.sh"
 
 # Format for GUI-provisioned / 3rd-party External DBaaS:
 # DATABASE_DBaaS_INSTALLATION_TYPE="<MySQL|Postgres>:EXTERNAL:<host>:<port>:<db_name>:<db_username>:<db_password>"
