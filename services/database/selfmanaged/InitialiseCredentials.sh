@@ -1,4 +1,25 @@
+#!/bin/sh
 
+set -e
+
+# Resolve the toolkit root directory from the system tracking file
+if [ -r /home/buildhome.dat ]
+then
+	BUILD_HOME="$(cat /home/buildhome.dat)"
+	[ -r "${BUILD_HOME}/helpers/services/Environment.sh" ] && . "${BUILD_HOME}/helpers/services/Environment.sh"
+
+	if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+	then
+		"${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+		exit 0
+	fi
+
+else
+	"${ECHO}" "Application framework configuration file missing at /home/buildhome.dat" >&2
+	exit 1
+fi
+
+set_variable_value_script="${BUILD_HOME}/helpers/services/SetVariableValue.sh"
 
 # Self-managed database strategy: generate randomized alphanumeric credentials via OpenSSL
 DB_NAME="n$(${OPENSSL} rand -base64 32 | ${TR} -cd 'a-zA-Z0-9' | "${CUT}" -b 1-8 | "${TR}" '[:upper:]' '[:lower:]')n"
