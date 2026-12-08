@@ -2,7 +2,7 @@
 #: Name:         InitialiseCredentials.sh
 #: Purpose:      Generates randomized credentials for a self-managed database and persists them to the toolkit configuration.
 #: Author:       Peter Winter
-#: Date:         08/12/2026
+#: Date:         16/12/2026
 #: Version:      1.0
 #:
 #: Dependencies: OpenSSL, Environment.sh, SetVariableValue.sh
