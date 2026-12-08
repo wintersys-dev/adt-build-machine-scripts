@@ -221,6 +221,11 @@ then
 	BUILD_IDENTIFIER="$("${CAT}" "${BUILD_HOME}/runtime/ACTIVE_BUILD_IDENTIFIER")"
 fi
 
+if [ -d "${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}" ]
+then
+	/bin/rm -r ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/*
+fi
+
 if [ ! -d "${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/logs" ]
 then
 	"${MKDIR}" -p "${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/logs"
