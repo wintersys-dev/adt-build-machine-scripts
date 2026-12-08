@@ -100,6 +100,7 @@ git  (all three providers) (github api cli gitlab api cli bitbucket api cli)
 firewalls - test linode api and cli (in theory the autoscaler doesnt need to do anything with firewalls because it uses gateways via the init webservers)
 servers autoscaler api and cli build machine api and cli
 dns - cloudflare and linode cli and api and both types of cloudflare security tokens
+retest the deltas scripts on multiple webroots.
 
 
 
