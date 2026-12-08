@@ -54,6 +54,7 @@ fi
 log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
 get_variable_value_script="${BUILD_HOME}/helpers/services/GetVariableValue.sh"
 list_server_ids_script="${BUILD_HOME}/services/server/ListServerIDs.sh"
+sanity_check_toolkit_script="${BUILD_HOME}/helpers/development/SanityCheckToolkit.sh"
 
 # Verify BUILD_HOME is set and points to a valid directory
 if [ -z "${BUILD_HOME}" ] || [ ! -d "${BUILD_HOME}" ]
@@ -104,5 +105,16 @@ do
 		fi
 	done
 done
+
+if [ -x "${sanity_check_toolkit_script}" ]
+then
+	status "Running toolkit sanity checks (ShellCheck)..."
+	if ! "${sanity_check_toolkit_script}"
+	then
+		status "ERROR: Toolkit sanity check failed. Fix the ShellCheck errors above before deploying."
+		exit 1
+	fi
+fi
+
 
 exit 0
