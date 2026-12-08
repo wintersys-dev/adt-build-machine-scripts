@@ -226,12 +226,12 @@ else
 			exit 1
 		fi
 
-	else
+	#else
 		# Self-managed database strategy: generate randomized alphanumeric credentials via OpenSSL
-		DB_NAME="n$(${OPENSSL} rand -base64 32 | ${TR} -cd 'a-zA-Z0-9' | "${CUT}" -b 1-8 | "${TR}" '[:upper:]' '[:lower:]')n"
-		DB_PASSWORD="p$(${OPENSSL} rand -base64 32 | ${TR} -cd 'a-zA-Z0-9' | "${CUT}" -b 1-8 | "${TR}" '[:upper:]' '[:lower:]')p"
-		DB_USERNAME="u$(${OPENSSL} rand -base64 32 | ${TR} -cd 'a-zA-Z0-9' | "${CUT}" -b 1-8 | "${TR}" '[:upper:]' '[:lower:]')u"
-		DB_IDENTIFIER="self-managed"
+#		DB_NAME="n$(${OPENSSL} rand -base64 32 | ${TR} -cd 'a-zA-Z0-9' | "${CUT}" -b 1-8 | "${TR}" '[:upper:]' '[:lower:]')n"
+#		DB_PASSWORD="p$(${OPENSSL} rand -base64 32 | ${TR} -cd 'a-zA-Z0-9' | "${CUT}" -b 1-8 | "${TR}" '[:upper:]' '[:lower:]')p"
+#		DB_USERNAME="u$(${OPENSSL} rand -base64 32 | ${TR} -cd 'a-zA-Z0-9' | "${CUT}" -b 1-8 | "${TR}" '[:upper:]' '[:lower:]')u"
+#		DB_IDENTIFIER="self-managed"
 	fi
 fi
 
