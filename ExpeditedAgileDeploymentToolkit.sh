@@ -63,8 +63,9 @@ interrogate_application_type_script="${BUILD_HOME}/application/InterrogateApplic
 check_for_assets_overwrite_script="${BUILD_HOME}/application/CheckForAssetsOverwrite.sh"
 initialise_security_keys_script="${BUILD_HOME}/initialisation/InitialiseSecurityKeys.sh"
 initialise_scaling_profile_script="${BUILD_HOME}/initialisation/InitialiseScalingProfile.sh"
-provision_dbaas_script="${BUILD_HOME}/services/dbaas/ProvisionDBaaS.sh"
-adjust_dbaas_firewall_script="${BUILD_HOME}/services/dbaas/AdjustDBaaSFirewall.sh"
+provision_dbaas_script="${BUILD_HOME}/services/database/dbaas/ProvisionDBaaS.sh"
+adjust_dbaas_firewall_script="${BUILD_HOME}/services/database/dbaas/AdjustDBaaSFirewall.sh"
+initialise_self_managed_credentials_script="${BUILD_HOME}/services/database/selfmanaged/InitialiseCredentials.sh"
 initialise_cloud_init_script="${BUILD_HOME}/initialisation/InitialiseCloudInit.sh"
 initialise_new_ssl_certificate_script="${BUILD_HOME}/initialisation/InitialiseNewSSLCertificate.sh"
 perform_standard_build_chain_script="${BUILD_HOME}/buildservers/PerformStandardBuildChain.sh"
@@ -360,15 +361,20 @@ then
 	"${initialise_security_keys_script}"
 fi
 
-#"${initialise_scaling_profile_script}"
-"${provision_dbaas_script}"
-if [ $? != 0 ]
+
+
+DATABASE_INSTALLATION_TYPE="$("${get_variable_value_script}" DATABASE_INSTALLATION_TYPE)"
+
+if [ "${DATABASE_INSTALLATION_TYPE}" = "DBaaS" ] 
 then
-	status "Error, DBaaS instance did not provision correctly, please investigate"
-	exit 1
+	"${provision_dbaas_script}"
+	"${adjust_dbaas_firewall_script}"
+else
+	"${initialise_self_managed_credentials_script}"
 fi
 
-"${adjust_dbaas_firewall_script}"
+#"${initialise_scaling_profile_script}"
+
 "${initialise_cloud_init_script}"
 
 if [ "${NO_AUTHENTICATORS}" != "0" ]
