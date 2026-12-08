@@ -1,11 +1,15 @@
-Saturday
+Strip out double script calls
+see if I can make set -e optional (what about set -eu)
+run script to see if there are any unset variables
+
+run all the tests again and use ubuntu for the servers
+deploy mariadb self managed baseline
+deploy mysql self managed baseline and autoscaler with DBaaS and reverse proxies
+deploy postgres self managed baseline and autoscaler with DBaaS and reverse proxies
 git  (all three providers) (github api cli gitlab api cli bitbucket api cli)
-
-Sunday
 firewalls - test linode api and cli (in theory the autoscaler doesnt need to do anything with firewalls because it uses gateways via the init webservers)
-
-Monday
 servers autoscaler api and cli build machine api and cli
+dns - cloudflare and linode cli and api and both types of cloudflare security tokens
 
 
 
