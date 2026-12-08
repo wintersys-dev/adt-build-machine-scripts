@@ -25,6 +25,8 @@
 BUILD_HOME="$(cat /home/buildhome.dat)"
 [ -r "${BUILD_HOME}/helpers/services/Environment.sh" ] && . "${BUILD_HOME}/helpers/services/Environment.sh"
 
+${BUILD_HOME}/installation/InstallShellcheck.sh
+
 if command -v shellcheck >/dev/null 2>&1
 then
 	find "${BUILD_HOME}" -path '*/.git' -prune -o -type f -name '*.sh' -exec shellcheck -s sh -S error {} +
