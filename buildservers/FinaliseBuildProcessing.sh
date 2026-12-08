@@ -88,7 +88,7 @@ DB_PORT="$("${get_variable_value_script}" DB_PORT)"
 SERVER_USER="$(${CAT} ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/credentials/SERVERUSER)"
 SERVER_USER_PASSWORD="$(${CAT} ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/credentials/SERVERUSERPASSWORD)"
 
-SUDO="DEBIAN_FRONTEND=noninteractive ${ECHO} ${SERVER_USER_PASSWORD} | ${SUDO} -S "
+CUSTOM_SUDO="DEBIAN_FRONTEND=noninteractive ${ECHO} ${SERVER_USER_PASSWORD} | ${SUDO} -S "
 
 BUILD_KEY="${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/keys/id_${ALGORITHM}_AGILE_DEPLOYMENT_BUILD_KEY_${BUILD_IDENTIFIER}"
 
@@ -99,7 +99,7 @@ install_webserver_script="/home/${SERVER_USER}/runtime/installedsoftware/Install
 are_assets_mounted_script="/home/${SERVER_USER}/services/datastore/assets/AreAssetsMounted.sh"
 check_server_alive_script="/home/${SERVER_USER}/application/monitoring/CheckServerAlive.sh"
 is_a_webserver_running_script="/home/${SERVER_USER}/services/webserver/IsAWebserverRunning.sh"
-restart_webserver_script="/home/${SERVER_USER}/services/webserver/RestartWebserver.sh"
+restart_webserver_script="/home/${SERVER_USER}/webserver/RestartWebserver.sh"
 install_application_language_script="/home/${SERVER_USER}/runtime/installedsoftware/InstallApplicationLanguage.sh"
 initialise_application_configuration_script="/home/${SERVER_USER}/application/configuration/InitialiseApplicationConfiguration.sh"
 
@@ -202,7 +202,7 @@ then
         do
                 if [ "${DEPLOYMENT_MODE}" = "PRODUCTION" ]
                 then
-                        if "${SSH}" -q -p "${SSH_PORT}"  -i "${BUILD_KEY}" ${OPTIONS_AS} "${SERVER_USER}@${as_active_ip}" "${SUDO} ${TOUCH} /home/${SERVER_USER}/runtime/INITIAL_BUILD_COMPLETED" 2>/dev/null
+                        if "${SSH}" -q -p "${SSH_PORT}"  -i "${BUILD_KEY}" ${OPTIONS_AS} "${SERVER_USER}@${as_active_ip}" "${CUSTOM_SUDO} ${TOUCH} /home/${SERVER_USER}/runtime/INITIAL_BUILD_COMPLETED" 2>/dev/null
                         then
                                 "${ECHO}" "INITIAL_BUILD_COMPLETED set correctly"
                         else
@@ -216,7 +216,7 @@ elif [ "${as_active_ip}" != "" ]
 then
         if [ "${DEPLOYMENT_MODE}" = "PRODUCTION" ]
         then
-                if "${SSH}" -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS_AS} "${SERVER_USER}@${as_active_ip}" "${SUDO} ${TOUCH} /home/${SERVER_USER}/runtime/INITIAL_BUILD_COMPLETED" 2>/dev/null
+                if "${SSH}" -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS_AS} "${SERVER_USER}@${as_active_ip}" "${CUSTOM_SUDO} ${TOUCH} /home/${SERVER_USER}/runtime/INITIAL_BUILD_COMPLETED" 2>/dev/null
                 then
                         "${ECHO}" "INITIAL_BUILD_COMPLETED set correctly"
                 else
@@ -281,7 +281,7 @@ then
                 "${SLEEP}" 1
                 for ws_active_ip in ${ws_active_ips}
                 do
-                        if "${SSH}" -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS_WS} "${SERVER_USER}@${ws_active_ip}" "${SUDO} ${restart_webserver_script}" 2>/dev/null
+                        if "${SSH}" -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS_WS} "${SERVER_USER}@${ws_active_ip}" "${CUSTOM_SUDO} ${restart_webserver_script}" 2>/dev/null
                         then
                                 "${ECHO}" "Successfully restarted webserver"
                         else
@@ -330,7 +330,7 @@ do
 
         for ws_active_ip in ${ws_active_ips}
         do
-                if "${SSH}" -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS_WS} "${SERVER_USER}@${ws_active_ip}" "${SUDO} ${initialise_application_configuration_script}" 2>/dev/null
+                if "${SSH}" -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS_WS} "${SERVER_USER}@${ws_active_ip}" "${CUSTOM_SUDO} ${initialise_application_configuration_script}" 2>/dev/null
                 then
                         "${ECHO}" "Successfully initialise application configuration"
                 else
@@ -367,8 +367,8 @@ do
                 else
                         status "Configuration settings for ${APPLICATION} on machine with ip address ${ws_active_ip} validated and verified successfully"
                         status "Enforcing permissions policy for webserver with ip address ${ws_active_ip}"
-                        "${SSH}" -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS_WS} ${SERVER_USER}@${ws_active_ip} "${SUDO} "${enforce_permissions_script}""
-                        if "${SSH}" -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS_WS} "${SERVER_USER}@${ws_active_ip}" "${SUDO} ${enforce_permissions_script}"
+                        "${SSH}" -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS_WS} ${SERVER_USER}@${ws_active_ip} "${CUSTOM_SUDO} "${enforce_permissions_script}""
+                        if "${SSH}" -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS_WS} "${SERVER_USER}@${ws_active_ip}" "${CUSTOM_SUDO} ${enforce_permissions_script}"
                         then
                                 "${ECHO}" "Successfully enforced permissions"
                         else
@@ -470,7 +470,7 @@ then
                 "${SLEEP}" 1
                 for ws_active_ip in ${ws_active_ips}
                 do
-                        assets_mounted="$(${SSH} -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS_WS} ${SERVER_USER}@${ws_active_ip} "${SUDO} "${are_assets_mounted_script}"")" 2>/dev/null
+                        assets_mounted="$(${SSH} -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS_WS} ${SERVER_USER}@${ws_active_ip} "${CUSTOM_SUDO} "${are_assets_mounted_script}"")" 2>/dev/null
                         if [ "${assets_mounted}" = "" ]
                         then
                                 break
@@ -491,7 +491,7 @@ then
                         "${SLEEP}" 1
                         for ws_active_ip in ${ws_active_ips}
                         do
-                                if server_alive="$(${SSH} -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS_WS} ${SERVER_USER}@${ws_active_ip} "${SUDO} "${check_server_alive_script}"" 2>/dev/null)"
+                                if server_alive="$(${SSH} -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS_WS} ${SERVER_USER}@${ws_active_ip} "${CUSTOM_SUDO} "${check_server_alive_script}"" 2>/dev/null)"
                                 then
                                         "${ECHO}" "Successfully checked whether server is alive"
                                 else
@@ -521,7 +521,7 @@ then
                 status "Webserver not running yet, trying to start the ${WEBSERVER_CHOICE} webserver...this is attempt ${count} of 5"
                 for ws_active_ip in ${ws_active_ips}
                 do
-                        if "${SSH}" -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS_WS} "${SERVER_USER}@${ws_active_ip}" "${SUDO} ${restart_webserver_script}" 2>/dev/null
+                        if "${SSH}" -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS_WS} "${SERVER_USER}@${ws_active_ip}" "${CUSTOM_SUDO} ${restart_webserver_script}" 2>/dev/null
                         then
                                 "${ECHO}" "Successfully restarted webserver"
                         else
@@ -529,7 +529,7 @@ then
                                 "${ECHO}" "ERROR: Failed to restart webserver (SSH exit code: ${SSH_STATUS})"
                                 exit "${SSH_STATUS}"
                         fi
-                        if webserver_running="$("${SSH}" -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS_WS} "${SERVER_USER}@${ws_active_ip}" "${SUDO} ${is_a_webserver_running_script}" 2>/dev/null)"
+                        if webserver_running="$("${SSH}" -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS_WS} "${SERVER_USER}@${ws_active_ip}" "${CUSTOM_SUDO} ${is_a_webserver_running_script}" 2>/dev/null)"
                         then
                                 "${ECHO}" "Successfully checked webserver is running"
                         else
@@ -543,6 +543,7 @@ then
                         fi
                 done
         done
+
 
         if [ "${count}" = "5" ]
         then
@@ -579,7 +580,7 @@ then
                                 while [ "$("${check_website_online_status_script}" ${ip_to_check}/${headfile})" = "failure" ]
                                 do
                                         #This double checks that the webserver came online correctly whilst we test for the website being online
-                                        if "${SSH}" -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS_WS} "${SERVER_USER}@${ip_to_check}" "${SUDO} ${restart_webserver_script}" 2>/dev/null
+                                        if "${SSH}" -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS_WS} "${SERVER_USER}@${ip_to_check}" "${CUSTOM_SUDO} ${restart_webserver_script}" 2>/dev/null
                                         then
                                                 "${ECHO}" "Successfully restarted webserver on ${ip_to_check}"
                                         else
@@ -601,7 +602,7 @@ status "Seeing this message means I am confident that it is 'all systems go' (on
 #Other scripts can then check if the build has completed correctly before they action
 for ws_active_ip in ${ws_active_ips}
 do
-        if "${SSH}" -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS_WS} "${SERVER_USER}@${ws_active_ip}" "${SUDO} ${TOUCH} /home/${SERVER_USER}/runtime/INSTALLED_SUCCESSFULLY" 2>/dev/null
+        if "${SSH}" -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS_WS} "${SERVER_USER}@${ws_active_ip}" "${CUSTOM_SUDO} ${TOUCH} /home/${SERVER_USER}/runtime/INSTALLED_SUCCESSFULLY" 2>/dev/null
         then
                 "${ECHO}" "Successfully created INSTALLED_SUCCESSFULLY marker on ${ws_active_ip}"
         else
