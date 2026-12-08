@@ -77,7 +77,7 @@ then
 	exit 1
 fi
 
-provision_d_baa_s_script="${BUILD_HOME}/services/dbaas/${CLOUDHOST}/ProvisionDBaaS.sh"
+provision_d_baa_s_script="${BUILD_HOME}/services/database/dbaas/${CLOUDHOST}/ProvisionDBaaS.sh"
 
 # Locate and verify execution permissions on the provider-specific DBaaS provisioner
 script_path="${provision_d_baa_s_script}"
