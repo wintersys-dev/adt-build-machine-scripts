@@ -80,4 +80,3 @@ set -a
 set +a
 
 "${expedited_agile_deployment_toolkit_script}"
-#. ./ExpeditedAgileDeploymentToolkit.sh
