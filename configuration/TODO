@@ -15,6 +15,83 @@ Realign this across all scripts
 #:              - External binaries: cat, echo, grep, cut, tr, wc
 #:              Exit Codes:
 
+run this to get all scripts with backticks in them
+
+find . -path '*/.git' -prune -o -type f -name '*.sh' -exec grep -rnE '^[^#]*`[^`]+`' {} +
+
+--------------------------------
+this will get rid of backticks apparently but run the above command as a check afterwards
+
+python3 -c '
+import pathlib
+
+def convert_backticks(text: str) -> str:
+    out = []
+    i = 0
+    n = len(text)
+    in_single = False
+    in_double = False
+    in_comment = False
+
+    while i < n:
+        ch = text[i]
+        if ch == "\n":
+            in_comment = False
+            out.append(ch)
+            i += 1
+            continue
+        if in_comment:
+            out.append(ch)
+            i += 1
+            continue
+        if ch == "\\" and not in_single and i + 1 < n:
+            out.append(ch + text[i + 1])
+            i += 2
+            continue
+        if ch == "\x27" and not in_double:
+            in_single = not in_single
+            out.append(ch)
+            i += 1
+            continue
+        if ch == "\"" and not in_single:
+            in_double = not in_double
+            out.append(ch)
+            i += 1
+            continue
+        if ch == "#" and not in_single and not in_double and (i == 0 or text[i - 1].isspace()):
+            in_comment = True
+            out.append(ch)
+            i += 1
+            continue
+        if ch == "`" and not in_single:
+            j = i + 1
+            while j < n and text[j] != "\n":
+                if text[j] == "\\" and j + 1 < n:
+                    j += 2
+                    continue
+                if text[j] == "`":
+                    break
+                j += 1
+            if j < n and text[j] == "`":
+                inner = text[i + 1:j]
+                out.append(f"$({inner})")
+                i = j + 1
+                continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+for p in sorted(pathlib.Path(".").rglob("*.sh")):
+    if ".git" in p.parts:
+        continue
+    orig = p.read_text(encoding="utf-8", errors="replace")
+    updated = convert_backticks(orig)
+    if updated != orig:
+        p.write_text(updated, encoding="utf-8")
+        print(f"Converted: {p}")
+'
+
+
 run all the tests again and use ubuntu for the servers
 deploy mariadb self managed baseline
 deploy mysql self managed baseline and autoscaler with DBaaS and reverse proxies
