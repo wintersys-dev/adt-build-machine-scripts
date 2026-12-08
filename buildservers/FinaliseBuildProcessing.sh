@@ -21,7 +21,6 @@
 # You should have received a copy of the GNU General Public License
 # along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ############################################################################
-set -x
 set -e
 
 BUILD_HOME="$(cat /home/buildhome.dat)"
@@ -128,7 +127,7 @@ fi
 #If this is a PRODUCTION build there's some steps to take to get the active IP addresses for all machine types
 if [ "${DEPLOYMENT_MODE}" = "PRODUCTION" ]
 then
-        no_autoscalers="`"${number_of_servers_script}" "as-${REGION}-${BUILD_IDENTIFIER}" 2>/dev/null`"
+        no_autoscalers="$("${number_of_servers_script}" "as-${REGION}-${BUILD_IDENTIFIER}" 2>/dev/null)"
 
         if [ "${IN_PARALLEL}" = "1" ]
         then
@@ -136,17 +135,17 @@ then
                 then
                         if [ "${BUILD_MACHINE_VPC}" = "1" ]
                         then
-                                as_active_ip="`"${get_server_private_ip_addresses_script}" "as-${REGION}-${BUILD_IDENTIFIER}"`"
+                                as_active_ip="$("${get_server_private_ip_addresses_script}" "as-${REGION}-${BUILD_IDENTIFIER}")"
                         else
-                                as_active_ip="`"${get_server_public_ip_addresses_script}" "as-${REGION}-${BUILD_IDENTIFIER}"`"
+                                as_active_ip="$("${get_server_public_ip_addresses_script}" "as-${REGION}-${BUILD_IDENTIFIER}")"
                         fi
                 elif [ "${no_autoscalers}" != "0" ]
                 then
                         if [ "${BUILD_MACHINE_VPC}" = "1" ]
                         then
-                                as_active_ips="`"${get_server_private_ip_addresses_script}" "as-${REGION}-${BUILD_IDENTIFIER}"`"
+                                as_active_ips="$("${get_server_private_ip_addresses_script}" "as-${REGION}-${BUILD_IDENTIFIER}")"
                         else
-                                as_active_ips="`"${get_server_public_ip_addresses_script}" "as-${REGION}-${BUILD_IDENTIFIER}"`"
+                                as_active_ips="$("${get_server_public_ip_addresses_script}" "as-${REGION}-${BUILD_IDENTIFIER}")"
                         fi
                 fi
         fi
@@ -155,11 +154,11 @@ then
         then
                 if [ "${as_active_ip}" = "" ]
                 then
-                        as_active_ip="`"${get_server_private_ip_addresses_script}" "as-${REGION}-${BUILD_IDENTIFIER}"`"
+                        as_active_ip="$("${get_server_private_ip_addresses_script}" "as-${REGION}-${BUILD_IDENTIFIER}")"
                 fi
         elif [ "${as_active_ip}" = "" ]
         then
-                as_active_ip="`"${get_server_public_ip_addresses_script}" "as-${REGION}-${BUILD_IDENTIFIER}"`"
+                as_active_ip="$("${get_server_public_ip_addresses_script}" "as-${REGION}-${BUILD_IDENTIFIER}")"
         fi
 
         if [ "${no_autoscalers}" = "1" ]
@@ -199,7 +198,7 @@ fi
 
 if [ "${as_active_ips}" != "" ]
 then
-        for autoscaler_ip in `"${ECHO}" ${as_active_ips} | "${SED}" 's/:/ /g'`
+        for autoscaler_ip in $("${ECHO}" ${as_active_ips} | "${SED}" 's/:/ /g')
         do
                 if [ "${DEPLOYMENT_MODE}" = "PRODUCTION" ]
                 then
@@ -236,26 +235,26 @@ then
         then
                 if [ "${rp_active_ips}" = "" ]
                 then
-                        rp_active_ips="`"${get_server_private_ip_addresses_script}" "rp-${REGION}-${BUILD_IDENTIFIER}"`"
+                        rp_active_ips="$("${get_server_private_ip_addresses_script}" "rp-${REGION}-${BUILD_IDENTIFIER}")"
                 fi
         fi
 elif [ "${rp_active_ips}" = "" ]
 then
-        rp_active_ips="`"${get_server_public_ip_addresses_script}" "rp-${REGION}-${BUILD_IDENTIFIER}"`"
+        rp_active_ips="$("${get_server_public_ip_addresses_script}" "rp-${REGION}-${BUILD_IDENTIFIER}")"
 fi
 
 #If the build machine is connect to the VPC then we need the private IP address if it is not then we need the public IP address
 if [ "${BUILD_MACHINE_VPC}" = "1" ]
 then
-        ws_active_ips="`"${get_server_private_ip_addresses_script}" "ws-${REGION}-${BUILD_IDENTIFIER}"`"
+        ws_active_ips="$("${get_server_private_ip_addresses_script}" "ws-${REGION}-${BUILD_IDENTIFIER}")"
         rp_ws_active_ips="${ws_active_ips}"
 else
-        ws_active_ips="`"${get_server_public_ip_addresses_script}" "ws-${REGION}-${BUILD_IDENTIFIER}"`"
-        rp_ws_active_ips="`"${get_server_private_ip_addresses_script}" "ws-${REGION}-${BUILD_IDENTIFIER}"`"
+        ws_active_ips="$("${get_server_public_ip_addresses_script}" "ws-${REGION}-${BUILD_IDENTIFIER}")"
+        rp_ws_active_ips="$("${get_server_private_ip_addresses_script}" "ws-${REGION}-${BUILD_IDENTIFIER}")"
 fi
 
 #We are satisfied that all is well so far so lets do a finally battery of tests to be as sure as we can be that we are on our feet
-if [ "`${GREP} "^${WEBSERVER_CHOICE}:source" ${BUILD_HOME}/configuration/software.dat`" != "" ]
+if [ "$(${GREP} "^${WEBSERVER_CHOICE}:source" ${BUILD_HOME}/configuration/software.dat)" != "" ]
 then
         status ""
         status "##############################################################################################################################"
@@ -300,7 +299,7 @@ then
                                 #       exit "${SSH_STATUS}"
                         fi
 
-                        application_language_installed="`${SSH} -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS_WS} ${SERVER_USER}@${ws_active_ip} "/usr/bin/test -f "${install_application_language_script}" && "${ECHO}" 'APPLICATION_LANGUAGE'"`"
+                        application_language_installed="$(${SSH} -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS_WS} ${SERVER_USER}@${ws_active_ip} "/usr/bin/test -f "${install_application_language_script}" && "${ECHO}" 'APPLICATION_LANGUAGE'")"
                         if [ "${application_language_installed}" = "" ]
                         then
                                 break
@@ -311,7 +310,7 @@ fi
 
 #This is where the application is configured either interactively or automatically
 
-interactive="`${GREP} INTERACTIVE_APPLICATION_INSTALL ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/application/${APPLICATION}.dat | ${AWK} -F':' '{print $NF}'`"
+interactive="$(${GREP} INTERACTIVE_APPLICATION_INSTALL ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/application/${APPLICATION}.dat | ${AWK} -F':' '{print $NF}')"
 
 if [ "${BUILD_ARCHIVE_CHOICE}" = "virgin" ] && [ "${interactive}" = "yes" ]
 then
@@ -340,7 +339,7 @@ do
                         exit "${SSH_STATUS}"
                 fi
 
-                application_configuration_installed="`${SSH} -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS_WS} ${SERVER_USER}@${ws_active_ip} "/usr/bin/test -f /home/${SERVER_USER}/runtime/INITIAL_CONFIG_SET && "${ECHO}" 'INITIAL_CONFIG_SET'"`"
+                application_configuration_installed="$(${SSH} -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS_WS} ${SERVER_USER}@${ws_active_ip} "/usr/bin/test -f /home/${SERVER_USER}/runtime/INITIAL_CONFIG_SET && "${ECHO}" 'INITIAL_CONFIG_SET'")"
 
                 if application_configuration_installed="$("${SSH}" -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS_WS} "${SERVER_USER}@${ws_active_ip}" "/usr/bin/test -f /home/${SERVER_USER}/runtime/INITIAL_CONFIG_SET && ${ECHO} 'INITIAL_CONFIG_SET'" 2>/dev/null)"
                 then
@@ -353,7 +352,7 @@ do
 
                 if [ "${application_configuration_installed}" = "" ]
                 then
-                        if [ "`${ECHO} ${notified} | ${GREP} ${ws_active_ip}`" = "" ] || [ "${notified}" = "" ]
+                        if [ "$(${ECHO} ${notified} | ${GREP} ${ws_active_ip})" = "" ] || [ "${notified}" = "" ]
                         then
                                 notified="${notified} ${ws_active_ip}"
 
@@ -392,7 +391,7 @@ then
                 "${SLEEP}" 1
                 for rp_active_ip in ${rp_active_ips}
                 do
-                        rp_webserver_installed="`${SSH} -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS_WS} ${SERVER_USER}@${rp_active_ip} "/usr/bin/test -f "${install_reverse_proxy_script}" && "${ECHO}" 'REVERSE_PROXY_INSTALLED'"`"
+                        rp_webserver_installed="$(${SSH} -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS_WS} ${SERVER_USER}@${rp_active_ip} "/usr/bin/test -f "${install_reverse_proxy_script}" && "${ECHO}" 'REVERSE_PROXY_INSTALLED'")"
                         if rp_webserver_installed="$("${SSH}" -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS_WS} "${SERVER_USER}@${rp_active_ip}" "/usr/bin/test -f '${install_reverse_proxy_script}' && ${ECHO} 'REVERSE_PROXY_INSTALLED'" 2>/dev/null)"
                         then
                                 "${ECHO}" "Successfully checked reverse proxy installation"
@@ -471,7 +470,7 @@ then
                 "${SLEEP}" 1
                 for ws_active_ip in ${ws_active_ips}
                 do
-                        assets_mounted="`${SSH} -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS_WS} ${SERVER_USER}@${ws_active_ip} "${SUDO} "${are_assets_mounted_script}""`" 2>/dev/null
+                        assets_mounted="$(${SSH} -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS_WS} ${SERVER_USER}@${ws_active_ip} "${SUDO} "${are_assets_mounted_script}"")" 2>/dev/null
                         if [ "${assets_mounted}" = "" ]
                         then
                                 break
@@ -487,12 +486,12 @@ then
         then
                 status "Checking that your application is fully responsive...."
                 server_alive=""
-                while [ "`${ECHO} ${server_alive} | ${GREP} ALIVE`" = "" ]
+                while [ "$(${ECHO} ${server_alive} | ${GREP} ALIVE)" = "" ]
                 do
                         "${SLEEP}" 1
                         for ws_active_ip in ${ws_active_ips}
                         do
-                                if server_alive="`${SSH} -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS_WS} ${SERVER_USER}@${ws_active_ip} "${SUDO} "${check_server_alive_script}"" 2>/dev/null`"
+                                if server_alive="$(${SSH} -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS_WS} ${SERVER_USER}@${ws_active_ip} "${SUDO} "${check_server_alive_script}"" 2>/dev/null)"
                                 then
                                         "${ECHO}" "Successfully checked whether server is alive"
                                 else
@@ -500,7 +499,7 @@ then
                                         "${ECHO}" "ERROR: Failed to check whether server is alive (SSH exit code: ${SSH_STATUS})"
                                         exit "${SSH_STATUS}"
                                 fi
-                                if [ "`${ECHO} ${server_alive} | ${GREP} ALIVE`" = "" ]
+                                if [ "$(${ECHO} ${server_alive} | ${GREP} ALIVE)" = "" ]
                                 then
                                         server_alive=""
                                 fi
