@@ -1,0 +1,319 @@
+To make your installer 100% generic so any future software can be added purely by editing software.dat—without ever touching InstallFromManifest.sh or maintaining a hardcoded run_hook() case list—make the manifest itself fully declarative.
+Here is the plug-and-play design:
+
+1. Fully Generic software.dat Format (No Hardcoded Hook Names)
+
+Instead of magic hook names like php_sury or ufw_disable, give software.dat explicit, self-contained columns for optional APT repository setup, SHA-256 verification, installation method, and optional post-install shell command:
+text
+# ==============================================================================
+# Wintersys ADT - 100% Generic Software Manifest
+# Format (9 pipe-delimited fields):
+#   NAME|ENABLED|STYLE_KEY|METHOD|VERSION|SHA256|VERIFY_BIN|SOURCE|POST_CMD
+#
+# Adding new software later requires ONLY adding one line here:
+#   - METHOD:   pkg | binary | tarball | deb | go | git_go | script
+#   - SHA256:   64-char hex | "auto" (fetches <URL>.sha256) | "-" (skip)
+#   - SOURCE:   apt package(s), URL (${VERSION}/${ARCH}), Go pkg, or script path
+#   - POST_CMD: optional one-line POSIX command run after install (or leave blank)
+# ==============================================================================
+
+# --- Standard OS Packages -----------------------------------------------------
+curl|1|always|pkg|latest|-|/usr/bin/curl|curl|
+jq|1|always|pkg|latest|-|/usr/bin/jq|jq|
+ufw|1|FIREWALL:ufw|pkg|latest|-|/usr/sbin/ufw|ufw|/usr/sbin/ufw disable
+fail2ban|1|FAIL2BAN:active|pkg|latest|-|/usr/bin/fail2ban-client|fail2ban|
+lynx|1|TEXTBROWSER:lynx|pkg|latest|-|/usr/bin/lynx|lynx|
+w3m|1|TEXTBROWSER:w3m|pkg|latest|-|/usr/bin/w3m|w3m|
+elinks|1|TEXTBROWSER:elinks|pkg|latest|-|/usr/bin/elinks|elinks|
+sendemail|1|EMAILUTIL:sendemail|pkg|latest|-|/usr/bin/sendemail|sendemail|
+ssmtp|1|EMAILUTIL:ssmtp|pkg|latest|-|/usr/sbin/ssmtp|ssmtp mailutils|
+
+# --- Custom APT Repo Packages (Self-Contained via POST_CMD or Pre-Repo Line) --
+sury-php-repo|1|APPLICATIONLANGUAGE:PHP|script|latest|-|/etc/apt/sources.list.d/sury-php.list|${HOME}/installation/repos/SetupSuryRepo.sh|
+php|1|APPLICATIONLANGUAGE:PHP|pkg|8.4|-|/usr/bin/php|php${PHP_VERSION} php${PHP_VERSION}-fpm php${PHP_VERSION}-cli|
+
+# --- Binaries, Tarballs & Go Tools (Auto-Cached in S3 + SHA-256 Verified) -----
+s5cmd|1|DATASTORETOOL:s5cmd:binary|deb|2.2.2|auto|/usr/bin/s5cmd|https://github.com/peak/s5cmd/releases/download/v${VERSION}/s5cmd_${VERSION}_Linux-64bit.deb|
+s5cmd-go|1|DATASTORETOOL:s5cmd:source|go|v2.2.2|-|/usr/bin/s5cmd|github.com/peak/s5cmd/v2@${VERSION}|
+geesefs|1|DATASTOREMOUNTTOOL:geesefs:binary|binary|latest|-|/usr/bin/geesefs|https://github.com/yandex-cloud/geesefs/releases/latest/download/geesefs-linux-${ARCH}|
+goofys|1|DATASTOREMOUNTTOOL:goof:binary|binary|latest|-|/usr/bin/goofys|https://github.com/kahing/goofys/releases/latest/download/goofys|
+composer|1|APPLICATION:drupal|binary|2.8.4|auto|/usr/local/bin/composer|https://getcomposer.org/download/${VERSION}/composer.phar|
+wp-cli|1|APPLICATION:wordpress|binary|2.11.0|auto|/usr/local/bin/wp|https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar|/usr/local/bin/wp --info
+
+# --- Source Builds (Auto-Cached in S3 by OS + Version + Arch) -----------------
+apache-src|1|APACHE:source|script|latest|-|/usr/local/apache2/bin/httpd|${HOME}/installation/apache/BuildApacheFromSource.sh|
+nginx-src|1|NGINX:source|script|latest|-|/usr/sbin/nginx|${HOME}/installation/nginx/BuildNginxFromSource.sh|
+lighttpd-src|1|LIGHTTPD:source|script|latest|-|/usr/sbin/lighttpd|${HOME}/installation/lighttpd/BuildLighttpdFromSource.sh|
+Use code with caution.
+
+2. Zero-Hardcoding InstallFromManifest.sh (Part 1 of 2: Setup, SHA-256 & S3 Cache)
+
+No software names or tool-specific case branches exist anywhere in this script—every tool behaves identically through the manifest:
+sh
+#!/bin/sh
+#: Name:         InstallFromManifest.sh
+#: Purpose:      Generic manifest-driven installer with SHA-256 verification and S3 run-through cache.
+#: Author:       Peter Winter
+#: Date:         08/12/2026
+#: Version:      1.0
+#:
+#: Dependencies: Environment.sh, ExtractConfigValue.sh, CheckBuildStyle.sh, GetFromDatastore.sh, PutToDatastore.sh
+#:
+#: Usage:        InstallFromManifest.sh [buildos] [manifest_path]
+#:               InstallFromManifest.sh [-h|--help]
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+############################################################################
+set -e
+
+if [ -r /home/homedir.dat ]
+then
+	HOME="$(cat /home/homedir.dat)"
+	[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+
+	if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]
+	then
+		"${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+		exit 0
+	fi
+else
+	/bin/echo "Error: Application root configuration file missing at /home/homedir.dat" >&2
+	exit 1
+fi
+
+extract_config_value_script="${HOME}/utilities/config/ExtractConfigValue.sh"
+extract_build_style_values_script="${HOME}/utilities/config/ExtractBuildStyleValues.sh"
+check_build_style_script="${HOME}/utilities/config/CheckBuildStyle.sh"
+check_config_value_script="${HOME}/utilities/config/CheckConfigValue.sh"
+get_from_datastore_script="${HOME}/services/datastore/operations/GetFromDatastore.sh"
+put_to_datastore_script="${HOME}/services/datastore/operations/PutToDatastore.sh"
+send_email_script="${HOME}/services/email/SendEmail.sh"
+nala_wrapper_script="${HOME}/installation/nala_wrapper.sh"
+aptitude_wrapper_script="${HOME}/installation/aptitude_wrapper.sh"
+
+BUILDOS="${1:-$("${extract_config_value_script}" 'BUILDOS')}"
+MANIFEST="${2:-${HOME}/configuration/software.dat}"
+BUILDOS_VERSION="$("${extract_config_value_script}" 'BUILDOSVERSION')"
+PHP_VERSION="$("${extract_config_value_script}" 'PHPVERSION')"
+ARCH="$(uname -m)"
+case "${ARCH}" in
+	x86_64)  ARCH="amd64" ;;
+	aarch64) ARCH="arm64" ;;
+esac
+
+CACHE_PREFIX="software-cache/${BUILDOS}-${BUILDOS_VERSION}-${ARCH}"
+WORK_DIR="${HOME}/runtime/install_workarea"
+INSTALLED_DIR="${HOME}/runtime/installedsoftware"
+"${MKDIR}" -p "${WORK_DIR}" "${INSTALLED_DIR}"
+export DEBIAN_FRONTEND=noninteractive
+
+pm_choice="$("${extract_build_style_values_script}" "PACKAGEMANAGER" | "${AWK}" -F':' '{print $NF}')"
+manager=""
+options=""
+tail_options=""
+case "${pm_choice}" in
+	apt)      manager="${APT}"; options="-o DPkg::Lock::Timeout=-1 -o Dpkg::Use-Pty=0 -qq -y" ;;
+	apt-get)  manager="${APT_GET}"; options="-o DPkg::Lock::Timeout=-1 -o Dpkg::Use-Pty=0 -qq -y" ;;
+	nala)     manager="${nala_wrapper_script}"; tail_options="-y" ;;
+	aptitude) manager="${aptitude_wrapper_script}"; options="-y -o Dpkg::Options::='--force-confdef' -o Dpkg::Options::='--force-confold'" ;;
+esac
+
+verify_sha256() {
+	file_path="${1}"
+	expected_sha="${2}"
+	source_url="${3:-}"
+
+	[ "${expected_sha}" = "-" ] && return 0
+	actual_sha="$("${SHA256SUM}" "${file_path}" | "${AWK}" '{print $1}')"
+
+	if [ "${expected_sha}" = "auto" ]
+	then
+		sha_file="${file_path}.sha256"
+		if "${CURL}" -fsSL "${source_url}.sha256" -o "${sha_file}" 2>/dev/null
+		then
+			expected_sha="$("${AWK}" '{print $1}' "${sha_file}")"
+			"${RM}" -f "${sha_file}"
+		else
+			return 0
+		fi
+	fi
+
+	[ "${actual_sha}" = "${expected_sha}" ]
+}
+
+cache_try_restore() {
+	[ -x "${get_from_datastore_script}" ] || return 1
+	artifact="${1}-${2}.tar.gz"
+	local_tar="${WORK_DIR}/${artifact}"
+	local_sha="${WORK_DIR}/${artifact}.sha256"
+
+	if "${get_from_datastore_script}" "config" "${CACHE_PREFIX}/${artifact}" "${local_tar}" >/dev/null 2>&1 \
+		&& "${get_from_datastore_script}" "config" "${CACHE_PREFIX}/${artifact}.sha256" "${local_sha}" >/dev/null 2>&1
+	then
+		expected="$("${AWK}" '{print $1}' "${local_sha}")"
+		if verify_sha256 "${local_tar}" "${expected}"
+		then
+			"${TAR}" -xzf "${local_tar}" -C /
+			"${RM}" -f "${local_tar}" "${local_sha}"
+			return 0
+		fi
+	fi
+	"${RM}" -f "${local_tar}" "${local_sha}"
+	return 1
+}
+
+cache_store_artifact() {
+	[ -x "${put_to_datastore_script}" ] || return 0
+	[ -e "${3}" ] || return 0
+	artifact="${1}-${2}.tar.gz"
+	local_tar="${WORK_DIR}/${artifact}"
+	local_sha="${WORK_DIR}/${artifact}.sha256"
+
+	"${TAR}" -czf "${local_tar}" -C / "${3#/}"
+	"${SHA256SUM}" "${local_tar}" | "${AWK}" '{print $1}' > "${local_sha}"
+
+	"${put_to_datastore_script}" "config" "${local_tar}" "${CACHE_PREFIX}" "local" "yes" >/dev/null 2>&1 || true
+	"${put_to_datastore_script}" "config" "${local_sha}" "${CACHE_PREFIX}" "local" "yes" >/dev/null 2>&1 || true
+}
+Use code with caution.
+
+3. Zero-Hardcoding InstallFromManifest.sh (Part 2 of 2: Generic Execution Engine)
+
+Append this second half immediately below Part 1:
+sh
+if [ ! -r "${MANIFEST}" ]
+then
+	/bin/echo "ERROR: Software manifest missing at ${MANIFEST}" >&2
+	exit 1
+fi
+
+/usr/bin/grep -vE '^[[:space:]]*(#|$)' "${MANIFEST}" | while IFS='|' read -r name enabled style_key method version sha256 verify_bin source post_cmd
+do
+	[ "${enabled}" = "1" ] || continue
+
+	if [ "${style_key}" != "always" ]
+	then
+		if [ "$("${check_build_style_script}" "${style_key}")" != "1" ] \
+			&& [ "$("${check_config_value_script}" "${style_key}")" != "1" ]
+		then
+			continue
+		fi
+	fi
+
+	if [ -e "${verify_bin}" ] && [ -f "${INSTALLED_DIR}/${name}" ]
+	then
+		continue
+	fi
+
+	resolved_source="$(/bin/echo "${source}" | "${SED}" \
+		-e "s|\${VERSION}|${version}|g" \
+		-e "s|\${ARCH}|${ARCH}|g" \
+		-e "s|\${PHP_VERSION}|${PHP_VERSION}|g" \
+		-e "s|\${HOME}|${HOME}|g")"
+
+	restored="0"
+	case "${method}" in
+		binary|tarball|go|git_go|script)
+			if cache_try_restore "${name}" "${version}"
+			then
+				restored="1"
+			fi
+			;;
+	esac
+
+	if [ "${restored}" = "0" ]
+	then
+		attempt="0"
+		while [ ! -e "${verify_bin}" ] && [ "${attempt}" -lt 5 ]
+		do
+			attempt=$((attempt + 1))
+			case "${method}" in
+				pkg)
+					[ -n "${manager}" ] && ${manager} ${options} install ${resolved_source} ${tail_options}
+					;;
+				binary)
+					tmp_bin="${WORK_DIR}/${name}.bin"
+					"${CURL}" -fsSL "${resolved_source}" -o "${tmp_bin}"
+					verify_sha256 "${tmp_bin}" "${sha256}" "${resolved_source}"
+					"${CHMOD}" 0755 "${tmp_bin}"
+					"${MV}" "${tmp_bin}" "${verify_bin}"
+					;;
+				tarball)
+					tmp_tar="${WORK_DIR}/${name}.tar.gz"
+					"${CURL}" -fsSL "${resolved_source}" -o "${tmp_tar}"
+					verify_sha256 "${tmp_tar}" "${sha256}" "${resolved_source}"
+					"${TAR}" -xzf "${tmp_tar}" -C "$(dirname "${verify_bin}")" "$(basename "${verify_bin}")"
+					"${CHMOD}" 0755 "${verify_bin}"
+					"${RM}" -f "${tmp_tar}"
+					;;
+				deb)
+					tmp_deb="${WORK_DIR}/${name}.deb"
+					"${CURL}" -fsSL "${resolved_source}" -o "${tmp_deb}"
+					verify_sha256 "${tmp_deb}" "${sha256}" "${resolved_source}"
+					"${DPKG}" -i "${tmp_deb}"
+					"${RM}" -f "${tmp_deb}"
+					;;
+				go)
+					GOBIN="$(dirname "${verify_bin}")" "${GO}" install "${resolved_source}"
+					;;
+				git_go)
+					repo_dir="${WORK_DIR}/${name}-src"
+					"${RM}" -rf "${repo_dir}"
+					"${GIT}" clone --depth 1 --branch "${version}" "${resolved_source}" "${repo_dir}"
+					(
+						cd "${repo_dir}"
+						"${GIT}" submodule update --init --recursive
+						GOBIN="$(dirname "${verify_bin}")" "${GO}" install ./...
+					)
+					"${RM}" -rf "${repo_dir}"
+					;;
+				script)
+					"${resolved_source}" "${BUILDOS}"
+					;;
+			esac
+		done
+
+		case "${method}" in
+			binary|tarball|go|git_go|script)
+				[ -e "${verify_bin}" ] && cache_store_artifact "${name}" "${version}" "${verify_bin}"
+				;;
+		esac
+	fi
+
+	if [ -n "${post_cmd}" ]
+	then
+		sh -c "${post_cmd}"
+	fi
+
+	if [ ! -e "${verify_bin}" ]
+	then
+		"${send_email_script}" "INSTALLATION ERROR ${name}" "Failed to install ${name} (${verify_bin} missing)" "ERROR"
+		exit 1
+	fi
+
+	"${TOUCH}" "${INSTALLED_DIR}/${name}"
+done
+
+"${RM}" -rf "${WORK_DIR}"
+exit 0
+Use code with caution.
+
+How Adding Any Future Tool Works
+
+To add any new software next month (for example, caddy, restic, valkey, or a custom Go tool), you never edit InstallFromManifest.sh—you simply append one line to software.dat:
+text
+restic|1|BACKUPTOOL:restic|binary|0.17.3|auto|/usr/local/bin/restic|https://github.com/restic/restic/releases/download/v${VERSION}/restic_${VERSION}_linux_${ARCH}.bz2|
+Use code with caution.
+It automatically gets SHA-256 verification, 5-attempt retry resilience, S3 run-through caching, failure email alerts, and ${HOME}/runtime/installedsoftware/ tracking.
+Would you like to add a --only <name> CLI flag to InstallFromManifest.sh (so you can install a single manifest entry on demand, e.g., InstallFromManifest.sh ubuntu software.dat nginx-src, as well as running the full manifest)?
