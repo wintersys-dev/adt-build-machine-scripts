@@ -25,7 +25,9 @@
 BUILD_HOME="$(cat /home/buildhome.dat)"
 [ -r "${BUILD_HOME}/helpers/services/Environment.sh" ] && . "${BUILD_HOME}/helpers/services/Environment.sh"
 
-${BUILD_HOME}/installation/InstallShellcheck.sh
+buildos="$(/bin/cat /etc/issue | /usr/bin/tr '[:upper:]' '[:lower:]' | /bin/egrep -o '(ubuntu|debian)')"
+
+${BUILD_HOME}/installation/InstallShellcheck.sh "${buildos}"
 
 if command -v shellcheck >/dev/null 2>&1
 then
