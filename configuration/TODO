@@ -2,6 +2,19 @@ Strip out double script calls
 see if I can make set -e optional (what about set -eu)
 run script to see if there are any unset variables
 
+Realign this across all scripts 
+
+#:              Parameters:
+#:              $1         [Optional] Multi-region rclone flag passed through to PerformInitialiseDatastoreSettings.sh
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat if unset
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - ${HOME}/utilities/config/ExtractConfigValue.sh
+#:              - ${HOME}/services/datastore/PerformInitialiseDatastoreSettings.sh
+#:              - External binaries: cat, echo, grep, cut, tr, wc
+#:              Exit Codes:
+
 run all the tests again and use ubuntu for the servers
 deploy mariadb self managed baseline
 deploy mysql self managed baseline and autoscaler with DBaaS and reverse proxies
