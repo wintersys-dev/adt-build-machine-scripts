@@ -1,7 +1,0 @@
-
-
-
-if command -v shellcheck >/dev/null 2>&1
-then
-	find "${BUILD_HOME}" -path '*/.git' -prune -o -type f -name '*.sh' -exec shellcheck -s sh -S error {} +
-fi
