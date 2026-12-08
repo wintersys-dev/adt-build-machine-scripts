@@ -133,11 +133,6 @@ then
 	status "========================================================================================================================================="
 fi
 
-status "#############################BUILD-MACHINE_FIREWALL###############################################################################################"
-status "Your build machine is looking for its firewall settings in the bucket: s3://$("${LS}" -l /root/FIREWALL-BUCKET* | "${AWK}" -F':' '{print $NF}')"
-status "Please review: https://github.com{INFRASTRUCTURE_REPOSITORY_OWNER}/adt-build-machine-scripts/blob/main/doco/AgileToolkitDeployment/AdjustBuildMachineAccess.md"
-status "##################################################################################################################################################"
-
 status "################################IMPORTANT#############################################################################################"
 status "REMEMBER TO CONSULT: "
 status "    ${BUILD_HOME}/doco/AgileToolkitDeployment/ApplicationConfigurationUpdate.md"
