@@ -104,14 +104,13 @@ then
 	exit 1
 fi
 
-resolver_script="${resolve_bucket_name_script}"
-if [ ! -f "${resolver_script}" ] || [ ! -x "${resolver_script}" ]
+if [ ! -f "${resolve_bucket_name_script}" ] || [ ! -x "${resolve_bucket_name_script}" ]
 then
-	status "Error: Bucket resolver script missing or not executable at ${resolver_script}"
+	status "Error: Bucket resolver script missing or not executable at ${resolve_bucket_name_script}"
 	exit 1
 fi
 
-active_bucket="$("${resolver_script}" "${bucket_type}" "${additional_specifier}")"
+active_bucket="$("${resolve_bucket_name_script}" "${bucket_type}" "${additional_specifier}")"
 
 # Resolve the active datastore tool from software.dat and validate its object move driver
 software_file="${BUILD_HOME}/configuration/software.dat"
@@ -128,10 +127,9 @@ then
 	exit 1
 fi
 
-move_object_driver="${perform_move_datastore_object_script}"
-if [ ! -f "${move_object_driver}" ] || [ ! -x "${move_object_driver}" ]
+if [ ! -f "${perform_move_datastore_object_script}" ] || [ ! -x "${perform_move_datastore_object_script}" ]
 then
-	status "Error: Datastore object move driver missing or not executable at ${move_object_driver}"
+	status "Error: Datastore object move driver missing or not executable at ${perform_move_datastore_object_script}"
 	exit 1
 fi
 
@@ -147,7 +145,7 @@ dest_path="${active_bucket}/${new_object}"
 if [ "${mode}" = "local" ]
 then
 	status "Moving datastore object '${source_path}' to '${dest_path}' in local mode (node 1)..." "no"
-	"${move_object_driver}" "${source_path}" "${dest_path}" "${count}"
+	"${perform_move_datastore_object_script}" "${source_path}" "${dest_path}" "${count}"
 elif [ "${mode}" = "distributed" ]
 then
 	pids=""
@@ -155,7 +153,7 @@ then
 	while [ "${count}" -le "${no_tokens}" ]
 	do
 		status "Moving datastore object '${source_path}' to '${dest_path}' on node ${count} of ${no_tokens}..." "no"
-		"${move_object_driver}" "${source_path}" "${dest_path}" "${count}" &
+		"${perform_move_datastore_object_script}" "${source_path}" "${dest_path}" "${count}" &
 		pids="${pids} $!"
 		count=$((count + 1))
 	done
