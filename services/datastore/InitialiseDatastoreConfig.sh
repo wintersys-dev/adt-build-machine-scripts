@@ -64,10 +64,9 @@ status()
 }
 
 # Validate that the target datastore configuration script exists and is executable
-datastore_script="${initialise_datastore_config_script}"
-if [ ! -f "${datastore_script}" ] || [ ! -x "${datastore_script}" ]
+if [ ! -f "${initialise_datastore_config_script}" ] || [ ! -x "${initialise_datastore_config_script}" ]
 then
-	status "Error: Target script missing or not executable at ${datastore_script}"
+	status "Error: Target script missing or not executable at ${initialise_datastore_config_script}"
 	exit 1
 fi
 
@@ -103,7 +102,7 @@ do
 	fi
 
 	status "Initialising S3 datastore configuration ${count} of ${no_tokens} (${host_base})..."
-	"${datastore_script}" "${access_key}" "${secret_key}" "${location}" "${host_base}" "${count}"
+	"${initialise_datastore_config_script}" "${access_key}" "${secret_key}" "${location}" "${host_base}" "${count}"
 
 	count=$((count + 1))
 done
