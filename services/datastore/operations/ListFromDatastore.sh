@@ -118,10 +118,9 @@ fi
 
 active_bucket="$("${resolve_bucket_name_script}" "${bucket_type}" "${additional_specifier}")"
 
-list_object_driver="${perform_list_from_datastore_script}"
-if [ ! -f "${list_object_driver}" ] || [ ! -x "${list_object_driver}" ]
+if [ ! -f "${perform_list_from_datastore_script}" ] || [ ! -x "${perform_list_from_datastore_script}" ]
 then
-	status "Error: Datastore object listing driver missing or not executable at ${list_object_driver}"
+	status "Error: Datastore object listing driver missing or not executable at ${perform_list_from_datastore_script}"
 	exit 1
 fi
 
@@ -133,7 +132,7 @@ trap '/bin/rm -f "${tmp_list}"' EXIT INT TERM
 
 status "Listing datastore path '${target_object}'..." "no"
 set +e
-"${list_object_driver}" "${target_object}" > "${tmp_list}"
+"${perform_list_from_datastore_script}" "${target_object}" > "${tmp_list}"
 return_code=$?
 set -e
 
