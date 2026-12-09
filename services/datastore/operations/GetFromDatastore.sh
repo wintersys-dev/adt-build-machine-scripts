@@ -130,7 +130,7 @@ set -e
 if [ "${driver_rc}" -ne 0 ]
 then
 	# Stale-if-error fallback: serve expired cached copy if S3 is temporarily unreachable
-	if [ -x "${cache_script}" ] && [ -d "${destination}" ] && "${cache_script}" stale-get "${bucket_type}" "${file_to_get}" "${destination}" "${additional_specifier}"
+	if [ -x "${datastore_cache_script}" ] && [ -d "${destination}" ] && "${datastore_cache_script}" stale-get "${bucket_type}" "${file_to_get}" "${destination}" "${additional_specifier}"
 	then
 		exit 0
 	fi
@@ -138,7 +138,7 @@ then
 fi
 
 # Update local cache after successful S3 download
-if [ -x "${cache_script}" ]
+if [ -x "${datastore_cache_script}" ]
 then
 	if [ -d "${destination}" ]
 	then
@@ -146,7 +146,7 @@ then
 	else
 		fetched_file="${destination}"
 	fi
-	"${cache_script}" set "${bucket_type}" "${file_to_get}" "${fetched_file}" "${additional_specifier}" || true
+	"${${datastore_cache_script}}" set "${bucket_type}" "${file_to_get}" "${fetched_file}" "${additional_specifier}" || true
 fi
 
 status "Success! Completed datastore object retrieval for '${target_object}'." "no"
