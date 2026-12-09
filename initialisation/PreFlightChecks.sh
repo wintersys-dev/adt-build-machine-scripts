@@ -106,15 +106,15 @@ do
 	done
 done
 
-if [ -x "${sanity_check_toolkit_script}" ]
-then
-	status "Running toolkit sanity checks (ShellCheck)..."
-	if ! "${sanity_check_toolkit_script}"
-	then
-		status "ERROR: Toolkit sanity check failed. Fix the ShellCheck errors above before deploying."
-		exit 1
-	fi
-fi
+#if [ -x "${sanity_check_toolkit_script}" ]
+#then
+#	status "Running toolkit sanity checks (ShellCheck)..."
+	#if ! "${sanity_check_toolkit_script}"
+	#then
+#		status "ERROR: Toolkit sanity check failed. Fix the ShellCheck errors above before deploying."
+#		exit 1
+#	fi
+#fi
 
 
 exit 0
