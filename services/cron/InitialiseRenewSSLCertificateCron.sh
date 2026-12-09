@@ -66,10 +66,9 @@ status()
 }
 
 # Validate that the target SSL initialisation script exists and is executable
-ssl_script="${initialise_new_ssl_certificate_script}"
-if [ ! -f "${ssl_script}" ] || [ ! -x "${ssl_script}" ]
+if [ ! -f "${initialise_new_ssl_certificate_script}" ] || [ ! -x "${initialise_new_ssl_certificate_script}" ]
 then
-	status "Error: Target SSL script missing or not executable at ${ssl_script}"
+	status "Error: Target SSL script missing or not executable at ${initialise_new_ssl_certificate_script}"
 	exit 1
 fi
 
@@ -93,7 +92,7 @@ matching_entry="$(${PRINTF} '%s\n' "${current_crontab}" | "${GREP}" -F "Initiali
 
 if [ -z "${matching_entry}" ]
 then
-	cron_entry='10 3 * * * export HARDCORE="1" && '${ssl_script}' "none" "none" "'${BUILD_IDENTIFIER}'" "'${CLOUDHOST}'"'
+	cron_entry='10 3 * * * export HARDCORE="1" && '${initialise_new_ssl_certificate_script}' "none" "none" "'${BUILD_IDENTIFIER}'" "'${CLOUDHOST}'"'
 	if [ -z "${current_crontab}" ]
 	then
 		new_crontab="${cron_entry}"
