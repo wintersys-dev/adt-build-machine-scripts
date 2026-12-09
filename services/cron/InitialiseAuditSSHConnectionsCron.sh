@@ -62,10 +62,9 @@ status()
 }
 
 # Validate that the target audit script exists and is executable
-audit_script="${audit_ssh_connections_script}"
-if [ ! -f "${audit_script}" ] || [ ! -x "${audit_script}" ]
+if [ ! -f "${audit_ssh_connections_script}" ] || [ ! -x "${audit_ssh_connections_script}" ]
 then
-	status "Error: Target script missing or not executable at ${audit_script}"
+	status "Error: Target script missing or not executable at ${audit_ssh_connections_script}"
 	exit 1
 fi
 
@@ -82,7 +81,7 @@ then
 	# Check if the audit job is already scheduled; if not, append and reload safely via stdin
 	if ! "${ECHO}" "${current_crontab}" | "${GREP}" -Fq "AuditSSHConnections.sh"
 	then
-		cron_entry="*/1 * * * * ${audit_script}"
+		cron_entry="*/1 * * * * "${audit_ssh_connections_script}""
 		if [ -z "${current_crontab}" ]
 		then
 			new_crontab="${cron_entry}"
