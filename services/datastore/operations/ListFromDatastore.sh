@@ -110,14 +110,13 @@ then
 	exit 1
 fi
 
-resolver_script="${resolve_bucket_name_script}"
-if [ ! -f "${resolver_script}" ] || [ ! -x "${resolver_script}" ]
+if [ ! -f "${resolve_bucket_name_script}" ] || [ ! -x "${resolve_bucket_name_script}" ]
 then
-	status "Error: Bucket resolver script missing or not executable at ${resolver_script}"
+	status "Error: Bucket resolver script missing or not executable at ${resolve_bucket_name_script}"
 	exit 1
 fi
 
-active_bucket="$("${resolver_script}" "${bucket_type}" "${additional_specifier}")"
+active_bucket="$("${resolve_bucket_name_script}" "${bucket_type}" "${additional_specifier}")"
 
 list_object_driver="${perform_list_from_datastore_script}"
 if [ ! -f "${list_object_driver}" ] || [ ! -x "${list_object_driver}" ]
