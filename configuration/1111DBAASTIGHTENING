@@ -1,4 +1,15 @@
 Basically leave everything as it is except
+
+1. generate least privileged credentials using openssl
+2. set the akmadmin credentials to a second set of values
+
+"${set_variable_value_script}" "DB_NAME_super=${DB_NAME}"
+"${set_variable_value_script}" "DB_PASSWORD_super=${DB_PASSWORD}"
+"${set_variable_value_script}" "DB_USERNAME_super=${DB_USERNAME}"
+"${set_variable_value_script}" "DB_PORT_super=${DB_PORT}"
+"${set_variable_value_script}" "DB_IDENTIFIER_super=${DB_IDENTIFIER}"
+
+
 NOTE: akmadmin credentials should not be written to webserver_configuration.dat they should only be written to database_configuration.dat
 so I need to find a way to write the least privileged credentials to the webserver_configuration.dat insteas of the akmadmin credentials. 
 
