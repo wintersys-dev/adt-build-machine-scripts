@@ -275,6 +275,10 @@ then
 	"${ECHO}" "DBNAME:${DB_NAME}" >> "${snapshot_base}/db_credentials.dat.candidate"
 fi
 
+#####################################################
+#THIS SHOULD BE RESTRICTED CREDENTIALS NOT THE MAIN ONES
+########################################################
+
 # On primary multi-region builds, publish database credentials to the distributed datastore
 if [ "${MULTI_REGION}" = "1" ] && [ "${PRIMARY_REGION}" = "1" ]
 then
