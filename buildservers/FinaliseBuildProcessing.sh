@@ -1,4 +1,4 @@
-#!/bin/sh
+!/bin/sh
 #: Name:        FinaliseBuildProcessing.sh
 #: Purpose:     Wintersys Agile Deployment Toolkit script (FinaliseBuildProcessing.sh).
 #: Author:      Peter Winter
@@ -88,7 +88,7 @@ DB_PORT="$("${get_variable_value_script}" DB_PORT)"
 SERVER_USER="$(${CAT} ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/credentials/SERVERUSER)"
 SERVER_USER_PASSWORD="$(${CAT} ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/credentials/SERVERUSERPASSWORD)"
 
-CUSTOM_SUDO="DEBIAN_FRONTEND=noninteractive ${ECHO} ${SERVER_USER_PASSWORD} | ${SUDO} -S "
+CUSTOM_SUDO="DEBIAN_FRONTEND=noninteractive ${ECHO} ${SERVER_USER_PASSWORD} | ${SUDO} -S -p '' "
 
 BUILD_KEY="${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/keys/id_${ALGORITHM}_AGILE_DEPLOYMENT_BUILD_KEY_${BUILD_IDENTIFIER}"
 
@@ -283,23 +283,23 @@ then
                 do
                         if "${SSH}" -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS_WS} "${SERVER_USER}@${ws_active_ip}" "${CUSTOM_SUDO} ${restart_webserver_script}" 2>/dev/null
                         then
-                                "${ECHO}" "Successfully restarted webserver"
+                                "${ECHO}" "Successfully restarted webserver (${ws_active_ip})"
                         else
                                 SSH_STATUS=$?
                                 "${ECHO}" "ERROR: Failed to restart webserver (SSH exit code: ${SSH_STATUS})"
                                 #exit "${SSH_STATUS}"
                         fi
 
-                        if application_language_installed="$("${SSH}" -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS_WS} "${SERVER_USER}@${ws_active_ip}" "/usr/bin/test -f '${install_application_language_script}' && ${ECHO} 'APPLICATION_LANGUAGE'" 2>/dev/null)"
+                        if application_language_installed="$("${SSH}" -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS_WS} "${SERVER_USER}@${ws_active_ip}" "${CUSTOM_SUDO} /usr/bin/test -f '${install_application_language_script}' && ${ECHO} 'APPLICATION_LANGUAGE'" 2>/dev/null)"
                         then
-                                "${ECHO}" "Successfully checked application language installation"
+                                "${ECHO}" "Successfully checked application language installation (${ws_active_ip})"
                         else
                                 SSH_STATUS=$?
                                 "${ECHO}" "ERROR: Failed to check application language installation (SSH exit code: ${SSH_STATUS})"
                                 #       exit "${SSH_STATUS}"
                         fi
 
-                        application_language_installed="$(${SSH} -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS_WS} ${SERVER_USER}@${ws_active_ip} "/usr/bin/test -f "${install_application_language_script}" && "${ECHO}" 'APPLICATION_LANGUAGE'")"
+                        application_language_installed="$(${SSH} -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS_WS} ${SERVER_USER}@${ws_active_ip} "${CUSTOM_SUDO} /usr/bin/test -f "${install_application_language_script}" && "${ECHO}" 'APPLICATION_LANGUAGE'")"
                         if [ "${application_language_installed}" = "" ]
                         then
                                 break
@@ -332,18 +332,16 @@ do
         do
                 if "${SSH}" -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS_WS} "${SERVER_USER}@${ws_active_ip}" "${CUSTOM_SUDO} ${initialise_application_configuration_script}" 2>/dev/null
                 then
-                        "${ECHO}" "Successfully initialise application configuration"
+                        "${ECHO}" "Successfully initialise application configuration (${ws_active_ip})"
                 else
                         SSH_STATUS=$?
                         "${ECHO}" "ERROR: Failed to initialise application configuration (SSH exit code: ${SSH_STATUS})"
                         exit "${SSH_STATUS}"
                 fi
 
-                application_configuration_installed="$(${SSH} -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS_WS} ${SERVER_USER}@${ws_active_ip} "/usr/bin/test -f /home/${SERVER_USER}/runtime/INITIAL_CONFIG_SET && "${ECHO}" 'INITIAL_CONFIG_SET'")"
-
-                if application_configuration_installed="$("${SSH}" -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS_WS} "${SERVER_USER}@${ws_active_ip}" "/usr/bin/test -f /home/${SERVER_USER}/runtime/INITIAL_CONFIG_SET && ${ECHO} 'INITIAL_CONFIG_SET'" 2>/dev/null)"
+                if application_configuration_installed="$("${SSH}" -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS_WS} "${SERVER_USER}@${ws_active_ip}" "${CUSTOM_SUDO} /usr/bin/test -f /home/${SERVER_USER}/runtime/INITIAL_CONFIG_SET && ${ECHO} 'INITIAL_CONFIG_SET'" 2>/dev/null)"
                 then
-                        "${ECHO}" "Successfully checked application configuration"
+                        "${ECHO}" "Successfully checked application configuration (${ws_active_ip})"
                 else
                         SSH_STATUS=$?
                         "${ECHO}" "ERROR: Failed to check application configuration (SSH exit code: ${SSH_STATUS})"
@@ -365,8 +363,8 @@ do
                         fi
                         application_configuration_installed=""
                 else
-                        status "Configuration settings for ${APPLICATION} on machine with ip address ${ws_active_ip} validated and verified successfully"
-                        status "Enforcing permissions policy for webserver with ip address ${ws_active_ip}"
+                        status "Configuration settings for ${APPLICATION} validated and verified successfully (${ws_active_ip})"
+                        status "Enforcing permissions policy (${ws_active_ip})"
                         "${SSH}" -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS_WS} ${SERVER_USER}@${ws_active_ip} "${CUSTOM_SUDO} "${enforce_permissions_script}""
                         if "${SSH}" -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS_WS} "${SERVER_USER}@${ws_active_ip}" "${CUSTOM_SUDO} ${enforce_permissions_script}"
                         then
@@ -391,10 +389,9 @@ then
                 "${SLEEP}" 1
                 for rp_active_ip in ${rp_active_ips}
                 do
-                        rp_webserver_installed="$(${SSH} -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS_WS} ${SERVER_USER}@${rp_active_ip} "/usr/bin/test -f "${install_reverse_proxy_script}" && "${ECHO}" 'REVERSE_PROXY_INSTALLED'")"
-                        if rp_webserver_installed="$("${SSH}" -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS_WS} "${SERVER_USER}@${rp_active_ip}" "/usr/bin/test -f '${install_reverse_proxy_script}' && ${ECHO} 'REVERSE_PROXY_INSTALLED'" 2>/dev/null)"
+                        if rp_webserver_installed="$("${SSH}" -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS_WS} "${SERVER_USER}@${rp_active_ip}" "${CUSTOM_SUDO} /usr/bin/test -f '${install_reverse_proxy_script}' && ${ECHO} 'REVERSE_PROXY_INSTALLED'" 2>/dev/null)"
                         then
-                                "${ECHO}" "Successfully checked reverse proxy installation"
+                                "${ECHO}" "Successfully checked reverse proxy installation (${rp_active_ip})"
                         else
                                 SSH_STATUS=$?
                                 "${ECHO}" "ERROR: Failed to check reverse proxy installation (SSH exit code: ${SSH_STATUS})"
@@ -419,9 +416,9 @@ then
                 "${SLEEP}" 1
                 for ws_active_ip in ${ws_active_ips}
                 do
-                        if webserver_installed="$("${SSH}" -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS_WS} "${SERVER_USER}@${ws_active_ip}" "/usr/bin/test -f '${install_webserver_script}' && ${ECHO} 'WEBSERVER_INSTALLED'" 2>/dev/null)"
+                        if webserver_installed="$("${SSH}" -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS_WS} "${SERVER_USER}@${ws_active_ip}" "${CUSTOM_SUDO} /usr/bin/test -f '${install_webserver_script}' && ${ECHO} 'WEBSERVER_INSTALLED'" 2>/dev/null)"
                         then
-                                "${ECHO}" "Successfully checked webserver installation"
+                                "${ECHO}" "Successfully checked webserver installation (${ws_active_ip})"
                         else
                                 SSH_STATUS=$?
                                 "${ECHO}" "ERROR: Failed to check webserver installation (SSH exit code: ${SSH_STATUS})"
@@ -445,9 +442,9 @@ do
         "${SLEEP}" 1
         for ws_active_ip in ${ws_active_ips}
         do
-                if bespoke_application_installed="$("${SSH}" -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS_WS} "${SERVER_USER}@${ws_active_ip}" "/usr/bin/test -f /home/${SERVER_USER}/runtime/BESPOKE_APPLICATION_INSTALLED && ${ECHO} 'BESPOKE_APPLICATION_INSTALLED'" 2>/dev/null)"
+                if bespoke_application_installed="$("${SSH}" -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS_WS} "${SERVER_USER}@${ws_active_ip}" "${CUSTOM_SUDO} /usr/bin/test -f /home/${SERVER_USER}/runtime/BESPOKE_APPLICATION_INSTALLED && ${ECHO} 'BESPOKE_APPLICATION_INSTALLED'" 2>/dev/null)"
                 then
-                        "${ECHO}" "Successfully checked bespoke application installation"
+                        "${ECHO}" "Successfully checked bespoke application installation (${ws_active_ip})"
                 else
                         SSH_STATUS=$?
                         "${ECHO}" "ERROR: Failed to check bespoke application installation (SSH exit code: ${SSH_STATUS})"
@@ -493,7 +490,7 @@ then
                         do
                                 if server_alive="$(${SSH} -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS_WS} ${SERVER_USER}@${ws_active_ip} "${CUSTOM_SUDO} "${check_server_alive_script}"" 2>/dev/null)"
                                 then
-                                        "${ECHO}" "Successfully checked whether server is alive"
+                                        "${ECHO}" "Successfully checked server is alive (${ws_active_ip})"
                                 else
                                         SSH_STATUS=$?
                                         "${ECHO}" "ERROR: Failed to check whether server is alive (SSH exit code: ${SSH_STATUS})"
@@ -604,10 +601,10 @@ for ws_active_ip in ${ws_active_ips}
 do
         if "${SSH}" -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS_WS} "${SERVER_USER}@${ws_active_ip}" "${CUSTOM_SUDO} ${TOUCH} /home/${SERVER_USER}/runtime/INSTALLED_SUCCESSFULLY" 2>/dev/null
         then
-                "${ECHO}" "Successfully created INSTALLED_SUCCESSFULLY marker on ${ws_active_ip}"
+                "${ECHO}" "Successfully created INSTALLED_SUCCESSFULLY marker (${ws_active_ip})"
         else
                 SSH_STATUS=$?
-                "${ECHO}" "ERROR: Failed to create INSTALLED_SUCCESSFULLY marker on ${ws_active_ip} (SSH exit code: ${SSH_STATUS})"
+                "${ECHO}" "ERROR: Failed to create INSTALLED_SUCCESSFULLY marker (SSH exit code: ${SSH_STATUS})"
                 exit "${SSH_STATUS}"
         fi
 done
