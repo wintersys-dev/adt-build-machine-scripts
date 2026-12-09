@@ -146,8 +146,7 @@ then
 fi
 
 # Update local cache before upload driver potentially removes source file
-cache_script="${datastore_cache_script}"
-if [ -x "${cache_script}" ] && [ -f "${file_to_put_with_path}" ]
+if [ -x "${datastore_cache_script}" ] && [ -f "${file_to_put_with_path}" ]
 then
 	clean_place="${place_to_put%/}"
 	obj_name="$(${BASENAME} "${file_to_put_with_path}")"
@@ -157,7 +156,7 @@ then
 	else
 		target_key="${obj_name}"
 	fi
-	"${cache_script}" set "${bucket_type}" "${target_key}" "${file_to_put_with_path}" "${additional_specifier}" || true
+	"${datastore_cache_script}" set "${bucket_type}" "${target_key}" "${file_to_put_with_path}" "${additional_specifier}" || true
 fi
 
 # Count the number of pipe-delimited S3 providers configured
