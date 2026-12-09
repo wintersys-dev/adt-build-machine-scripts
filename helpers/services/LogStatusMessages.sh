@@ -40,7 +40,7 @@ blue="$(${PRINTF} '\033[34m')"
 purple="$(${PRINTF} '\033[35m')"
 cyan="$(${PRINTF} '\033[36m')"
 orange="$(${PRINTF} '\033[33m')"
-green="$(${PRINTF} '\033[32')"
+green="$(${PRINTF} '\033[32m')"
 reset="$(${PRINTF} '\033[0m')"
 
 figlet="0"
