@@ -32,12 +32,11 @@ runcmd:
     export HOME="/home/XXXXSERVER_USERXXXX"
     sh "${HOME}/utilities/security/EnforcePermissions.sh"
     sh "${HOME}/installation/InstallPackageManager.sh"
-    sh "${HOME}/installation/InstallApplicationLanguage.sh"
     sh "${HOME}/installation/InstallEmailUtil.sh"
     sh "${HOME}/installation/InstallFirewall.sh"
-    sh "${HOME}/installation/InstallTextBrowser.sh"
     sh "${HOME}/installation/InstallVirusScanner.sh"
     sh "${HOME}/installation/InstallDatastoreTools.sh"
-    sh "${HOME}/installation/InstallDatabaseClient.sh"
     sh "${HOME}/installation/InstallReverseProxy.sh"
-    sh "${HOME}/ws.sh"
+    sh "${HOME}/rp.sh"
+
+
