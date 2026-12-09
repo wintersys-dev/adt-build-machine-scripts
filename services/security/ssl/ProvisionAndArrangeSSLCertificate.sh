@@ -91,8 +91,6 @@ target_domain="${1}"
 auth="${2}"
 ssl_provider="${3}"
 
-obtain_ssl_certificate_script="${BUILD_HOME}/services/security/ssl/${ssl_provider}/ObtainSSLCertificate.sh"
-
 set +e
 CLOUDHOST="$("${var_helper}" 'CLOUDHOST')"
 BUILD_IDENTIFIER="$("${var_helper}" 'BUILD_IDENTIFIER')"
@@ -109,6 +107,8 @@ then
 		ssl_provider="$(${GREP} ^SSLCERTCLIENT ${BUILD_HOME}/configuration/software.dat | ${HEAD} -1 | ${AWK} -F':' '{print $2}')"
 	fi
 fi
+
+obtain_ssl_certificate_script="${BUILD_HOME}/services/security/ssl/${ssl_provider}/ObtainSSLCertificate.sh"
 
 if [ "${auth}" = "yes" ]
 then
