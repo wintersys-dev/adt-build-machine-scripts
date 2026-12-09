@@ -1,5 +1,4 @@
 Strip out double script calls
-see if I can make set -e optional (what about set -eu)
 run script to see if there are any unset variables
 
 Realign this across all scripts 
