@@ -122,10 +122,9 @@ fi
 
 active_bucket="$("${resolve_bucket_name_script}" "${bucket_type}" "${additional_specifier}")"
 
-delete_driver="${perform_delete_datastore_script}"
-if [ ! -f "${delete_driver}" ] || [ ! -x "${delete_driver}" ]
+if [ ! -f "${perform_delete_datastore_script}" ] || [ ! -x "${perform_delete_datastore_script}" ]
 then
-	status "Error: Datastore delete driver missing or not executable at ${delete_driver}"
+	status "Error: Datastore delete driver missing or not executable at ${perform_delete_datastore_script}"
 	exit 1
 fi
 
@@ -138,7 +137,7 @@ count=1
 if [ "${mode}" = "local" ]
 then
 	status "Deleting datastore bucket '${active_bucket}' in local mode (node 1)..." "no"
-	"${delete_driver}" "${active_bucket}" "${count}"
+	"${perform_delete_datastore_script}" "${active_bucket}" "${count}"
 
 elif [ "${mode}" = "distributed" ]
 then
@@ -147,7 +146,7 @@ then
 	while [ "${count}" -le "${no_tokens}" ]
 	do
 		status "Deleting datastore bucket '${active_bucket}' on node ${count} of ${no_tokens}..." "no"
-		"${delete_driver}" "${active_bucket}" "${count}" &
+		"${perform_delete_datastore_script}" "${active_bucket}" "${count}" &
 		pids="${pids} $!"
 		count=$((count + 1))
 	done
