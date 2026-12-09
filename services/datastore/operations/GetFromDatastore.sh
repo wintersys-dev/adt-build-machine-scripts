@@ -145,7 +145,7 @@ then
 	else
 		fetched_file="${destination}"
 	fi
-	"${${datastore_cache_script}}" set "${bucket_type}" "${file_to_get}" "${fetched_file}" "${additional_specifier}" || true
+	"${datastore_cache_script}" set "${bucket_type}" "${file_to_get}" "${fetched_file}" "${additional_specifier}" || true
 fi
 
 status "Success! Completed datastore object retrieval for '${target_object}'." "no"
