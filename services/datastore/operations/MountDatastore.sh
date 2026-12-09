@@ -119,10 +119,9 @@ then
 	exit 0
 fi
 
-mount_driver="${perform_datastore_mount_script}"
-if [ ! -f "${mount_driver}" ] || [ ! -x "${mount_driver}" ]
+if [ ! -f "${perform_datastore_mount_script}" ] || [ ! -x "${perform_datastore_mount_script}" ]
 then
-	status "Error: Datastore mount driver missing or not executable at ${mount_driver}"
+	status "Error: Datastore mount driver missing or not executable at ${perform_datastore_mount_script}"
 	exit 1
 fi
 
@@ -133,7 +132,7 @@ count=1
 if [ "${mode}" = "local" ]
 then
 	status "Mounting datastore bucket '${active_bucket}' in local mode (node 1)..." "no"
-	"${mount_driver}" "${active_bucket}" "${count}"
+	"${perform_datastore_mount_script}" "${active_bucket}" "${count}"
 elif [ "${mode}" = "distributed" ]
 then
 	pids=""
@@ -141,7 +140,7 @@ then
 	while [ "${count}" -le "${no_tokens}" ]
 	do
 		status "Mounting datastore bucket '${active_bucket}' on node ${count} of ${no_tokens}..." "no"
-		"${mount_driver}" "${active_bucket}" "${count}" &
+		"${perform_datastore_mount_script}" "${active_bucket}" "${count}" &
 		pids="${pids} $!"
 		count=$((count + 1))
 	done
