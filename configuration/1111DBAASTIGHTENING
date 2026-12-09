@@ -1,3 +1,12 @@
+Basically leave everything as it is except
+NOTE: akmadmin credentials should not be written to webserver_configuration.dat they should only be written to database_configuration.dat
+so I need to find a way to write the least privileged credentials to the webserver_configuration.dat insteas of the akmadmin credentials. 
+
+1. create a db_credentials.dat file on in the runtime directory as part of provisionDBaaS 
+2. If it exists copy it to the database machine as a file runtime/db_credentials.dat as part of cloud-init
+3. on the database machine, look for db_credentials.dat and if its there apply it to the database intitialisation scripts
+4. then set the values in database_credentials.dat to the database_configuration.dat file setconfigvalue.sh and delete database_credentials.dat
+
 This architecture is rock-solid and aligns well with Wintersys ADT's design. By using a dedicated Database VPS (or DB gateway/management node) as the staging point, you keep akmadmin completely off your public-facing webservers and avoid opening firewall ports to your build machine.
 
 How Your Proposed Flow Works
