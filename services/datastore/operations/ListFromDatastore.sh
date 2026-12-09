@@ -135,25 +135,25 @@ trap '/bin/rm -f "${tmp_list}"' EXIT INT TERM
 status "Listing datastore path '${target_object}'..." "no"
 set +e
 "${list_object_driver}" "${target_object}" > "${tmp_list}"
-driver_rc=$?
+return_code=$?
 set -e
 
-if [ "${driver_rc}" -ne 0 ]
+if [ "${return_code}" -ne 0 ]
 then
 	# Stale-if-error fallback: serve expired cached listing if S3 is temporarily unreachable
-	if [ -x "${cache_script}" ] && "${cache_script}" stale-list "${bucket_type}" "${cache_key}" "${additional_specifier}"
+	if [ -x "${datastore_cache_script}" ] && "${datastore_cache_script}" stale-list "${bucket_type}" "${cache_key}" "${additional_specifier}"
 	then
 		exit 0
 	fi
-	exit "${driver_rc}"
+	exit "${return_code}"
 fi
 
 "${CAT}" "${tmp_list}"
 
 # Cache only non-empty listings so build polling loops keep checking live until markers appear
-if [ -x "${cache_script}" ] && [ -s "${tmp_list}" ]
+if [ -x "${datastore_cache_script}" ] && [ -s "${tmp_list}" ]
 then
-	"${cache_script}" set-list "${bucket_type}" "${cache_key}" "${tmp_list}" "${additional_specifier}" || true
+	"${datastore_cache_script}" set-list "${bucket_type}" "${cache_key}" "${tmp_list}" "${additional_specifier}" || true
 fi
 
 status "Success! Completed datastore path listing for '${target_object}'." "no"
