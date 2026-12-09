@@ -132,9 +132,3 @@ then
 	status "In this case, go to https://${WEBSITE_URL}/wp-admin, login and rebuild permalinks under settings->permalinks"
 	status "========================================================================================================================================="
 fi
-
-status "################################IMPORTANT#############################################################################################"
-status "REMEMBER TO CONSULT: "
-status "    ${BUILD_HOME}/doco/AgileToolkitDeployment/ApplicationConfigurationUpdate.md"
-status "FOR HOW TO PERFORM APPLICATION CONFIGURATION UPDATES WITH THIS TOOLKIT"
-status "################################IMPORTANT#############################################################################################"
