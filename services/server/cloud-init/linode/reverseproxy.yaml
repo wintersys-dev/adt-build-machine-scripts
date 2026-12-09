@@ -39,5 +39,5 @@ runcmd:
     sh "${HOME}/installation/InstallVirusScanner.sh"
     sh "${HOME}/installation/InstallDatastoreTools.sh"
     sh "${HOME}/installation/InstallDatabaseClient.sh"
-    sh "${HOME}/installation/InstallWebserver.sh"
+    sh "${HOME}/installation/InstallReverseProxy.sh"
     sh "${HOME}/ws.sh"
