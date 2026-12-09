@@ -113,27 +113,24 @@ then
 	exit 1
 fi
 
-resolver_script="${resolve_bucket_name_script}"
-if [ ! -f "${resolver_script}" ] || [ ! -x "${resolver_script}" ]
+if [ ! -f "${resolve_bucket_name_script}" ] || [ ! -x "${resolve_bucket_name_script}" ]
 then
-	status "Error: Bucket resolver script missing or not executable at ${resolver_script}"
+	status "Error: Bucket resolver script missing or not executable at ${resolve_bucket_name_script}"
 	exit 1
 fi
 
-active_bucket="$("${resolver_script}" "${bucket_type}" "${additional_specifier}")"
+active_bucket="$("${resolve_bucket_name_script}" "${bucket_type}" "${additional_specifier}")"
 
-obtain_object_driver="${perform_obtain_file_contents_from_datastore_script}"
-
-if [ ! -f "${obtain_object_driver}" ] || [ ! -x "${obtain_object_driver}" ]
+if [ ! -f "${perform_obtain_file_contents_from_datastore_script}" ] || [ ! -x "${perform_obtain_file_contents_from_datastore_script}" ]
 then
-	status "Error: Datastore object retrieval driver missing or not executable at ${obtain_object_driver}"
+	status "Error: Datastore object retrieval driver missing or not executable at ${perform_obtain_file_contents_from_datastore_script}"
 	exit 1
 fi
 
 target_object="${active_bucket}/${file_to_obtain}"
 
 status "Retrieving datastore object '${target_object}'..." "no"
-"${obtain_object_driver}" "${target_object}"
+"${perform_obtain_file_contents_from_datastore_script}" "${target_object}"
 
 status "Success! Completed datastore object retrieval for '${target_object}'." "no"
 exit 0
