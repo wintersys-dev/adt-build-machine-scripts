@@ -113,7 +113,7 @@ then
 		status "I have found potentially usable ${application} webroot backup in your provided application datastore"
 	fi
 
-	applicationDB="$("${obtain_file_contents_from_datastore_script}" "backup-db" "${WEBSITE_NAME}-DB-backup.tar.gz" "hourly" | ${TAR} -xzOf - | ${AWK} 'BEGIN{IGNORECASE=1} /Dump completed on/,0' | "${GREP}" 'zzzz' | "${GREP}" 'CREATE TABLE')"
+	applicationDB="$("${obtain_file_contents_from_datastore_script}" "backup-db" "${WEBSITE_NAME}-DB-backup.tar.gz" "hourly" | ${TAR} -xzOf - | ${AWK} 'BEGIN{IGNORECASE=1} /Dump completed on/,0' | "${GREP}" 'zzzz' | "${GREP}" 'CREATE TABLE' || true)"
 	if [ "${applicationDB}" = "" ]
 	then
 		applicationDB="$("${obtain_file_contents_from_datastore_script}" "backup-db" "${WEBSITE_NAME}-DB-backup.tar.gz" "hourly" | ${TAR} -xzOf - | ${AWK} 'BEGIN{IGNORECASE=1} /PostgreSQL database dump complete/,0' | "${GREP}" 'zzzz' | "${GREP}" 'CREATE TABLE')"
