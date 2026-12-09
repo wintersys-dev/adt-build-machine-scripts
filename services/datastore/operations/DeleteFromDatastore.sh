@@ -156,10 +156,9 @@ then
 fi
 
 # Invalidate deleted object and cached listings locally
-cache_script="${datastore_cache_script}"
-if [ -x "${cache_script}" ]
+if [ -x "${datastore_cache_script}" ]
 then
-	"${cache_script}" invalidate "${bucket_type}" "${file_to_delete}" "${additional_specifier}" || true
+	"${datastore_cache_script}" invalidate "${bucket_type}" "${file_to_delete}" "${additional_specifier}" || true
 fi
 
 status "Success! Completed datastore object deletion for '${target_object}'." "no"
