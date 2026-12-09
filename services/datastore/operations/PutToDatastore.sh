@@ -131,19 +131,17 @@ fi
 
 TOKEN="$(${ECHO} "${SERVER_USER}" | ${FOLD} -w 4 | ${HEAD} -n 1 | ${TR} '[:upper:]' '[:lower:]')"
 
-resolver_script="${resolve_bucket_name_script}"
-if [ ! -f "${resolver_script}" ] || [ ! -x "${resolver_script}" ]
+if [ ! -f "${resolve_bucket_name_script}" ] || [ ! -x "${resolve_bucket_name_script}" ]
 then
-	status "Error: Bucket resolver script missing or not executable at ${resolver_script}"
+	status "Error: Bucket resolver script missing or not executable at ${resolve_bucket_name_script}"
 	exit 1
 fi
 
-active_bucket="$("${resolver_script}" "${bucket_type}" "${additional_specifier}")"
+active_bucket="$("${resolve_bucket_name_script}" "${bucket_type}" "${additional_specifier}")"
 
-put_object_driver="${perform_put_to_datastore_script}"
-if [ ! -f "${put_object_driver}" ] || [ ! -x "${put_object_driver}" ]
+if [ ! -f "${perform_put_to_datastore_script}" ] || [ ! -x "${perform_put_to_datastore_script}" ]
 then
-	status "Error: Datastore upload driver missing or not executable at ${put_object_driver}"
+	status "Error: Datastore upload driver missing or not executable at ${perform_put_to_datastore_script}"
 	exit 1
 fi
 
@@ -173,7 +171,7 @@ target_destination="${active_bucket}/${place_to_put}"
 if [ "${mode}" = "local" ]
 then
 	status "Uploading '${file_to_put_with_path}' to '${target_destination}' in local mode (node 1)..." "no"
-	"${put_object_driver}" "${file_to_put_with_path}" "${target_destination}" "${delete}" "${count}"
+	"${perform_put_to_datastore_script}" "${file_to_put_with_path}" "${target_destination}" "${delete}" "${count}"
 elif [ "${mode}" = "distributed" ]
 then
 	pids=""
@@ -181,7 +179,7 @@ then
 	while [ "${count}" -le "${no_tokens}" ]
 	do
 		status "Uploading '${file_to_put_with_path}' to '${target_destination}' on node ${count} of ${no_tokens}..." "no"
-		"${put_object_driver}" "${file_to_put_with_path}" "${target_destination}" "no" "${count}" &
+		"${perform_put_to_datastore_script}" "${file_to_put_with_path}" "${target_destination}" "no" "${count}" &
 		pids="${pids} $!"
 		count=$((count + 1))
 	done
