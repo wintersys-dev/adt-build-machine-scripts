@@ -200,15 +200,14 @@ fi
 # Provision and verify a new SSL certificate when required
 if [ "${generate_new}" = "1" ]
 then
-	provider_script="${provision_and_arrange_ssl_certificate_script}"
 
-	if [ ! -x "${provider_script}" ]
+	if [ ! -x "${provision_and_arrange_ssl_certificate_script}" ]
 	then
-		"${ECHO}" "Error: SSL provisioning script missing or not executable at ${provider_script}" >&2
+		"${ECHO}" "Error: SSL provisioning script missing or not executable at ${provision_and_arrange_ssl_certificate_script}" >&2
 		exit 1
 	fi
 
-	"${provider_script}" "${target_website_url}" "${auth}"
+	"${provision_and_arrange_ssl_certificate_script}" "${target_website_url}" "${auth}"
 
 	if [ "${ssl_generation_method}" = "AUTOMATIC" ] && [ -s "${fullchain_file}" ] && [ -s "${privkey_file}" ]
 	then
