@@ -62,10 +62,9 @@ status()
 }
 
 # Validate that the target virus scan script and required system utilities exist
-scan_script="${virus_scan_script}"
-if [ ! -f "${scan_script}" ] || [ ! -x "${scan_script}" ]
+if [ ! -f "${virus_scan_script}" ] || [ ! -x "${virus_scan_script}" ]
 then
-	status "Error: Target virus scan script missing or not executable at ${scan_script}"
+	status "Error: Target virus scan script missing or not executable at ${virus_scan_script}"
 	exit 1
 fi
 
@@ -84,7 +83,7 @@ matching_entry="$(${PRINTF} '%s\n' "${current_crontab}" | "${GREP}" -F "VirusSca
 
 if [ -z "${matching_entry}" ]
 then
-	cron_entry="@daily ${SLEEP} \$(${SHUF} -i1-1000 -n1) && ${NICE} -n 15 ${scan_script}"
+	cron_entry="@daily ${SLEEP} \$(${SHUF} -i1-1000 -n1) && ${NICE} -n 15 ${virus_scan_script}"
 	if [ -z "${current_crontab}" ]
 	then
 		new_crontab="${cron_entry}"
