@@ -106,24 +106,22 @@ fi
 
 TOKEN="$(${ECHO} "${SERVER_USER}" | ${FOLD} -w 4 | ${HEAD} -n 1 | ${TR} '[:upper:]' '[:lower:]')"
 
-resolver_script="${resolve_bucket_name_script}"
-if [ ! -f "${resolver_script}" ] || [ ! -x "${resolver_script}" ]
+if [ ! -f "${resolve_bucket_name_script}" ] || [ ! -x "${resolve_bucket_name_script}" ]
 then
-	status "Error: Bucket resolver script missing or not executable at ${resolver_script}"
+	status "Error: Bucket resolver script missing or not executable at ${resolve_bucket_name_script}"
 	exit 1
 fi
 
-active_bucket="$("${resolver_script}" "${bucket_type}" "${additional_specifier}")"
+active_bucket="$("${resolve_bucket_name_script}" "${bucket_type}" "${additional_specifier}")"
 
-list_driver="${perform_list_datastore_script}"
-if [ ! -f "${list_driver}" ] || [ ! -x "${list_driver}" ]
+if [ ! -f "${perform_list_datastore_script}" ] || [ ! -x "${perform_list_datastore_script}" ]
 then
-	status "Error: Datastore listing driver missing or not executable at ${list_driver}"
+	status "Error: Datastore listing driver missing or not executable at ${perform_list_datastore_script}"
 	exit 1
 fi
 
 status "Listing datastore contents for '${active_bucket}'..." "no"
-"${list_driver}" "${active_bucket}"
+"${perform_list_datastore_script}" "${active_bucket}"
 
 status "Success! Completed datastore listing for '${active_bucket}'." "no"
 exit 0
