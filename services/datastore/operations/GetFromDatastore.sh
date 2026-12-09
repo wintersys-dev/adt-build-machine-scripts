@@ -80,12 +80,10 @@ file_to_get="${2}"
 destination="${3}"
 additional_specifier="${4}"
 
-cache_script="${datastore_cache_script}"
-
 # Serve fresh cached object immediately if available
-if [ -x "${cache_script}" ] && [ -d "${destination}" ]
+if [ -x "${datastore_cache_script}" ] && [ -d "${destination}" ]
 then
-	if "${cache_script}" get "${bucket_type}" "${file_to_get}" "${destination}" "${additional_specifier}"
+	if "${datastore_cache_script}" get "${bucket_type}" "${file_to_get}" "${destination}" "${additional_specifier}"
 	then
 		exit 0
 	fi
