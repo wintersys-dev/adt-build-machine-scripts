@@ -91,9 +91,9 @@ fi
 cache_script="${datastore_cache_script}"
 cache_key="${file_to_list:-root}"
 
-if [ -x "${cache_script}" ]
+if [ -x "${datastore_cache_script}" ]
 then
-	if "${cache_script}" list "${bucket_type}" "${cache_key}" "${additional_specifier}"
+	if "${datastore_cache_script}" list "${bucket_type}" "${cache_key}" "${additional_specifier}"
 	then
 		exit 0
 	fi
