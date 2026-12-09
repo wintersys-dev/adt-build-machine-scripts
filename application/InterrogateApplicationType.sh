@@ -60,7 +60,7 @@ then
 		status "I have found potentially usable ${application} webroot baseline sourcecode in your ${APPLICATION_REPOSITORY_PROVIDER} application repository"
 	fi
 
-	applicationDB=$("${get_file_contents_from_repository_script}" "${BASELINE_DB_REPOSITORY}" "applicationDB.sql" | "${GREP}" 'zzzz' | "${GREP}" 'CREATE TABLE')
+	applicationDB=$("${get_file_contents_from_repository_script}" "${BASELINE_DB_REPOSITORY}" "applicationDB.sql" | "${GREP}" 'zzzz' | "${GREP}" 'CREATE TABLE' || true)
 
 	if [ "${applicationDB}" = "" ]
 	then
