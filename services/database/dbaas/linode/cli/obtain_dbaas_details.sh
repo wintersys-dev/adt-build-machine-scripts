@@ -170,8 +170,8 @@ then
 fi
 
 # Combine admin credentials with application-level credentials using the ':::' delimiter
-DB_USERNAME="${DB_USERNAME}:::${db_username}"
-DB_PASSWORD="${DB_PASSWORD}:::${db_password}"
+#DB_USERNAME="${DB_USERNAME}:::${db_username}"
+#DB_PASSWORD="${DB_PASSWORD}:::${db_password}"
 
 # Emit shell-eval-compatible variable assignments to stdout for parent orchestrators
 "${CAT}" <<EOF
