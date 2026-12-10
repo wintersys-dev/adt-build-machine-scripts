@@ -308,14 +308,13 @@ fi
 "${set_variable_value_script}" "DB_USERNAME_super=${DB_USERNAME}"
 "${set_variable_value_script}" "DB_PORT=${DB_PORT}"
 "${set_variable_value_script}" "DB_IDENTIFIER=${DB_IDENTIFIER}"
+"${set_variable_value_script}" "DB_NAME=${DB_NAME}"
 
-# generate randomized alphanumeric credentials via OpenSSL
+# generate randomized alphanumeric credentials for the least privileged user via OpenSSL
 DB_PASSWORD="p$(${OPENSSL} rand -base64 32 | ${TR} -cd 'a-zA-Z0-9' | "${CUT}" -b 1-8 | "${TR}" '[:upper:]' '[:lower:]')p"
 DB_USERNAME="u$(${OPENSSL} rand -base64 32 | ${TR} -cd 'a-zA-Z0-9' | "${CUT}" -b 1-8 | "${TR}" '[:upper:]' '[:lower:]')u"
 
 "${set_variable_value_script}" "DB_PASSWORD=${DB_PASSWORD}"
 "${set_variable_value_script}" "DB_USERNAME=${DB_USERNAME}"
-
-
 
 exit 0
