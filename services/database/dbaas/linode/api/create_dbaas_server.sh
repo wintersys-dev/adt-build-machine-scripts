@@ -89,6 +89,9 @@ case "${db_family}" in
 esac
 
 # Parse colon-delimited cluster attributes from DATABASE_DBaaS_INSTALLATION_TYPE
+# Format: MySQL:DBAAS:<engine>:<region>:<machine_type>:<cluster_size>:<cluster_label>:<db_name>::<vpc_id>:<subnet_id>
+# or for Postgres
+# Format: Postgres:DBAAS:<engine>:<region>:<machine_type>:<cluster_size>:<cluster_label>:<db_name>:<vpc_id>:<subnet_id>
 engine="$(${ECHO} "${DATABASE_DBaaS_INSTALLATION_TYPE}" | ${AWK} -F':' '{print $3}')"
 db_region="$(${ECHO} "${DATABASE_DBaaS_INSTALLATION_TYPE}" | ${AWK} -F':' '{print $4}')"
 machine_type="$(${ECHO} "${DATABASE_DBaaS_INSTALLATION_TYPE}" | ${AWK} -F':' '{print $5}')"
