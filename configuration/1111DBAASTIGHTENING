@@ -1,3 +1,17 @@
+
+
+all.i need to do is set the super user ceedentials
+as a second set of credenetils in database_config
+and set the standard ceedentils using openssl
+the super user credentials get copied to the 
+dayabase machine but are removed from all other maxhine
+types before yhey get sent through cloud-init
+on the database machine yhe superuser credentials
+are used to setup yhe db and user and then when
+the job is done the suoer user creds are removed
+from dayabase_settings.dat
+
+
 Basically leave everything as it is except
 
 1. generate least privileged credentials using openssl
