@@ -276,32 +276,36 @@ then
 fi
 
 #####################################################
-#THIS SHOULD BE RESTRICTED CREDENTIALS NOT THE MAIN ONES
+#This shouldn't be needed any more should be able to use the "EXTERNAL" DBaaS method on secondary domains at deployment time
+#and pass in the credentials there rather than using the multi-region datastore.
+#be aware that I need to test that if the primary region is rebuilt it can be brought back online if I know the credentials
+#and url for the database along with setting it to be EXTERNAL (assuming that the database isn't taken offline itself)
+#and treating the primary region DB setup as if it was a secondary region or external
 ########################################################
 
 # On primary multi-region builds, publish database credentials to the distributed datastore
-if [ "${MULTI_REGION}" = "1" ] && [ "${PRIMARY_REGION}" = "1" ]
-then
-	primary_cred_dir="${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}"
-	if [ ! -d ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER} ]
-	then
-		"${MKDIR}" -p ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}
-	fi
-	"${ECHO}" "DB_NAME=${DB_NAME}" > "${primary_cred_dir}/credentials.dat"
-	"${ECHO}" "DB_PASSWORD=${DB_PASSWORD}" >> "${primary_cred_dir}/credentials.dat"
-	"${ECHO}" "DB_USERNAME=${DB_USERNAME}" >> "${primary_cred_dir}/credentials.dat"
-	"${ECHO}" "DB_PORT=${DB_PORT}" >> "${primary_cred_dir}/credentials.dat"
-
-	"${mount_datastore_script}" "multi-region" "distributed"
-
-	datastore_check="$("${list_from_datastore_script}" "multi-region" "credentials.dat")"
-	if [ -n "${datastore_check}" ]
-	then
-		"${delete_from_datastore_script}" "multi-region" "credentials.dat" "distributed"
-	fi
-
-	"${put_to_datastore_script}" "multi-region" "${primary_cred_dir}/credentials.dat" "root" "distributed" "no"
-fi
+#if [ "${MULTI_REGION}" = "1" ] && [ "${PRIMARY_REGION}" = "1" ]
+#then
+#	primary_cred_dir="${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}"
+#	if [ ! -d ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER} ]
+#	then
+#		"${MKDIR}" -p ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}
+#	fi
+#	"${ECHO}" "DB_NAME=${DB_NAME}" > "${primary_cred_dir}/credentials.dat"
+#	"${ECHO}" "DB_PASSWORD=${DB_PASSWORD}" >> "${primary_cred_dir}/credentials.dat"
+#	"${ECHO}" "DB_USERNAME=${DB_USERNAME}" >> "${primary_cred_dir}/credentials.dat"
+#	"${ECHO}" "DB_PORT=${DB_PORT}" >> "${primary_cred_dir}/credentials.dat"
+#
+#	"${mount_datastore_script}" "multi-region" "distributed"
+#
+#	datastore_check="$("${list_from_datastore_script}" "multi-region" "credentials.dat")"
+#	if [ -n "${datastore_check}" ]
+#	then
+#		"${delete_from_datastore_script}" "multi-region" "credentials.dat" "distributed"
+#	fi
+#
+#	"${put_to_datastore_script}" "multi-region" "${primary_cred_dir}/credentials.dat" "root" "distributed" "no"
+#fi
 
 # Persist final resolved database parameters into the global toolkit configuration
 "${set_variable_value_script}" "DB_PASSWORD_super=${DB_PASSWORD}"
