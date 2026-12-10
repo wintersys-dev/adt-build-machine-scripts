@@ -155,11 +155,11 @@ then
 fi
 
 # Base64-encode the cloud-init userdata file into a single line
-encoded_user_data="$(${BASE64} < "${user_data_path.$$}" | ${TR} -d '\n')"
+encoded_user_data="$(${BASE64} < "${user_data_path}.$$" | ${TR} -d '\n')"
 
-if [ -f ${user_data_path.$$} ]
+if [ -f ${user_data_path}.$$ ]
 then
-	/bin/rm ${user_data_path.$$}
+	/bin/rm ${user_data_path}.$$
 fi
 
 if [ -z "${encoded_user_data}" ]
