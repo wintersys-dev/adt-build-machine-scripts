@@ -77,26 +77,23 @@ then
 	exit 1
 fi
 
-provision_d_baa_s_script="${BUILD_HOME}/services/database/dbaas/${CLOUDHOST}/ProvisionDBaaS.sh"
+provision_dbaas_script="${BUILD_HOME}/services/database/dbaas/${CLOUDHOST}/ProvisionDBaaS.sh"
 
-# Locate and verify execution permissions on the provider-specific DBaaS provisioner
-script_path="${provision_d_baa_s_script}"
-
-if [ ! -f "${script_path}" ]
+if [ ! -f "${provision_dbaas_script}" ]
 then
-	status "Error: Script not found at ${script_path}"
+	status "Error: Script not found at ${provision_dbaas_script}"
 	exit 1
 fi
 
-if [ ! -x "${script_path}" ]
+if [ ! -x "${provision_dbaas_script}" ]
 then
-	status "Error: Script at ${script_path} is not executable."
+	status "Error: Script at ${provision_dbaas_script} is not executable."
 	exit 1
 fi
 
 # Execute the provider-specific DBaaS provisioner with errexit paused to capture its exit code
 set +e
-"${script_path}"
+"${provision_dbaas_script}"
 exit_code="$?"
 set -e
 
