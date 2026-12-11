@@ -81,30 +81,27 @@ repository_ownername="${5:-$("${get_variable_value_script}" 'APPLICATION_REPOSIT
 
 clone_repository_script="${BUILD_HOME}/services/git/${repository_provider}/CloneRepository.sh"
 
-# Verify provider sub-driver script exists and is executable before delegating
-provider_script="${clone_repository_script}"
-
-if [ ! -f "${provider_script}" ]
+if [ ! -f "${clone_repository_script}" ]
 then
-	status "Error: Git provider script not found at ${provider_script}"
+	status "Error: Git provider script not found at ${clone_repository_script}"
 	exit 1
 fi
 
-if [ ! -x "${provider_script}" ]
+if [ ! -x "${clone_repository_script}" ]
 then
-	status "Error: Git provider script at ${provider_script} is not executable."
+	status "Error: Git provider script at ${clone_repository_script} is not executable."
 	exit 1
 fi
 
 # Delegate clone operation to the provider-specific sub-driver
 set +e
-"${provider_script}" "${repository_name}" "${repository_branch}" "${destination_directory}" "${repository_ownername}"
+"${clone_repository_script}" "${repository_name}" "${repository_branch}" "${destination_directory}" "${repository_ownername}"
 exit_code="$?"
 set -e
 
 if [ "${exit_code}" -ne 0 ]
 then
-	status "Error: ${provider_script} exited with error code ${exit_code}."
+	status "Error: ${clone_repository_script} exited with error code ${exit_code}."
 	exit 1
 fi
 
