@@ -76,9 +76,7 @@ status()
 	"${log_status_messages_script}" "${1}"
 }
 
-var_helper="${get_variable_value_script}"
-
-if [ ! -x "${var_helper}" ]
+if [ ! -x "${get_variable_value_script}" ]
 then
 	status "Error: GetVariableValue.sh missing or not executable at ${get_variable_value_script}"
 	exit 1
