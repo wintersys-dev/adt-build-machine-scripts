@@ -174,24 +174,21 @@ then
 	image="${snapshot_id}"
 fi
 
-# Locate and verify execution permissions on the provider-specific server provisioner
-script_path="${provision_server_script}"
-
-if [ ! -f "${script_path}" ]
+if [ ! -f "${provision_server_script}" ]
 then
-	status "Error: Script not found at ${script_path}"
+	status "Error: Script not found at ${provision_server_script}"
 	exit 1
 fi
 
-if [ ! -x "${script_path}" ]
+if [ ! -x "${provision_server_script}" ]
 then
-	status "Error: Script at ${script_path} is not executable."
+	status "Error: Script at ${provision_server_script} is not executable."
 	exit 1
 fi
 
 # Execute the provider-specific server provisioner with errexit paused to capture its exit code
 set +e
-"${script_path}" "${REGION}" "${image}" "${server_size}" "${server_name}" "${user_data}" "${firewall_id}" "${snapshot_id}"
+"${provision_server_script}" "${REGION}" "${image}" "${server_size}" "${server_name}" "${user_data}" "${firewall_id}" "${snapshot_id}"
 exit_code="$?"
 set -e
 
