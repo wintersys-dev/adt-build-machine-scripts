@@ -104,7 +104,7 @@ then
 else
 	"${get_file_contents_script}" "${repository_name}" "${repository_ownername}" "${file_path}"
 fi
-worker_status="$?"
+exit_status="$?"
 set -e
 
 if [ "${get_file_contents_script}" -eq 0 ]
@@ -112,5 +112,5 @@ then
 	exit 0
 else
 	status "File retrieval failed for '${file_path}' in ${repository_ownername}/${repository_name}. Check your API token, file path, or configuration."
-	exit "${worker_status}"
+	exit "${exit_status}"
 fi
