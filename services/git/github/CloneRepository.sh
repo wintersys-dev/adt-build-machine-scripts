@@ -101,10 +101,10 @@ fi
 # Temporary disable set -e to evaluate git transaction failures manually
 set +e
 output="$(${clone_repository_script} "${repository_name}"  "${repository_branch}" "${destination_directory}" "${repository_ownername}")"
-clone_status="$?"
+exit_status="$?"
 set -e
 
-if [ "${clone_status}" -eq 0 ] && [ -d "${destination_directory}" ] && [ -n "$(${LS} -A "${destination_directory}")" ]
+if [ "${exit_status}" -eq 0 ] && [ -d "${destination_directory}" ] && [ -n "$(${LS} -A "${destination_directory}")" ]
 then
 	"${ECHO}" "${output}"
 else
