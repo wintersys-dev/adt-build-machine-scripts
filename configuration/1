@@ -1,0 +1,3783 @@
+#!/bin/sh
+#: Name:        DatastoreCache.sh
+#: Purpose:     Lightweight local filesystem cache with stale-if-error resilience for the "config" datastore bucket.
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       DatastoreCache.sh get <bucket_type> <key> <dest_dir> [additional_specifier]
+#:              DatastoreCache.sh stale-get <bucket_type> <key> <dest_dir> [additional_specifier]
+#:              DatastoreCache.sh set <bucket_type> <key> <source_file> [additional_specifier]
+#:              DatastoreCache.sh list <bucket_type> <prefix> [additional_specifier]
+#:              DatastoreCache.sh stale-list <bucket_type> <prefix> [additional_specifier]
+#:              DatastoreCache.sh set-list <bucket_type> <prefix> <list_file> [additional_specifier]
+#:              DatastoreCache.sh invalidate <bucket_type> <key> [additional_specifier]
+#:              DatastoreCache.sh flush
+#:              DatastoreCache.sh [-h|--help]
+#:              Parameters:
+#:              $1         [Required] Action: get | stale-get | set | list | stale-list | set-list | invalidate | flush
+#:              $2         [Required] Datastore bucket type (caching activates strictly when "config")
+#:              $3         [Required] Object key or prefix
+#:              $4         [Optional] Destination directory (get/stale-get), local file (set/set-list), or specifier
+#:              $5         [Optional] Additional bucket specifier for distributed/multi-target scoping
+#:              Environment:
+#:              HOME                Resolved automatically from /home/homedir.dat
+#:              DATASTORE_NO_CACHE  Set to "1" to bypass fresh cache reads completely
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - External binaries: cat, echo, grep, cut, sed, date, stat, mkdir, cp, mv, rm, chmod, basename
+#:              Exit Codes:
+#:              0          Cache hit (fresh or stale fallback) or cache write/invalidation succeeded
+#:              1          Cache miss, expired entry, non-cacheable bucket, or invalid arguments
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+############################################################################
+set -e
+if [ -r /home/homedir.dat ]
+then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+
+        if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+        then
+                "${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+                exit 0
+        fi
+
+        export HOME
+else
+        exit 1
+fi
+
+action="${1}"
+cache_root="${HOME}/runtime/datastore_cache"
+
+if [ "${action}" = "flush" ]
+then
+        "${RM}" -rf "${cache_root}"
+        exit 0
+fi
+
+bucket_type="${2}"
+key="${3}"
+
+# Strictly cache only the "config" bucket; everything else passes straight through
+if [ "${bucket_type}" != "config" ] || [ -z "${key}" ]
+then
+        exit 1
+fi
+
+# Determine specifier for path isolation
+case "${action}" in
+        get|stale-get|set|set-list)
+                arg4="${4}"
+                specifier="${5:-default}"
+                ;;
+        list|stale-list|invalidate)
+                specifier="${4:-default}"
+                ;;
+        *)
+                exit 1
+                ;;
+esac
+
+safe_spec="$(${ECHO} "${specifier}" | ${SED} 's/[^a-zA-Z0-9_.-]/_/g')"
+safe_key="$(${ECHO} "${key}" | ${SED} 's/[^a-zA-Z0-9_.-]/_/g')"
+bucket_cache_dir="${cache_root}/${bucket_type}/${safe_spec}"
+
+# Determine TTL in seconds (0 = cache permanently until explicit invalidation or flush)
+get_ttl() {
+        case "${1}" in
+                INSTALLED_SUCCESSFULLY)
+                        "${ECHO}" "0"
+                        ;;
+                *ip/*|*ips/*)
+                        "${ECHO}" "30"
+                        ;;
+                ssl/*)
+                        "${ECHO}" "3600"
+                        ;;
+                *)
+                        "${ECHO}" "60"
+                        ;;
+        esac
+}
+
+is_fresh() {
+        target_path="${1}"
+        ttl_seconds="${2}"
+
+        [ -f "${target_path}" ] || return 1
+        [ "${ttl_seconds}" -eq 0 ] && return 0
+
+        now="$(${DATE} +%s)"
+        mtime="$(${STAT} -c %Y "${target_path}" 2>/dev/null || ${ECHO} 0)"
+        age="$((now - mtime))"
+
+        [ "${age}" -lt "${ttl_seconds}" ]
+}
+
+case "${action}" in
+        get)
+                [ "${DATASTORE_NO_CACHE}" = "1" ] && exit 1
+                dest_dir="${arg4}"
+                [ -n "${dest_dir}" ] && [ -d "${dest_dir}" ] || exit 1
+
+                cached_file="${bucket_cache_dir}/obj_${safe_key}"
+                ttl="$(get_ttl "${key}")"
+
+                if is_fresh "${cached_file}" "${ttl}"
+                then
+                        target_name="$(${BASENAME} "${key}")"
+                        "${CP}" -f "${cached_file}" "${dest_dir}/${target_name}"
+                        exit 0
+                fi
+                exit 1
+                ;;
+
+        stale-get)
+                dest_dir="${arg4}"
+                [ -n "${dest_dir}" ] && [ -d "${dest_dir}" ] || exit 1
+
+                cached_file="${bucket_cache_dir}/obj_${safe_key}"
+                if [ -f "${cached_file}" ]
+                then
+                        target_name="$(${BASENAME} "${key}")"
+                        "${CP}" -f "${cached_file}" "${dest_dir}/${target_name}"
+                        exit 0
+                fi
+                exit 1
+                ;;
+
+        set)
+                source_file="${arg4}"
+                [ -n "${source_file}" ] && [ -f "${source_file}" ] || exit 1
+
+                if [ ! -d "${bucket_cache_dir}" ]
+                then
+                        "${MKDIR}" -p "${bucket_cache_dir}"
+                        "${CHMOD}" 700 "${cache_root}" "${cache_root}/${bucket_type}" "${bucket_cache_dir}" 2>/dev/null || true
+                fi
+
+                cached_file="${bucket_cache_dir}/obj_${safe_key}"
+                tmp_file="${cached_file}.tmp.$$"
+
+                "${CP}" -f "${source_file}" "${tmp_file}"
+                "${CHMOD}" 600 "${tmp_file}"
+                "${MV}" -f "${tmp_file}" "${cached_file}"
+
+                # Invalidate cached list entries for this bucket specifier so listings stay fresh
+                "${RM}" -f "${bucket_cache_dir}"/list_* 2>/dev/null || true
+                exit 0
+                ;;
+
+        list)
+                [ "${DATASTORE_NO_CACHE}" = "1" ] && exit 1
+                cached_list="${bucket_cache_dir}/list_${safe_key}"
+                ttl="$(get_ttl "${key}")"
+
+                if is_fresh "${cached_list}" "${ttl}"
+                then
+                        "${CAT}" "${cached_list}"
+                        exit 0
+                fi
+                exit 1
+                ;;
+
+        stale-list)
+                cached_list="${bucket_cache_dir}/list_${safe_key}"
+                if [ -f "${cached_list}" ]
+                then
+                        "${CAT}" "${cached_list}"
+                        exit 0
+                fi
+                exit 1
+                ;;
+
+        set-list)
+                list_file="${arg4}"
+                [ -n "${list_file}" ] && [ -f "${list_file}" ] || exit 1
+
+                if [ ! -d "${bucket_cache_dir}" ]
+                then
+                        "${MKDIR}" -p "${bucket_cache_dir}"
+                        "${CHMOD}" 700 "${cache_root}" "${cache_root}/${bucket_type}" "${bucket_cache_dir}" 2>/dev/null || true
+                fi
+
+                cached_list="${bucket_cache_dir}/list_${safe_key}"
+                tmp_file="${cached_list}.tmp.$$"
+
+                "${CP}" -f "${list_file}" "${tmp_file}"
+                "${CHMOD}" 600 "${tmp_file}"
+                "${MV}" -f "${tmp_file}" "${cached_list}"
+                exit 0
+                ;;
+
+        invalidate)
+                "${RM}" -f "${bucket_cache_dir}/obj_${safe_key}" "${bucket_cache_dir}"/list_* 2>/dev/null || true
+                exit 0
+                ;;
+esac
+
+==> services/datastore/operations/DeleteFromDatastore.sh <==
+#!/bin/sh
+#: Name:        DeleteFromDatastore.sh
+#: Purpose:     Context-aware S3 datastore object purging and distributed multi-node deletion utility.
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       DeleteFromDatastore.sh <bucket_type> <file_to_delete> <mode> [additional_specifier]
+#:              DeleteFromDatastore.sh [-h|--help]
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+set -e
+
+if [ -r /home/homedir.dat ]
+then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+
+        if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+        then
+                "${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+                exit 0
+        fi
+
+else
+        "${ECHO}" "Error: Application root configuration file missing at /home/homedir.dat" >&2
+        exit 1
+fi
+
+extract_build_style_values_script="${HOME}/utilities/config/ExtractBuildStyleValues.sh"
+DATASTORE_TOOL="$("${extract_build_style_values_script}" "DATASTORETOOL" | ${AWK} -F':' '{print $2}')"
+resolve_bucket_name_script="${HOME}/services/datastore/operations/ResolveBucketName.sh"
+extract_config_value_script="${HOME}/utilities/config/ExtractConfigValue.sh"
+perform_delete_from_datastore_script="${HOME}/services/datastore/operations/${DATASTORE_TOOL}/PerformDeleteFromDatastore.sh"
+datastore_cache_script="${HOME}/services/datastore/operations/DatastoreCache.sh"
+
+if [ ! -d "${HOME}/runtime/logs/datastore" ]
+then
+        "${MKDIR}" -p "${HOME}/runtime/logs/datastore"
+fi
+
+LOG_FILE="${HOME}/runtime/logs/datastore/DeleteFromDatastore.log"
+
+log_error()
+{
+        error_msg="[$(${DATE} '+%Y-%m-%d %H:%M:%S')] ERROR: ${1}"
+        "${ECHO}" "${error_msg}" >&2
+        if [ -w "${LOG_FILE}" ] || [ -w "$(${DIRNAME} "${LOG_FILE}")" ]
+        then
+                "${ECHO}" "${error_msg}" >> "${LOG_FILE}"
+        fi
+}
+
+if [ -z "${1}" ] || [ -z "${2}" ] || [ -z "${3}" ]
+then
+        log_error "3 arguments are required and 1 optional argument"
+        "${ECHO}" "Usage: $0 <bucket_type> <file_to_delete> <mode> [additional_specifier]" >&2
+        exit 1
+fi
+
+bucket_type="${1}"
+file_to_delete="${2}"
+mode="${3}"
+additional_specifier="${4}"
+
+resolver_script="${resolve_bucket_name_script}"
+if [ ! -f "${resolver_script}" ] || [ ! -x "${resolver_script}" ]
+then
+        "${ECHO}" "Error: Bucket resolver script missing or not executable at ${resolver_script}" >&2
+        exit 1
+fi
+
+active_bucket="$("${resolver_script}" "${bucket_type}" "${additional_specifier}")"
+
+S3_ACCESS_KEY="$("${extract_config_value_script}" 'S3ACCESSKEY')"
+
+no_tokens="$(${ECHO} "${S3_ACCESS_KEY}" | ${FGREP} -o '|' | "${WC}" -l)"
+no_tokens="$(${EXPR} "${no_tokens}" + 1)"
+
+count="1"
+execution_driver="${perform_delete_from_datastore_script}"
+
+if [ "${mode}" = "local" ]
+then
+        "${execution_driver}" "${active_bucket}/${file_to_delete}" "${count}"
+elif [ "${mode}" = "distributed" ]
+then
+        pids=""
+        failed="0"
+        while [ "${count}" -le "${no_tokens}" ]
+        do
+                "${execution_driver}" "${active_bucket}/${file_to_delete}" "${count}" &
+                pids="${pids} $!"
+                count="$(${EXPR} "${count}" + 1)"
+        done
+        for pid in ${pids}
+        do
+                if ! wait "${pid}"
+                then
+                        failed="1"
+                fi
+        done
+        if [ "${failed}" = "1" ]
+        then
+                log_error "One or more distributed delete workers failed for ${active_bucket}/${file_to_delete}"
+                exit 1
+        fi
+else
+        log_error "Invalid routine mode '${mode}'. Must be 'local' or 'distributed'."
+        exit 1
+fi
+
+cache_script="${datastore_cache_script}"
+if [ -x "${cache_script}" ]
+then
+        "${cache_script}" invalidate "${bucket_type}" "${file_to_delete}" "${additional_specifier}" || true
+fi
+
+exit 0
+
+==> services/datastore/operations/GetFromDatastore.sh <==
+#!/bin/sh
+#: Name:        GetFromDatastore.sh
+#: Purpose:     Context-aware S3 datastore object retrieval and single-node fetching utility.
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       GetFromDatastore.sh <bucket_type> <file_to_get> <destination> [additional_specifier]
+#:              GetFromDatastore.sh [-h|--help]
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+set -e
+
+if [ -r /home/homedir.dat ]
+then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+
+        if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+        then
+                "${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+                exit 0
+        fi
+
+else
+        "${ECHO}" "Error: Application root configuration file missing at /home/homedir.dat" >&2
+        exit 1
+fi
+
+extract_build_style_values_script="${HOME}/utilities/config/ExtractBuildStyleValues.sh"
+DATASTORE_TOOL="$("${extract_build_style_values_script}" "DATASTORETOOL" | ${AWK} -F':' '{print $2}')"
+datastore_cache_script="${HOME}/services/datastore/operations/DatastoreCache.sh"
+resolve_bucket_name_script="${HOME}/services/datastore/operations/ResolveBucketName.sh"
+perform_get_from_datastore_script="${HOME}/services/datastore/operations/${DATASTORE_TOOL}/PerformGetFromDatastore.sh"
+
+if [ ! -d "${HOME}/runtime/logs/datastore" ]
+then
+        "${MKDIR}" -p "${HOME}/runtime/logs/datastore"
+fi
+
+LOG_FILE="${HOME}/runtime/logs/datastore/GetFromDatastore.log"
+
+log_error()
+{
+        error_msg="[$(${DATE} '+%Y-%m-%d %H:%M:%S')] ERROR: ${1}"
+        "${ECHO}" "${error_msg}" >&2
+
+        if [ -w "${LOG_FILE}" ] || [ -w "$(${DIRNAME} "${LOG_FILE}")" ]
+        then
+                "${ECHO}" "${error_msg}" >> "${LOG_FILE}"
+        fi
+}
+
+if [ -z "${1}" ] || [ -z "${2}" ] || [ -z "${3}" ]
+then
+        log_error "3 arguments are required and 1 optional argument"
+        "${ECHO}" "Usage: $0 <bucket_type> <file_to_get> <destination> [additional_specifier]" >&2
+        exit 1
+fi
+
+bucket_type="${1}"
+file_to_get="${2}"
+destination="${3}"
+additional_specifier="${4}"
+
+if [ -z "${destination}" ]
+then
+        destination="."
+fi
+
+cache_script="${datastore_cache_script}"
+
+# Serve fresh cached object immediately if available
+if [ -x "${cache_script}" ] && [ -d "${destination}" ]
+then
+        if "${cache_script}" get "${bucket_type}" "${file_to_get}" "${destination}" "${additional_specifier}"
+        then
+                exit 0
+        fi
+fi
+
+resolver_script="${resolve_bucket_name_script}"
+if [ ! -f "${resolver_script}" ] || [ ! -x "${resolver_script}" ]
+then
+        "${ECHO}" "Error: Bucket resolver script missing or not executable at ${resolver_script}" >&2
+        exit 1
+fi
+
+active_bucket="$("${resolver_script}" "${bucket_type}" "${additional_specifier}")"
+execution_driver="${perform_get_from_datastore_script}"
+
+if ! "${execution_driver}" "${active_bucket}/${file_to_get}" "${destination}"
+then
+        # Stale-if-error fallback: serve expired cached copy if S3 is temporarily unreachable
+        if [ -x "${cache_script}" ] && [ -d "${destination}" ]
+        then
+                if "${cache_script}" stale-get "${bucket_type}" "${file_to_get}" "${destination}" "${additional_specifier}"
+                then
+                        exit 0
+                fi
+        fi
+        log_error "PerformGetFromDatastore.sh driver execution failed returned an error code"
+        exit 1
+fi
+
+# Update local cache after successful S3 download
+if [ -x "${cache_script}" ]
+then
+        if [ -d "${destination}" ]
+        then
+                fetched_file="${destination}/$(${BASENAME} "${file_to_get}")"
+        else
+                fetched_file="${destination}"
+        fi
+        "${cache_script}" set "${bucket_type}" "${file_to_get}" "${fetched_file}" "${additional_specifier}" || true
+fi
+
+exit 0
+
+==> services/datastore/operations/ListFromDatastore.sh <==
+#!/bin/sh
+#: Name:        ListFromDatastore.sh
+#: Purpose:     Context-aware S3 datastore object and sub-path metadata listing utility.
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       ListFromDatastore.sh <bucket_type> <file_to_list> [additional_specifier]
+#:              ListFromDatastore.sh [-h|--help]
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+set -e
+
+if [ -r /home/homedir.dat ]
+then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+
+        if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+        then
+                "${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+                exit 0
+        fi
+
+else
+        "${ECHO}" "Error: Application root configuration file missing at /home/homedir.dat" >&2
+        exit 1
+fi
+
+extract_build_style_values_script="${HOME}/utilities/config/ExtractBuildStyleValues.sh"
+DATASTORE_TOOL="$("${extract_build_style_values_script}" "DATASTORETOOL" | ${AWK} -F':' '{print $2}')"
+datastore_cache_script="${HOME}/services/datastore/operations/DatastoreCache.sh"
+resolve_bucket_name_script="${HOME}/services/datastore/operations/ResolveBucketName.sh"
+perform_list_from_datastore_script="${HOME}/services/datastore/operations/${DATASTORE_TOOL}/PerformListFromDatastore.sh"
+
+if [ ! -d "${HOME}/runtime/logs/datastore" ]
+then
+        "${MKDIR}" -p "${HOME}/runtime/logs/datastore"
+fi
+
+LOG_FILE="${HOME}/runtime/logs/datastore/ListFromDatastore.log"
+
+log_error()
+{
+        error_msg="[$(${DATE} '+%Y-%m-%d %H:%M:%S')] ERROR: ${1}"
+        "${ECHO}" "${error_msg}" >&2
+
+        if [ -w "${LOG_FILE}" ] || [ -w "$(${DIRNAME} "${LOG_FILE}")" ]
+        then
+                "${ECHO}" "${error_msg}" >> "${LOG_FILE}"
+        fi
+}
+
+if [ -z "${1}" ] || [ -z "${2}" ]
+then
+        log_error "2 arguments are required and 1 optional argument"
+        "${ECHO}" "Usage: $0 <bucket_type> <file_to_list> [additional_specifier]" >&2
+        exit 1
+fi
+
+bucket_type="${1}"
+file_to_list="${2}"
+additional_specifier="${3}"
+
+if [ "${file_to_list}" = "root" ]
+then
+        file_to_list=""
+fi
+
+cache_script="${datastore_cache_script}"
+cache_key="${file_to_list:-root}"
+
+# Serve fresh cached listing immediately if available
+if [ -x "${cache_script}" ]
+then
+        if "${cache_script}" list "${bucket_type}" "${cache_key}" "${additional_specifier}"
+        then
+                exit 0
+        fi
+fi
+
+resolver_script="${resolve_bucket_name_script}"
+if [ ! -f "${resolver_script}" ] || [ ! -x "${resolver_script}" ]
+then
+        "${ECHO}" "Error: Bucket resolver script missing or not executable at ${resolver_script}" >&2
+        exit 1
+fi
+
+active_bucket="$("${resolver_script}" "${bucket_type}" "${additional_specifier}")"
+execution_driver="${perform_list_from_datastore_script}"
+
+tmp_list="${HOME}/runtime/logs/datastore/.list_tmp.$$"
+trap '/bin/rm -f "${tmp_list}"' EXIT INT TERM
+
+if ! "${execution_driver}" "${active_bucket}/${file_to_list}" > "${tmp_list}"
+then
+        # Stale-if-error fallback: serve expired cached listing if S3 is temporarily unreachable
+        if [ -x "${cache_script}" ]
+        then
+                if "${cache_script}" stale-list "${bucket_type}" "${cache_key}" "${additional_specifier}"
+                then
+                        exit 0
+                fi
+        fi
+        log_error "PerformListFromDatastore.sh driver execution failed returned an error code"
+        exit 1
+fi
+
+"${CAT}" "${tmp_list}"
+
+# Cache only non-empty listings so boot/install polling keeps checking live until markers appear
+if [ -x "${cache_script}" ] && [ -s "${tmp_list}" ]
+then
+        "${cache_script}" set-list "${bucket_type}" "${cache_key}" "${tmp_list}" "${additional_specifier}" || true
+fi
+
+exit 0
+
+==> services/datastore/operations/MountDatastore.sh <==
+#!/bin/sh
+#: Name:        MountDatastore.sh
+#: Purpose:     Context-aware S3 datastore provisioning and mounting utility across local or distributed endpoints.
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       MountDatastore.sh <bucket_type> <mode> [additional_specifier]
+#:              MountDatastore.sh [-h|--help]
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+set -e
+
+if [ -r /home/homedir.dat ]
+then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+
+        if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+        then
+                "${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+                exit 0
+        fi
+
+else
+        "${ECHO}" "Error: Application root configuration file missing at /home/homedir.dat" >&2
+        exit 1
+fi
+
+extract_build_style_values_script="${HOME}/utilities/config/ExtractBuildStyleValues.sh"
+DATASTORE_TOOL="$("${extract_build_style_values_script}" "DATASTORETOOL" | ${AWK} -F':' '{print $2}')"
+extract_config_value_script="${HOME}/utilities/config/ExtractConfigValue.sh"
+resolve_bucket_name_script="${HOME}/services/datastore/operations/ResolveBucketName.sh"
+perform_datastore_mount_script="${HOME}/services/datastore/operations/${DATASTORE_TOOL}/PerformDatastoreMount.sh"
+
+if [ ! -d "${HOME}/runtime/logs/datastore" ]
+then
+        "${MKDIR}" -p "${HOME}/runtime/logs/datastore"
+fi
+
+LOG_FILE="${HOME}/runtime/logs/datastore/MountDatastore.log"
+
+log_error()
+{
+        error_msg="[$(${DATE} '+%Y-%m-%d %H:%M:%S')] ERROR: ${1}"
+        "${ECHO}" "${error_msg}" >&2
+        if [ -w "${LOG_FILE}" ] || [ -w "$(${DIRNAME} "${LOG_FILE}")" ]
+        then
+                "${ECHO}" "${error_msg}" >> "${LOG_FILE}"
+        fi
+}
+
+if [ -z "${1}" ] || [ -z "${2}" ]
+then
+        log_error "2 arguments are required and 1 optional argument"
+        "${ECHO}" "Usage: $0 <bucket_type> <mode> [additional_specifier]" >&2
+        exit 1
+fi
+
+bucket_type="${1}"
+mode="${2}"
+additional_specifier="${3}"
+
+resolver_script="${resolve_bucket_name_script}"
+if [ ! -f "${resolver_script}" ] || [ ! -x "${resolver_script}" ]
+then
+        "${ECHO}" "Error: Bucket resolver script missing or not executable at ${resolver_script}" >&2
+        exit 1
+fi
+
+active_bucket="$("${resolver_script}" "${bucket_type}" "${additional_specifier}")"
+
+# Fast-path cache: skip network round-trips if this bucket+mode was already mounted on this node
+mount_cache_dir="${HOME}/runtime/datastore_cache"
+
+[ ! -d "${mount_cache_dir}" ] && "${MKDIR}" -p "${mount_cache_dir}"
+mount_marker="${mount_cache_dir}/.mounted_${active_bucket}_${mode}"
+
+if [ -f "${mount_marker}" ]
+then
+        exit 0
+fi
+
+S3_ACCESS_KEY="$("${extract_config_value_script}" 'S3ACCESSKEY')"
+
+no_tokens="$(${ECHO} "${S3_ACCESS_KEY}" | ${FGREP} -o '|' | "${WC}" -l)"
+no_tokens="$(${EXPR} "${no_tokens}" + 1)"
+
+count="1"
+execution_driver="${perform_datastore_mount_script}"
+
+if [ "${mode}" = "local" ]
+then
+        "${execution_driver}" "${active_bucket}" "${count}"
+elif [ "${mode}" = "distributed" ]
+then
+        pids=""
+        failed="0"
+        while [ "${count}" -le "${no_tokens}" ]
+        do
+                "${execution_driver}" "${active_bucket}" "${count}" &
+                pids="${pids} $!"
+                count="$(${EXPR} "${count}" + 1)"
+        done
+        for pid in ${pids}
+        do
+                if ! wait "${pid}"
+                then
+                        failed="1"
+                fi
+        done
+        if [ "${failed}" = "1" ]
+        then
+                log_error "One or more distributed mount workers failed for ${active_bucket}"
+                exit 1
+        fi
+else
+        log_error "Invalid routine mode '${mode}'. Must be 'local' or 'distributed'."
+        exit 1
+fi
+
+"${TOUCH}" "${mount_marker}"
+exit 0
+
+==> services/datastore/operations/MoveDatastoreObject.sh <==
+#!/bin/sh
+#: Name:        MoveDatastoreObject.sh
+#: Purpose:     Context-aware S3 datastore native object relocation and renaming utility.
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       MoveDatastoreObject.sh <bucket_type> <original_object> <new_object> <mode> [additional_specifier]
+#:              MoveDatastoreObject.sh [-h|--help]
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+set -e
+
+if [ -r /home/homedir.dat ]
+then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+
+        if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+        then
+                "${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+                exit 0
+        fi
+
+else
+        "${ECHO}" "Error: Application root configuration file missing at /home/homedir.dat" >&2
+        exit 1
+fi
+
+extract_build_style_values_script="${HOME}/utilities/config/ExtractBuildStyleValues.sh"
+DATASTORE_TOOL="$("${extract_build_style_values_script}" "DATASTORETOOL" | ${AWK} -F':' '{print $2}')"
+extract_config_value_script="${HOME}/utilities/config/ExtractConfigValue.sh"
+resolve_bucket_name_script="${HOME}/services/datastore/operations/ResolveBucketName.sh"
+perform_move_datastore_object_script="${HOME}/services/datastore/operations/${DATASTORE_TOOL}/PerformMoveDatastoreObject.sh"
+
+if [ ! -d "${HOME}/runtime/logs/datastore" ]
+then
+        "${MKDIR}" -p "${HOME}/runtime/logs/datastore"
+fi
+
+LOG_FILE="${HOME}/runtime/logs/datastore/MoveDatastoreObject.log"
+
+log_error()
+{
+        error_msg="[$(${DATE} '+%Y-%m-%d %H:%M:%S')] ERROR: ${1}"
+        "${ECHO}" "${error_msg}" >&2
+        if [ -w "${LOG_FILE}" ] || [ -w "$(${DIRNAME} "${LOG_FILE}")" ]
+        then
+                "${ECHO}" "${error_msg}" >> "${LOG_FILE}"
+        fi
+}
+
+if [ -z "${1}" ] || [ -z "${2}" ] || [ -z "${3}" ] || [ -z "${4}" ]
+then
+        log_error "4 arguments are required and 1 optional argument"
+        "${ECHO}" "Usage: $0 <bucket_type> <original_object> <new_object> <mode> [additional_specifier]" >&2
+        exit 1
+fi
+
+bucket_type="${1}"
+original_object="${2}"
+new_object="${3}"
+mode="${4}"
+additional_specifier="${5}"
+
+resolver_script="${resolve_bucket_name_script}"
+if [ ! -f "${resolver_script}" ] || [ ! -x "${resolver_script}" ]
+then
+        "${ECHO}" "Error: Bucket resolver script missing or not executable at ${resolver_script}" >&2
+        exit 1
+fi
+
+active_bucket="$("${resolver_script}" "${bucket_type}" "${additional_specifier}")"
+
+S3_ACCESS_KEY="$("${extract_config_value_script}" 'S3ACCESSKEY')"
+
+no_tokens="$(${ECHO} "${S3_ACCESS_KEY}" | ${FGREP} -o '|' | "${WC}" -l)"
+no_tokens="$(${EXPR} "${no_tokens}" + 1)"
+
+count="1"
+execution_driver="${perform_move_datastore_object_script}"
+
+if [ "${mode}" = "local" ]
+then
+        "${execution_driver}" "${active_bucket}/${original_object}" "${active_bucket}/${new_object}" "${count}"
+elif [ "${mode}" = "distributed" ]
+then
+        pids=""
+        failed="0"
+        while [ "${count}" -le "${no_tokens}" ]
+        do
+                "${execution_driver}" "${active_bucket}/${original_object}" "${active_bucket}/${new_object}" "${count}" &
+                pids="${pids} $!"
+                count="$(${EXPR} "${count}" + 1)"
+        done
+        for pid in ${pids}
+        do
+                if ! wait "${pid}"
+                then
+                        failed="1"
+                fi
+        done
+        if [ "${failed}" = "1" ]
+        then
+                log_error "One or more distributed move workers failed for ${active_bucket}/${original_object}"
+                exit 1
+        fi
+else
+        log_error "Invalid routine mode '${mode}'. Must be 'local' or 'distributed'."
+        exit 1
+fi
+
+exit 0
+
+==> services/datastore/operations/PutToDatastore.sh <==
+#!/bin/sh
+#: Name:        PutToDatastore.sh
+#: Purpose:     Context-aware S3 datastore object and asset upload utility across local or distributed endpoints.
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       PutToDatastore.sh <bucket_type> <file_to_put> <place_to_put> <mode> <delete> [additional_specifier]
+#:              PutToDatastore.sh [-h|--help]
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+set -e
+
+if [ -r /home/homedir.dat ]
+then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+
+        if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+        then
+                "${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+                exit 0
+        fi
+
+else
+        "${ECHO}" "Error: Application root configuration file missing at /home/homedir.dat" >&2
+        exit 1
+fi
+
+extract_build_style_values_script="${HOME}/utilities/config/ExtractBuildStyleValues.sh"
+DATASTORE_TOOL="$("${extract_build_style_values_script}" "DATASTORETOOL" | ${AWK} -F':' '{print $2}')"
+resolve_bucket_name_script="${HOME}/services/datastore/operations/ResolveBucketName.sh"
+extract_config_value_script="${HOME}/utilities/config/ExtractConfigValue.sh"
+perform_put_to_datastore_script="${HOME}/services/datastore/operations/${DATASTORE_TOOL}/PerformPutToDatastore.sh"
+datastore_cache_script="${HOME}/services/datastore/operations/DatastoreCache.sh"
+
+if [ ! -d "${HOME}/runtime/logs/datastore" ]
+then
+        "${MKDIR}" -p "${HOME}/runtime/logs/datastore"
+fi
+
+LOG_FILE="${HOME}/runtime/logs/datastore/PutToDatastore.log"
+
+log_error()
+{
+        error_msg="[$(${DATE} '+%Y-%m-%d %H:%M:%S')] ERROR: ${1}"
+        "${ECHO}" "${error_msg}" >&2
+        if [ -w "${LOG_FILE}" ] || [ -w "$(${DIRNAME} "${LOG_FILE}")" ]
+        then
+                "${ECHO}" "${error_msg}" >> "${LOG_FILE}"
+        fi
+}
+
+if [ -z "${1}" ] || [ -z "${2}" ] || [ -z "${3}" ] || [ -z "${4}" ] || [ -z "${5}" ]
+then
+        log_error "5 arguments are required and 1 optional argument"
+        "${ECHO}" "Usage: $0 <bucket_type> <file_to_put> <place_to_put> <mode> <delete> [additional_specifier]" >&2
+        exit 1
+fi
+
+bucket_type="${1}"
+file_to_put="${2}"
+place_to_put="${3}"
+mode="${4}"
+delete="${5}"
+additional_specifier="${6}"
+
+resolver_script="${resolve_bucket_name_script}"
+if [ ! -f "${resolver_script}" ] || [ ! -x "${resolver_script}" ]
+then
+        "${ECHO}" "Error: Bucket resolver script missing or not executable at ${resolver_script}" >&2
+        exit 1
+fi
+
+active_bucket="$("${resolver_script}" "${bucket_type}" "${additional_specifier}")"
+
+S3_ACCESS_KEY="$("${extract_config_value_script}" 'S3ACCESSKEY')"
+
+no_tokens="$(${ECHO} "${S3_ACCESS_KEY}" | ${FGREP} -o '|' | "${WC}" -l)"
+no_tokens="$(${EXPR} "${no_tokens}" + 1)"
+
+count="1"
+execution_driver="${perform_put_to_datastore_script}"
+cache_script="${datastore_cache_script}"
+
+update_local_cache() {
+        if [ -x "${cache_script}" ]
+        then
+                clean_place="${place_to_put%root}"
+                clean_place="${clean_place%/}"
+                obj_name="$(${BASENAME} "${file_to_put}")"
+                if [ -n "${clean_place}" ]
+                then
+                        target_key="${clean_place}/${obj_name}"
+                else
+                        target_key="${obj_name}"
+                fi
+
+                if [ -f "${file_to_put}" ]
+                then
+                        "${cache_script}" set "${bucket_type}" "${target_key}" "${file_to_put}" "${additional_specifier}" || true
+                elif [ -f "${HOME}/runtime/datastore_workarea/${file_to_put}" ]
+                then
+                        "${cache_script}" set "${bucket_type}" "${target_key}" "${HOME}/runtime/datastore_workarea/${file_to_put}" "${additional_specifier}" || true
+                fi
+        fi
+}
+
+if [ "${mode}" = "local" ]
+then
+        update_local_cache
+        "${execution_driver}" "${file_to_put}" "${active_bucket}/${place_to_put}" "${delete}" "${count}"
+elif [ "${mode}" = "distributed" ]
+then
+        update_local_cache
+        pids=""
+        failed="0"
+        while [ "${count}" -le "${no_tokens}" ]
+        do
+                "${execution_driver}" "${file_to_put}" "${active_bucket}/${place_to_put}" "no" "${count}" &
+                pids="${pids} $!"
+                count="$(${EXPR} "${count}" + 1)"
+        done
+        for pid in ${pids}
+        do
+                if ! wait "${pid}"
+                then
+                        failed="1"
+                fi
+        done
+        if [ "${failed}" = "1" ]
+        then
+                log_error "One or more distributed upload workers failed for ${active_bucket}/${place_to_put}"
+                exit 1
+        fi
+        if [ "${delete}" = "yes" ] && [ -f "${file_to_put}" ]
+        then
+                "${RM}" -f "${file_to_put}"
+        fi
+else
+        log_error "Invalid routine mode '${mode}'. Must be 'local' or 'distributed'."
+        exit 1
+fi
+
+exit 0
+
+==> services/datastore/operations/rclone/PerformDatastoreMount.sh <==
+#!/bin/sh
+#: Name:        PerformDatastoreMount.sh
+#: Purpose:     Automated S3 datastore bucket verification and creation driver using rclone.
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       PerformDatastoreMount.sh <datastore_to_mount> <count>
+#:              PerformDatastoreMount.sh [-h|--help]
+#:              Parameters:
+#:              $1         [Required] Target S3 bucket name to verify or provision
+#:              $2         [Required] Integer configuration ID selecting /root/.config/rclone/rclone.conf-<count>
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - /usr/bin/rclone
+#:              - /root/.config/rclone/rclone.conf-<count>
+#:              - External binaries: cat, echo, grep, cut, date, dirname, mkdir, awk, tr, sleep
+#:              Exit Codes:
+#:              0          Target bucket exists or was provisioned cleanly in the S3 backend
+#:              1          Missing /home/homedir.dat, missing arguments, missing rclone config, or creation failure
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+set -e
+
+# Resolve the server toolkit root directory from /home/homedir.dat
+if [ -r /home/homedir.dat ]
+then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+
+        if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+        then
+                "${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+                exit 0
+        fi
+
+else
+        "${ECHO}" "Error: Application root configuration file missing at /home/homedir.dat" >&2
+        exit 1
+fi
+
+if [ ! -d "${HOME}/runtime/logs/datastore" ]
+then
+        "${MKDIR}" -p "${HOME}/runtime/logs/datastore"
+fi
+
+LOG_FILE="${HOME}/runtime/logs/datastore/MountDatastore.log"
+
+log_error() {
+        "${ECHO}" "[$(${DATE} '+%Y-%m-%d %H:%M:%S')] [ERROR] $1" >> "$LOG_FILE" 2>/dev/null || true
+}
+
+# Execute a command up to max_attempts times with a short sleep between failures
+retry_command()
+{
+        max_attempts=5
+        sleep_interval=3
+        attempt=1
+
+        while true
+        do
+                set +e
+                "$@"
+                exit_code="$?"
+                set -e
+
+                if [ "${exit_code}" -eq 0 ]
+                then
+                        return 0
+                fi
+
+                if [ "${attempt}" -ge "${max_attempts}" ]
+                then
+                        log_error  "Error: Datastore command failed after ${max_attempts} attempts (exit code ${exit_code})."
+                        return "${exit_code}"
+                fi
+
+                log_error "Warning: Datastore command failed (attempt ${attempt}/${max_attempts}). Retrying in ${sleep_interval}s..."
+                attempt="$(${EXPR} "${attempt}" + 1)"
+                "${SLEEP}" "${sleep_interval}"
+        done
+}
+
+if [ -z "$1" ] || [ -z "$2" ]
+then
+        "${ECHO}" "Error: 2 arguments are required."
+        "${ECHO}" "Usage: $0 <datastore_to_mount> <count>"
+        log_error "Script invoked with missing arguments."
+        exit 1
+fi
+
+datastore_to_mount="$1"
+count="$2"
+
+cfg_file="/root/.config/rclone/rclone.conf-${count}"
+if [ ! -f "$cfg_file" ]
+then
+        "${ECHO}" "Error: Configuration profile $cfg_file not found."
+        log_error "Profile configuration file missing: $cfg_file"
+        exit 1
+fi
+
+host_base=$("${GREP}" ^endpoint "$cfg_file" | "${AWK}" -F'=' '{print $NF}' | "${TR}" -d ' ')
+
+set +e
+check_output="$(retry_command ${RCLONE} --config "$cfg_file" --s3-endpoint "$host_base" ls s3:${datastore_to_mount} 2>/dev/null)"
+check_status=$?
+
+if [ $check_status -ne 0 ] || [ -z "$check_output" ]
+then
+        retry_command "${RCLONE}" --config "$cfg_file" --s3-endpoint "$host_base" mkdir "s3:${datastore_to_mount}" >/dev/null 2>&1
+        mkdir_status=$?
+
+        if [ $mkdir_status -ne 0 ]
+        then
+                "${ECHO}" "Failed to mount bucket s3://${datastore_to_mount}"
+                log_error "rclone failed to create bucket s3:${datastore_to_mount} (Exit code: $mkdir_status)"
+                exit 1
+        fi
+fi
+set -e
+
+exit 0
+
+==> services/datastore/operations/rclone/PerformDeleteFromDatastore.sh <==
+#!/bin/sh
+#: Name:        PerformDeleteFromDatastore.sh
+#: Purpose:     Automated S3 datastore object purging and empty directory removal driver using rclone.
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       PerformDeleteFromDatastore.sh <file_to_delete> <count>
+#:              PerformDeleteFromDatastore.sh [-h|--help]
+#:              Parameters:
+#:              $1         [Required] Target S3 bucket and object key path (trailing "root" enables --rmdirs pruning)
+#:              $2         [Required] Integer configuration ID selecting /root/.config/rclone/rclone.conf-<count>
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - /usr/bin/rclone
+#:              - /root/.config/rclone/rclone.conf-<count>
+#:              - External binaries: cat, echo, grep, cut, date, dirname, mkdir, awk, tr, sleep
+#:              Exit Codes:
+#:              0          Target object purged cleanly from the datastore namespace
+#:              1          Missing /home/homedir.dat, missing arguments, missing rclone config, or deletion failure
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+set -e
+
+# Resolve the server toolkit root directory from /home/homedir.dat
+if [ -r /home/homedir.dat ]
+then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+
+        if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+        then
+                "${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+                exit 0
+        fi
+
+else
+        "${ECHO}" "Error: Application root configuration file missing at /home/homedir.dat" >&2
+        exit 1
+fi
+
+if [ ! -d ${HOME}/runtime/logs/datastore ]
+then
+        "${MKDIR}" -p ${HOME}/runtime/logs/datastore
+fi
+
+LOG_FILE="${HOME}/runtime/logs/datastore/DeleteFromDatastore.log"
+
+log_error() {
+        "${ECHO}" "[$(${DATE} '+%Y-%m-%d %H:%M:%S')] [ERROR] $1" >> "$LOG_FILE" 2>/dev/null || true
+}
+
+# Execute a command up to max_attempts times with a short sleep between failures
+retry_command()
+{
+        max_attempts=5
+        sleep_interval=3
+        attempt=1
+
+        while true
+        do
+                set +e
+                "$@"
+                exit_code="$?"
+                set -e
+
+                if [ "${exit_code}" -eq 0 ]
+                then
+                        return 0
+                fi
+
+                if [ "${attempt}" -ge "${max_attempts}" ]
+                then
+                        log_error  "Error: Datastore command failed after ${max_attempts} attempts (exit code ${exit_code})."
+                        return "${exit_code}"
+                fi
+
+                log_error "Warning: Datastore command failed (attempt ${attempt}/${max_attempts}). Retrying in ${sleep_interval}s..."
+                attempt="$(${EXPR} "${attempt}" + 1)"
+                "${SLEEP}" "${sleep_interval}"
+        done
+}
+
+if [ -z "$1" ] || [ -z "$2" ]
+then
+        "${ECHO}" "Error: 2 arguments are required."
+        "${ECHO}" "Usage: $0 <file_to_delete> <count>"
+        log_error "Script invoked with missing arguments."
+        exit 1
+fi
+
+file_to_delete="$1"
+count="$2"
+
+cfg_file="/root/.config/rclone/rclone.conf-${count}"
+if [ ! -f "$cfg_file" ]
+then
+        "${ECHO}" "Error: Configuration profile $cfg_file not found."
+        log_error "Profile configuration file missing: $cfg_file"
+        exit 1
+fi
+
+host_base=$("${GREP}" ^endpoint "$cfg_file" | "${AWK}" -F'=' '{print $NF}' | "${TR}" -d ' ')
+
+rmdirs=""
+if [ "${file_to_delete%root}" != "$file_to_delete" ]
+then
+        file_to_delete="${file_to_delete%root}"
+        rmdirs="--rmdirs"
+fi
+
+set +e
+if [ -n "$rmdirs" ]
+then
+        retry_command "${RCLONE}" --config "$cfg_file" --s3-endpoint "$host_base" delete "s3:${file_to_delete}" --rmdirs >/dev/null 2>&1
+else
+        retry_command "${RCLONE}" --config "$cfg_file" --s3-endpoint "$host_base" delete "s3:${file_to_delete}" >/dev/null 2>&1
+fi
+rclone_status=$?
+set -e
+
+if [ $rclone_status -ne 0 ]
+then
+        "${ECHO}" "Failed to delete file ${file_to_delete} from datastore"
+        log_error "rclone failed to purge s3:${file_to_delete} (Prune empty dirs: ${rmdirs:-no}, Exit code: $rclone_status)"
+        exit 1
+fi
+
+exit 0
+
+==> services/datastore/operations/rclone/PerformGetFromDatastore.sh <==
+#!/bin/sh
+#: Name:        PerformGetFromDatastore.sh
+#: Purpose:     Automated S3 datastore object retrieval and local ingestion driver using rclone.
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       PerformGetFromDatastore.sh <file_to_get> <destination>
+#:              PerformGetFromDatastore.sh [-h|--help]
+#:              Parameters:
+#:              $1         [Required] Target S3 bucket and object key path to download
+#:              $2         [Required] Local destination directory path or target file name
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - /usr/bin/rclone
+#:              - /root/.config/rclone/rclone.conf-1
+#:              - External binaries: cat, echo, grep, cut, date, dirname, mkdir, awk, tr, sleep
+#:              Exit Codes:
+#:              0          Cloud object retrieved and copied cleanly to local destination
+#:              1          Missing /home/homedir.dat, missing arguments, missing rclone config, or download failure
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+set -e
+
+# Resolve the server toolkit root directory from /home/homedir.dat
+if [ -r /home/homedir.dat ]
+then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+
+        if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+        then
+                "${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+                exit 0
+        fi
+
+else
+        "${ECHO}" "Error: Application root configuration file missing at /home/homedir.dat" >&2
+        exit 1
+fi
+
+if [ ! -d "${HOME}/runtime/logs/datastore" ]
+then
+        "${MKDIR}" -p "${HOME}/runtime/logs/datastore"
+fi
+
+LOG_FILE="${HOME}/runtime/logs/datastore/GetFromDatastore.log"
+
+log_error() {
+        "${ECHO}" "[$(${DATE} '+%Y-%m-%d %H:%M:%S')] [ERROR] $1" >> "$LOG_FILE" 2>/dev/null || true
+}
+
+# Execute a command up to max_attempts times with a short sleep between failures
+retry_command()
+{
+        max_attempts=5
+        sleep_interval=3
+        attempt=1
+
+        while true
+        do
+                set +e
+                "$@"
+                exit_code="$?"
+                set -e
+
+                if [ "${exit_code}" -eq 0 ]
+                then
+                        return 0
+                fi
+
+                if [ "${attempt}" -ge "${max_attempts}" ]
+                then
+                        log_error "Error: Datastore command failed after ${max_attempts} attempts (exit code ${exit_code})."
+                        return "${exit_code}"
+                fi
+
+                log_error  "Warning: Datastore command failed (attempt ${attempt}/${max_attempts}). Retrying in ${sleep_interval}s..."
+                attempt="$(${EXPR} "${attempt}" + 1)"
+                "${SLEEP}" "${sleep_interval}"
+        done
+}
+
+if [ -z "$1" ] || [ -z "$2" ]
+then
+        "${ECHO}" "Error: 2 arguments are required."
+        "${ECHO}" "Usage: $0 <file_to_get> <destination>"
+        log_error "Script invoked with missing arguments."
+        exit 1
+fi
+
+file_to_get="$1"
+destination="$2"
+
+cfg_file="/root/.config/rclone/rclone.conf-1"
+if [ ! -f "$cfg_file" ]
+then
+        "${ECHO}" "Error: Configuration profile $cfg_file not found."
+        log_error "Profile configuration file missing: $cfg_file"
+        exit 1
+fi
+
+host_base=$("${GREP}" ^endpoint "$cfg_file" | "${AWK}" -F'=' '{print $NF}' | "${TR}" -d ' ')
+
+set +e
+retry_command "${RCLONE}" --config "$cfg_file" --s3-endpoint "$host_base" copy "s3:${file_to_get}" "${destination}" 2>/dev/null
+rclone_status=$?
+set -e
+
+if [ $rclone_status -ne 0 ]
+then
+        "${ECHO}" "Failed to get file ${file_to_get} from datastore"
+        log_error "rclone failed to download s3:${file_to_get} to ${destination} (Exit code: $rclone_status)"
+        exit 1
+fi
+
+exit 0
+
+==> services/datastore/operations/rclone/PerformListFromDatastore.sh <==
+#!/bin/sh
+#: Name:        PerformListFromDatastore.sh
+#: Purpose:     Automated S3 datastore object content listing and basename parsing driver using rclone.
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       PerformListFromDatastore.sh <file_to_list>
+#:              PerformListFromDatastore.sh [-h|--help]
+#:              Parameters:
+#:              $1         [Required] Target S3 bucket and object/prefix path to inspect
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - /usr/bin/rclone
+#:              - /root/.config/rclone/rclone.conf-1
+#:              - External binaries: cat, echo, grep, cut, date, dirname, mkdir, awk, tr, sed, sleep
+#:              Exit Codes:
+#:              0          Target datastore path interrogated and matching object basenames printed cleanly
+#:              1          Missing /home/homedir.dat, missing arguments, missing rclone config, or listing failure
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+set -e
+
+# Resolve the server toolkit root directory from /home/homedir.dat
+if [ -r /home/homedir.dat ]
+then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+
+        if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+        then
+                "${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+                exit 0
+        fi
+
+else
+        "${ECHO}" "Error: Application root configuration file missing at /home/homedir.dat" >&2
+        exit 1
+fi
+
+if [ ! -d "${HOME}/runtime/logs/datastore" ]
+then
+        "${MKDIR}" -p "${HOME}/runtime/logs/datastore"
+fi
+
+LOG_FILE="${HOME}/runtime/logs/datastore/ListFromDatastore.log"
+
+log_error() {
+        "${ECHO}" "[$(${DATE} '+%Y-%m-%d %H:%M:%S')] [ERROR] $1" >> "$LOG_FILE" 2>/dev/null || true
+}
+
+# Execute a command up to max_attempts times with a short sleep between failures
+retry_command()
+{
+        max_attempts=5
+        sleep_interval=3
+        attempt=1
+
+        while true
+        do
+                set +e
+                "$@"
+                exit_code="$?"
+                set -e
+
+                if [ "${exit_code}" -eq 0 ]
+                then
+                        return 0
+                fi
+
+                if [ "${attempt}" -ge "${max_attempts}" ]
+                then
+                        log_error "Error: Datastore command failed after ${max_attempts} attempts (exit code ${exit_code})."
+                        return "${exit_code}"
+                fi
+
+                log_error  "Warning: Datastore command failed (attempt ${attempt}/${max_attempts}). Retrying in ${sleep_interval}s..."
+                attempt="$(${EXPR} "${attempt}" + 1)"
+                "${SLEEP}" "${sleep_interval}"
+        done
+}
+
+if [ -z "$1" ]
+then
+        "${ECHO}" "Error: 1 argument is required."
+        "${ECHO}" "Usage: $0 <file_to_list>"
+        log_error "Script invoked with missing arguments."
+        exit 1
+fi
+
+file_to_list="$1"
+
+file_to_list=$("${ECHO}" "$file_to_list" | "${TR}" -d '*')
+
+cfg_file="/root/.config/rclone/rclone.conf-1"
+if [ ! -f "$cfg_file" ]
+then
+        "${ECHO}" "Error: Configuration profile $cfg_file not found."
+        log_error "Profile configuration file missing: $cfg_file"
+        exit 1
+fi
+
+host_base=$("${GREP}" ^endpoint "$cfg_file" | "${AWK}" -F'=' '{print $NF}' | "${TR}" -d ' ')
+
+set +e
+retry_command "${RCLONE}" --config "$cfg_file" --s3-endpoint "$host_base" ls "s3:${file_to_list}" 2>/dev/null | "${AWK}" '{print $NF}' | "${SED}" 's|s3://||' | "${AWK}" -F'/' '{print $NF}'
+rclone_status=$?
+set -e
+
+if [ $rclone_status -ne 0 ]
+then
+        "${ECHO}" "Failed to list file ${file_to_list} from datastore"
+        log_error "rclone failed to list objects at s3:${file_to_list} (Exit code: $rclone_status)"
+        exit 1
+fi
+
+exit 0
+
+==> services/datastore/operations/rclone/PerformMoveDatastoreObject.sh <==
+#!/bin/sh
+#: Name:        PerformMoveDatastoreObject.sh
+#: Purpose:     Automated S3 datastore object relocation and server-side renaming driver using rclone.
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       PerformMoveDatastoreObject.sh <original_object> <new_object> <count>
+#:              PerformMoveDatastoreObject.sh [-h|--help]
+#:              Parameters:
+#:              $1         [Required] Source bucket and object key path inside S3
+#:              $2         [Required] Destination bucket and new object key path inside S3
+#:              $3         [Required] Integer configuration ID selecting /root/.config/rclone/rclone.conf-<count>
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - /usr/bin/rclone
+#:              - /root/.config/rclone/rclone.conf-<count>
+#:              - External binaries: cat, echo, grep, cut, date, dirname, mkdir, awk, tr, sleep
+#:              Exit Codes:
+#:              0          Server-side object relocation or renaming completed cleanly
+#:              1          Missing /home/homedir.dat, missing arguments, missing rclone config, or move failure
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+set -e
+
+# Resolve the server toolkit root directory from /home/homedir.dat
+if [ -r /home/homedir.dat ]
+then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+
+        if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+        then
+                "${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+                exit 0
+        fi
+
+else
+        "${ECHO}" "Error: Application root configuration file missing at /home/homedir.dat" >&2
+        exit 1
+fi
+
+if [ ! -d "${HOME}/runtime/logs/datastore" ]
+then
+        "${MKDIR}" -p "${HOME}/runtime/logs/datastore"
+fi
+
+LOG_FILE="${HOME}/runtime/logs/datastore/MoveDatastoreObject.log"
+
+log_error() {
+        "${ECHO}" "[$(${DATE} '+%Y-%m-%d %H:%M:%S')] [ERROR] $1" >> "$LOG_FILE" 2>/dev/null || true
+}
+
+# Execute a command up to max_attempts times with a short sleep between failures
+retry_command()
+{
+        max_attempts=5
+        sleep_interval=3
+        attempt=1
+
+        while true
+        do
+                set +e
+                "$@"
+                exit_code="$?"
+                set -e
+
+                if [ "${exit_code}" -eq 0 ]
+                then
+                        return 0
+                fi
+
+                if [ "${attempt}" -ge "${max_attempts}" ]
+                then
+                        log_error  "Error: Datastore command failed after ${max_attempts} attempts (exit code ${exit_code})."
+                        return "${exit_code}"
+                fi
+
+                log_error  "Warning: Datastore command failed (attempt ${attempt}/${max_attempts}). Retrying in ${sleep_interval}s..."
+                attempt="$(${EXPR} "${attempt}" + 1)"
+                "${SLEEP}" "${sleep_interval}"
+        done
+}
+
+if [ -z "$1" ] || [ -z "$2" ] || [ -z "$3" ]
+then
+        "${ECHO}" "Error: 3 arguments are required."
+        "${ECHO}" "Usage: $0 <original_object> <new_object> <count>"
+        log_error "Script invoked with missing arguments."
+        exit 1
+fi
+
+original_object="$1"
+new_object="$2"
+count="$3"
+
+cfg_file="/root/.config/rclone/rclone.conf-${count}"
+if [ ! -f "$cfg_file" ]
+then
+        "${ECHO}" "Error: Configuration profile $cfg_file not found."
+        log_error "Profile configuration file missing: $cfg_file"
+        exit 1
+fi
+
+host_base=$("${GREP}" ^endpoint "$cfg_file" | "${AWK}" -F'=' '{print $NF}' | "${TR}" -d ' ')
+
+set +e
+retry_command "${RCLONE}" --config "$cfg_file" --s3-endpoint "$host_base" moveto "s3:${original_object}" "s3:${new_object}" >/dev/null 2>&1
+rclone_status=$?
+set -e
+
+if [ $rclone_status -ne 0 ]
+then
+        "${ECHO}" "Failed to move object ${original_object} to object ${new_object}"
+        log_error "rclone failed to move object s3:${original_object} to s3:${new_object} (Exit code: $rclone_status)"
+        exit 1
+fi
+
+exit 0
+
+==> services/datastore/operations/rclone/PerformPutToDatastore.sh <==
+#!/bin/sh
+#: Name:        PerformPutToDatastore.sh
+#: Purpose:     Automated local payload ingestion and S3 datastore storage driver using rclone.
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       PerformPutToDatastore.sh <file_to_put> <place_to_put> <delete> <count>
+#:              PerformPutToDatastore.sh [-h|--help]
+#:              Parameters:
+#:              $1         [Required] Local file path (or virtual marker filename) to ingest into S3
+#:              $2         [Required] Target S3 bucket and destination path (trailing "root" is stripped)
+#:              $3         [Required] Post-upload local source deletion flag ("yes" or "no")
+#:              $4         [Required] Integer configuration ID selecting /root/.config/rclone/rclone.conf-<count>
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - /usr/bin/rclone
+#:              - /root/.config/rclone/rclone.conf-<count>
+#:              - External binaries: cat, echo, grep, cut, date, dirname, mkdir, touch, rm, awk, tr, sleep
+#:              Exit Codes:
+#:              0          Local payload or virtual marker uploaded cleanly to the target S3 datastore
+#:              1          Missing /home/homedir.dat, missing arguments, missing rclone config, or upload failure
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+set -e
+
+# Resolve the server toolkit root directory from /home/homedir.dat
+if [ -r /home/homedir.dat ]
+then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+
+        if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+        then
+                "${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+                exit 0
+        fi
+
+else
+        "${ECHO}" "Error: Application root configuration file missing at /home/homedir.dat" >&2
+        exit 1
+fi
+
+if [ ! -d "${HOME}/runtime/logs/datastore" ]
+then
+        "${MKDIR}" -p "${HOME}/runtime/logs/datastore"
+fi
+
+LOG_FILE="${HOME}/runtime/logs/datastore/PutToDatastore.log"
+
+log_error() {
+        "${ECHO}" "[$(${DATE} '+%Y-%m-%d %H:%M:%S')] [ERROR] $1" >> "$LOG_FILE" 2>/dev/null || true
+}
+
+# Execute a command up to max_attempts times with a short sleep between failures
+retry_command()
+{
+        max_attempts=5
+        sleep_interval=3
+        attempt=1
+
+        while true
+        do
+                set +e
+                "$@"
+                exit_code="$?"
+                set -e
+
+                if [ "${exit_code}" -eq 0 ]
+                then
+                        return 0
+                fi
+
+                if [ "${attempt}" -ge "${max_attempts}" ]
+                then
+                        log_error "Error: Datastore command failed after ${max_attempts} attempts (exit code ${exit_code})."
+                        return "${exit_code}"
+                fi
+
+                log_error "Warning: Datastore command failed (attempt ${attempt}/${max_attempts}). Retrying in ${sleep_interval}s..."
+                attempt="$(${EXPR} "${attempt}" + 1)"
+                "${SLEEP}" "${sleep_interval}"
+        done
+}
+
+if [ -z "$1" ] || [ -z "$2" ] || [ -z "$3" ] || [ -z "$4" ]
+then
+        "${ECHO}" "Error: 4 arguments are required."
+        "${ECHO}" "Usage: $0 <file_to_put> <place_to_put> <delete> <count>"
+        log_error "Script invoked with missing arguments."
+        exit 1
+fi
+
+file_to_put="$1"
+place_to_put="$2"
+delete="$3"
+count="$4"
+
+place_to_put="${place_to_put%root}"
+
+WORK_AREA="${HOME}/runtime/datastore_workarea"
+if [ ! -d "$WORK_AREA" ]
+then
+        "${MKDIR}" -p "$WORK_AREA"
+fi
+
+if [ ! -f "$file_to_put" ]
+then
+        "${TOUCH}" "$WORK_AREA/$file_to_put"
+        file_to_put_with_path="$WORK_AREA/$file_to_put"
+else
+        file_to_put_with_path="$file_to_put"
+fi
+
+cfg_file="/root/.config/rclone/rclone.conf-${count}"
+if [ ! -f "$cfg_file" ]
+then
+        "${ECHO}" "Error: Configuration profile $cfg_file not found."
+        log_error "Profile configuration file missing: $cfg_file"
+        exit 1
+fi
+
+host_base=$("${GREP}" ^endpoint "$cfg_file" | "${AWK}" -F'=' '{print $NF}' | "${TR}" -d ' ')
+
+set +e
+retry_command "${RCLONE}" --config "$cfg_file" --s3-endpoint "$host_base" copy "$file_to_put_with_path" "s3:${place_to_put}" >/dev/null 2>&1
+rclone_status=$?
+set -e
+
+if [ $rclone_status -ne 0 ]
+then
+        "${ECHO}" "Failed to put ${file_to_put_with_path} to s3://${place_to_put}"
+        log_error "rclone failed to upload ${file_to_put_with_path} to s3:${place_to_put} (Exit code: $rclone_status)"
+        exit 1
+fi
+
+if [ "$delete" = "yes" ]
+then
+        if [ -f "$file_to_put_with_path" ]
+        then
+                "${RM}" "$file_to_put_with_path"
+        fi
+fi
+
+exit 0
+
+==> services/datastore/operations/ResolveBucketName.sh <==
+#!/bin/sh
+#: Name:        ResolveBucketName.sh
+#: Purpose:     Resolves target S3 bucket naming topologies from a bucket classification type and optional specifier.
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       ResolveBucketName.sh <bucket_type> [additional_specifier]
+#:              ResolveBucketName.sh [-h|--help]
+#:              Parameters:
+#:              $1         [Required] Target bucket classification type (e.g., ssl, config, asset, backup-web, backup-db, ad-hoc, all)
+#:              $2         [Optional] Contextual tracking suffix or explicit bucket name for "ad-hoc" mode
+#:              Environment:
+#:              HOME       Root directory of the server deployment toolkit (falls back to /home/homedir.dat if unset)
+#:              Dependencies:
+#:              - ${HOME}/utilities/config/ExtractConfigValue.sh
+#:              - External binaries: cat, echo, grep, cut, sed, fold, head, tr
+#:              Exit Codes:
+#:              0          Target bucket name resolved and printed to stdout
+#:              1          Missing configuration, invalid arguments, or unsupported bucket type
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+set -e
+
+# Resolve HOME from environment or fallback /home/homedir.dat
+if [ -r /home/homedir.dat ]
+then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+
+        if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+        then
+                "${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+                exit 0
+        fi
+
+fi
+
+extract_config_value_script="${HOME}/utilities/config/ExtractConfigValue.sh"
+
+if [ -z "${HOME}" ] || [ ! -d "${HOME}" ]
+then
+        "${ECHO}" "Error: HOME environment variable is unset or invalid." >&2
+        exit 1
+fi
+
+# Validate mandatory positional parameters
+if [ -z "${1}" ]
+then
+        "${ECHO}" "Error: ResolveBucketName.sh requires at least 1 argument (<bucket_type>)." >&2
+        exit 1
+fi
+
+bucket_type="${1}"
+additional_specifier="${2}"
+
+# Verify config extractor helper exists
+config_extractor="${extract_config_value_script}"
+if [ ! -x "${config_extractor}" ]
+then
+        "${ECHO}" "Error: Configuration extractor script missing or not executable at ${config_extractor}" >&2
+        exit 1
+fi
+
+HOSTNAME_VAL="$(${HOSTNAME})"
+
+# Retrieve core deployment context variables from node configuration
+if "${ECHO}" "${HOSTNAME_VAL}" | "${GREP}" -q '\-auth-'
+then
+        WEBSITE_URL="$("${config_extractor}" 'AUTHSERVERURL')"
+        DNS_CHOICE="$("${config_extractor}" 'AUTHDNSCHOICE')"
+else
+        WEBSITE_URL="$("${config_extractor}" 'WEBSITEURL')"
+        DNS_CHOICE="$("${config_extractor}" 'DNSCHOICE')"
+fi
+
+if [ -z "${WEBSITE_URL}" ] && [ "${bucket_type}" != "auth" ] && [ "${bucket_type}" != "auth-ssl" ] && [ "${bucket_type}" != "auth-config" ] && [ "${bucket_type}" != "ad-hoc" ] && [ "${bucket_type}" != "all" ]
+then
+        "${ECHO}" "Error: Failed to fetch required configuration variable WEBSITEURL." >&2
+        exit 1
+fi
+
+SSL_GENERATION_SERVICE="$("${config_extractor}" 'SSLGENERATIONSERVICE')"
+
+# Resolve config suffix: prefer explicit specifier if supplied, otherwise derive from SERVERUSER
+config_suffix="${additional_specifier}"
+if [ -z "${config_suffix}" ]
+then
+        SERVER_USER="$("${config_extractor}" 'SERVERUSER')"
+        config_suffix="$(${ECHO} "${SERVER_USER}" | ${FOLD} -w 4 | ${HEAD} -n 1 | ${TR} '[:upper:]' '[:lower:]')"
+fi
+
+# Construct the target bucket name based on bucket classification
+case "${bucket_type}" in
+        "ssl")
+                if [ "${SSL_GENERATION_SERVICE}" = "LETSENCRYPT" ]
+                then
+                        service_token="lets"
+                elif [ "${SSL_GENERATION_SERVICE}" = "ZEROSSL" ]
+                then
+                        service_token="zero"
+                else
+                        "${ECHO}" "Error: Unsupported or empty SSLGENERATIONSERVICE '${SSL_GENERATION_SERVICE}'." >&2
+                        exit 1
+                fi
+                active_bucket="adt-$(${ECHO} "${WEBSITE_URL}" | ${SED} 's/\./-/g')-${DNS_CHOICE}-${service_token}-ssl"
+                ;;
+        "auth-ssl")
+                AUTH_SERVER_URL="$("${config_extractor}" 'AUTHSERVERURL')"
+                AUTH_DNS_CHOICE="$("${config_extractor}" 'AUTHDNSCHOICE')"
+                if [ "${SSL_GENERATION_SERVICE}" = "LETSENCRYPT" ]
+                then
+                        service_token="lets"
+                elif [ "${SSL_GENERATION_SERVICE}" = "ZEROSSL" ]
+                then
+                        service_token="zero"
+                else
+                        "${ECHO}" "Error: Unsupported or empty SSLGENERATIONSERVICE '${SSL_GENERATION_SERVICE}'." >&2
+                        exit 1
+                fi
+                active_bucket="adt-$(${ECHO} "${AUTH_SERVER_URL}" | ${SED} 's/\./-/g')-${AUTH_DNS_CHOICE}-${service_token}-ssl"
+                ;;
+        "multi-region")
+                active_bucket="adt-$(${ECHO} "${WEBSITE_URL}" | ${SED} 's/\./-/g')-multi-region"
+                ;;
+        "webroot-sync")
+                active_bucket="adt-$(${ECHO} ${WEBSITE_URL} | ${SED} 's/\./-/g')-webroot-sync-tunnel$("${ECHO}" ${additional_specifier} | "${SED}" 's:/:-:g')"
+                ;;
+        "config")
+                active_bucket="adt-$(${ECHO} "${WEBSITE_URL}-config" | ${SED} 's/\./-/g')-${config_suffix}"
+                ;;
+        "auth-config")
+                AUTH_SERVER_URL="$("${config_extractor}" 'AUTHSERVERURL')"
+                active_bucket="adt-$(${ECHO} "${AUTH_SERVER_URL}-config" | ${SED} 's/\./-/g')-${config_suffix}"
+                ;;
+        "asset")
+                active_bucket="$(${ECHO} "${WEBSITE_URL}-assets-${additional_specifier}" | ${SED} -e 's/\./-/g' -e 's;/;-;g' -e 's/--/-/g')"
+                ;;
+        "scaling"|"backup-webroot")
+                active_bucket="adt-$(${ECHO} "${WEBSITE_URL}" | ${SED} 's/\./-/g')-${additional_specifier}"
+                ;;
+        "firewall-auth-laptop-ips"|"whitelist-auth-laptop-ips"|"firewall-emailed-links"|"whitelist-emailed-links"|"basic-auth-credentials")
+                active_bucket="adt-$(${ECHO} "${WEBSITE_URL}" | ${SED} 's/\./-/g')-${bucket_type}"
+                ;;
+        "wire-guard")
+                active_bucket="adt-$(${ECHO} "${WEBSITE_URL}" | ${SED} 's/\./-/g')-wireguard"
+                ;;
+        "wire-guard-emails")
+                active_bucket="adt-$(${ECHO} "${WEBSITE_URL}" | ${SED} 's/\./-/g')-wireguard-emails"
+                ;;
+        "wire-guard-emailed-links")
+                active_bucket="adt-$(${ECHO} "${WEBSITE_URL}" | ${SED} 's/\./-/g')-wireguard-emailed-links"
+                ;;
+        "backup-db")
+                active_bucket="adt-$(${ECHO} "${WEBSITE_URL}" | ${SED} 's/\./-/g')-db-${additional_specifier}"
+                ;;
+        "dbaas")
+                active_bucket="adt-$(${ECHO} "${WEBSITE_URL}" | ${SED} 's/\./-/g')-${DNS_CHOICE}-dbaas"
+                ;;
+        "ad-hoc")
+                active_bucket="${additional_specifier}"
+                ;;
+        "all")
+                active_bucket="all"
+                ;;
+        *)
+                "${ECHO}" "Error: Unknown bucket classification type '${bucket_type}'." >&2
+                exit 1
+                ;;
+esac
+
+if [ -z "${active_bucket}" ]
+then
+        "${ECHO}" "Error: Resolved target bucket name is empty for classification '${bucket_type}'." >&2
+        exit 1
+fi
+
+"${ECHO}" "${active_bucket}"
+exit 0
+
+==> services/datastore/operations/s3cmd/PerformDatastoreMount.sh <==
+#!/bin/sh
+#: Name:        PerformDatastoreMount.sh
+#: Purpose:     Automated S3 datastore bucket verification and creation driver using s3cmd.
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       PerformDatastoreMount.sh <datastore_to_mount> <count>
+#:              PerformDatastoreMount.sh [-h|--help]
+#:              Parameters:
+#:              $1         [Required] Target S3 bucket name to verify or provision
+#:              $2         [Required] Integer configuration ID selecting /root/.s3cfg-<count>
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - /usr/bin/s3cmd
+#:              - /root/.s3cfg-<count>
+#:              - External binaries: cat, echo, grep, cut, date, dirname, mkdir, awk, tr, sleep
+#:              Exit Codes:
+#:              0          Target bucket exists or was provisioned cleanly in the S3 backend
+#:              1          Missing /home/homedir.dat, missing arguments, missing s3cmd config, or creation failure
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+set -e
+
+# Resolve the server toolkit root directory from /home/homedir.dat
+if [ -r /home/homedir.dat ]
+then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+
+        if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+        then
+                "${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+                exit 0
+        fi
+
+else
+        "${ECHO}" "Error: Application root configuration file missing at /home/homedir.dat" >&2
+        exit 1
+fi
+
+if [ ! -d "${HOME}/runtime/logs/datastore" ]
+then
+        "${MKDIR}" -p "${HOME}/runtime/logs/datastore"
+fi
+
+LOG_FILE="${HOME}/runtime/logs/datastore/MountDatastore.log"
+
+log_error() {
+        "${ECHO}" "[$(${DATE} '+%Y-%m-%d %H:%M:%S')] [ERROR] $1" >> "$LOG_FILE" 2>/dev/null || true
+}
+
+# Execute a command up to max_attempts times with a short sleep between failures
+retry_command()
+{
+        max_attempts=5
+        sleep_interval=3
+        attempt=1
+
+        while true
+        do
+                set +e
+                "$@"
+                exit_code="$?"
+                set -e
+
+                if [ "${exit_code}" -eq 0 ]
+                then
+                        return 0
+                fi
+
+                if [ "${attempt}" -ge "${max_attempts}" ]
+                then
+                        log_error "Error: Datastore command failed after ${max_attempts} attempts (exit code ${exit_code})."
+                        return "${exit_code}"
+                fi
+
+                log_error "Warning: Datastore command failed (attempt ${attempt}/${max_attempts}). Retrying in ${sleep_interval}s..."
+                attempt="$(${EXPR} "${attempt}" + 1)"
+                "${SLEEP}" "${sleep_interval}"
+        done
+}
+
+if [ -z "$1" ] || [ -z "$2" ]
+then
+        "${ECHO}" "Error: 2 arguments are required."
+        "${ECHO}" "Usage: $0 <datastore_to_mount> <count>"
+        log_error "Script invoked with missing arguments."
+        exit 1
+fi
+
+datastore_to_mount="$1"
+count="$2"
+
+cfg_file="/root/.s3cfg-${count}"
+if [ ! -f "$cfg_file" ]
+then
+        "${ECHO}" "Error: Configuration profile $cfg_file not found."
+        log_error "Profile configuration file missing: $cfg_file"
+        exit 1
+fi
+
+host_base=$("${GREP}" ^host_base "$cfg_file" | "${AWK}" -F'=' '{print $NF}' | "${TR}" -d ' ')
+
+set +e
+check_output="$(retry_command ${S3CMD} --config="$cfg_file" --host="https://${host_base}" ls "s3://${datastore_to_mount}" 2>/dev/null)"
+check_status=$?
+
+if [ $check_status -ne 0 ] || [ -z "$check_output" ]
+then
+        retry_command "${S3CMD}" --config="$cfg_file" --host="https://${host_base}" mb "s3://${datastore_to_mount}" >/dev/null 2>&1
+        mb_status=$?
+
+        if [ $mb_status -ne 0 ]
+        then
+                "${ECHO}" "Failed to mount bucket s3://${datastore_to_mount}"
+                log_error "s3cmd failed to create bucket s3://${datastore_to_mount} (Exit code: $mb_status)"
+                exit 1
+        fi
+fi
+set -e
+
+exit 0
+
+==> services/datastore/operations/s3cmd/PerformDeleteFromDatastore.sh <==
+#!/bin/sh
+#: Name:        PerformDeleteFromDatastore.sh
+#: Purpose:     Automated S3 datastore object purging and recursive tree deletion driver using s3cmd.
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       PerformDeleteFromDatastore.sh <file_to_delete> <count>
+#:              PerformDeleteFromDatastore.sh [-h|--help]
+#:              Parameters:
+#:              $1         [Required] Target S3 bucket and object key path (trailing "root" enables --recursive deletion)
+#:              $2         [Required] Integer configuration ID selecting /root/.s3cfg-<count>
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - /usr/bin/s3cmd
+#:              - /root/.s3cfg-<count>
+#:              - External binaries: cat, echo, grep, cut, date, dirname, mkdir, awk, tr, sleep
+#:              Exit Codes:
+#:              0          Target object purged cleanly from the datastore namespace
+#:              1          Missing /home/homedir.dat, missing arguments, missing s3cmd config, or deletion failure
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+set -e
+
+# Resolve the server toolkit root directory from /home/homedir.dat
+if [ -r /home/homedir.dat ]
+then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+
+        if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+        then
+                "${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+                exit 0
+        fi
+
+else
+        "${ECHO}" "Error: Application root configuration file missing at /home/homedir.dat" >&2
+        exit 1
+fi
+
+if [ ! -d ${HOME}/runtime/logs/datastore ]
+then
+        "${MKDIR}" -p ${HOME}/runtime/logs/datastore
+fi
+
+LOG_FILE="${HOME}/runtime/logs/datastore/DeleteFromDatastore.log"
+
+log_error() {
+        "${ECHO}" "[$(${DATE} '+%Y-%m-%d %H:%M:%S')] [ERROR] $1" >> "$LOG_FILE" 2>/dev/null || true
+}
+
+# Execute a command up to max_attempts times with a short sleep between failures
+retry_command()
+{
+        max_attempts=5
+        sleep_interval=3
+        attempt=1
+
+        while true
+        do
+                set +e
+                "$@"
+                exit_code="$?"
+                set -e
+
+                if [ "${exit_code}" -eq 0 ]
+                then
+                        return 0
+                fi
+
+                if [ "${attempt}" -ge "${max_attempts}" ]
+                then
+                        log_error "Error: Datastore command failed after ${max_attempts} attempts (exit code ${exit_code})."
+                        return "${exit_code}"
+                fi
+
+                log_error "Warning: Datastore command failed (attempt ${attempt}/${max_attempts}). Retrying in ${sleep_interval}s..."
+                attempt="$(${EXPR} "${attempt}" + 1)"
+                "${SLEEP}" "${sleep_interval}"
+        done
+}
+
+if [ -z "$1" ] || [ -z "$2" ]
+then
+        "${ECHO}" "Error: 2 arguments are required."
+        "${ECHO}" "Usage: $0 <file_to_delete> <count>"
+        log_error "Script invoked with missing arguments."
+        exit 1
+fi
+
+file_to_delete="$1"
+count="$2"
+
+cfg_file="/root/.s3cfg-${count}"
+if [ ! -f "$cfg_file" ]
+then
+        "${ECHO}" "Error: Configuration profile $cfg_file not found."
+        log_error "Profile configuration file missing: $cfg_file"
+        exit 1
+fi
+
+host_base=$("${GREP}" ^host_base "$cfg_file" | "${AWK}" -F'=' '{print $NF}' | "${TR}" -d ' ')
+
+recursive=""
+if [ "${file_to_delete%root}" != "$file_to_delete" ]
+then
+        file_to_delete="${file_to_delete%root}"
+        recursive="--recursive"
+fi
+
+set +e
+if [ -n "$recursive" ]
+then
+        retry_command "${S3CMD}" --recursive --force --config="$cfg_file" --host="https://${host_base}" del "s3://${file_to_delete}" >/dev/null 2>&1
+else
+        retry_command "${S3CMD}" --force --config="$cfg_file" --host="https://${host_base}" del "s3://${file_to_delete}" >/dev/null 2>&1
+fi
+s3cmd_status=$?
+set -e
+
+if [ $s3cmd_status -ne 0 ]
+then
+        "${ECHO}" "Failed to delete file ${file_to_delete} from datastore"
+        log_error "s3cmd failed to delete s3://${file_to_delete} (Recursive: ${recursive:-no}, Exit code: $s3cmd_status)"
+        exit 1
+fi
+
+exit 0
+
+==> services/datastore/operations/s3cmd/PerformGetFromDatastore.sh <==
+#!/bin/sh
+#: Name:        PerformGetFromDatastore.sh
+#: Purpose:     Automated S3 datastore object retrieval and local ingestion driver using s3cmd.
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       PerformGetFromDatastore.sh <file_to_get> <destination>
+#:              PerformGetFromDatastore.sh [-h|--help]
+#:              Parameters:
+#:              $1         [Required] Target S3 bucket and object key path to download
+#:              $2         [Required] Local destination directory path or target file name
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - /usr/bin/s3cmd
+#:              - /root/.s3cfg-1
+#:              - External binaries: cat, echo, grep, cut, date, dirname, mkdir, awk, tr, sleep
+#:              Exit Codes:
+#:              0          Cloud object retrieved and copied cleanly to local destination
+#:              1          Missing /home/homedir.dat, missing arguments, missing s3cmd config, or download failure
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+set -e
+
+# Resolve the server toolkit root directory from /home/homedir.dat
+if [ -r /home/homedir.dat ]
+then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+
+        if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+        then
+                "${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+                exit 0
+        fi
+
+else
+        "${ECHO}" "Error: Application root configuration file missing at /home/homedir.dat" >&2
+        exit 1
+fi
+
+if [ ! -d "${HOME}/runtime/logs/datastore" ]
+then
+        "${MKDIR}" -p "${HOME}/runtime/logs/datastore"
+fi
+
+LOG_FILE="${HOME}/runtime/logs/datastore/GetFromDatastore.log"
+
+log_error() {
+        "${ECHO}" "[$(${DATE} '+%Y-%m-%d %H:%M:%S')] [ERROR] $1" >> "$LOG_FILE" 2>/dev/null || true
+}
+
+# Execute a command up to max_attempts times with a short sleep between failures
+retry_command()
+{
+        max_attempts=5
+        sleep_interval=3
+        attempt=1
+
+        while true
+        do
+                set +e
+                "$@"
+                exit_code="$?"
+                set -e
+
+                if [ "${exit_code}" -eq 0 ]
+                then
+                        return 0
+                fi
+
+                if [ "${attempt}" -ge "${max_attempts}" ]
+                then
+                        log_error "Error: Datastore command failed after ${max_attempts} attempts (exit code ${exit_code})."
+                        return "${exit_code}"
+                fi
+
+                log_error "Warning: Datastore command failed (attempt ${attempt}/${max_attempts}). Retrying in ${sleep_interval}s..."
+                attempt="$(${EXPR} "${attempt}" + 1)"
+                "${SLEEP}" "${sleep_interval}"
+        done
+}
+
+if [ -z "$1" ] || [ -z "$2" ]
+then
+        "${ECHO}" "Error: 2 arguments are required."
+        "${ECHO}" "Usage: $0 <file_to_get> <destination>"
+        log_error "Script invoked with missing arguments."
+        exit 1
+fi
+
+file_to_get="$1"
+destination="$2"
+
+cfg_file="/root/.s3cfg-1"
+if [ ! -f "$cfg_file" ]
+then
+        "${ECHO}" "Error: Configuration profile $cfg_file not found."
+        log_error "Profile configuration file missing: $cfg_file"
+        exit 1
+fi
+
+host_base=$("${GREP}" ^host_base "$cfg_file" | "${AWK}" -F'=' '{print $NF}' | "${TR}" -d ' ')
+
+set +e
+retry_command "${S3CMD}" --config="$cfg_file" --host="https://${host_base}" get "s3://${file_to_get}" "${destination}" 2>/dev/null
+s3cmd_status=$?
+set -e
+
+if [ $s3cmd_status -ne 0 ]
+then
+        "${ECHO}" "Failed to get file ${file_to_get} from datastore"
+        log_error "s3cmd failed to download s3://${file_to_get} to ${destination} (Exit code: $s3cmd_status)"
+        exit 1
+fi
+
+exit 0
+
+==> services/datastore/operations/s3cmd/PerformListFromDatastore.sh <==
+#!/bin/sh
+#: Name:        PerformListFromDatastore.sh
+#: Purpose:     Automated S3 datastore object content listing and basename parsing driver using s3cmd.
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       PerformListFromDatastore.sh <file_to_list>
+#:              PerformListFromDatastore.sh [-h|--help]
+#:              Parameters:
+#:              $1         [Required] Target S3 bucket and object/prefix path to inspect
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - /usr/bin/s3cmd
+#:              - /root/.s3cfg-1
+#:              - External binaries: cat, echo, grep, cut, date, dirname, mkdir, awk, tr, sed, sleep
+#:              Exit Codes:
+#:              0          Target datastore path interrogated and matching object basenames printed cleanly
+#:              1          Missing /home/homedir.dat, missing arguments, missing s3cmd config, or listing failure
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+set -e
+
+# Resolve the server toolkit root directory from /home/homedir.dat
+if [ -r /home/homedir.dat ]
+then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+
+        if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+        then
+                "${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+                exit 0
+        fi
+
+else
+        "${ECHO}" "Error: Application root configuration file missing at /home/homedir.dat" >&2
+        exit 1
+fi
+
+if [ ! -d "${HOME}/runtime/logs/datastore" ]
+then
+        "${MKDIR}" -p "${HOME}/runtime/logs/datastore"
+fi
+
+LOG_FILE="${HOME}/runtime/logs/datastore/ListFromDatastore.log"
+
+log_error() {
+        "${ECHO}" "[$(${DATE} '+%Y-%m-%d %H:%M:%S')] [ERROR] $1" >> "$LOG_FILE" 2>/dev/null || true
+}
+
+# Execute a command up to max_attempts times with a short sleep between failures
+retry_command()
+{
+        max_attempts=5
+        sleep_interval=3
+        attempt=1
+
+        while true
+        do
+                set +e
+                "$@"
+                exit_code="$?"
+                set -e
+
+                if [ "${exit_code}" -eq 0 ]
+                then
+                        return 0
+                fi
+
+                if [ "${attempt}" -ge "${max_attempts}" ]
+                then
+                        log_error "Error: Datastore command failed after ${max_attempts} attempts (exit code ${exit_code})."
+                        return "${exit_code}"
+                fi
+
+                log_error "Warning: Datastore command failed (attempt ${attempt}/${max_attempts}). Retrying in ${sleep_interval}s..."
+                attempt="$(${EXPR} "${attempt}" + 1)"
+                "${SLEEP}" "${sleep_interval}"
+        done
+}
+
+if [ -z "$1" ]
+then
+        "${ECHO}" "Error: 1 argument is required."
+        "${ECHO}" "Usage: $0 <file_to_list>"
+        log_error "Script invoked with missing arguments."
+        exit 1
+fi
+
+file_to_list="$1"
+
+cfg_file="/root/.s3cfg-1"
+if [ ! -f "$cfg_file" ]
+then
+        "${ECHO}" "Error: Configuration profile $cfg_file not found."
+        log_error "Profile configuration file missing: $cfg_file"
+        exit 1
+fi
+
+host_base=$("${GREP}" ^host_base "$cfg_file" | "${AWK}" -F'=' '{print $NF}' | "${TR}" -d ' ')
+
+set +e
+retry_command "${S3CMD}" --recursive --config="$cfg_file" --host="https://${host_base}" ls "s3://${file_to_list}" 2>/dev/null | "${AWK}" '{print $NF}' | "${SED}" 's|s3://||' | "${AWK}" -F'/' '{print $NF}'
+s3cmd_status=$?
+set -e
+
+if [ $s3cmd_status -ne 0 ]
+then
+        "${ECHO}" "Failed to list file ${file_to_list} from datastore"
+        log_error "s3cmd failed to list objects recursively at s3://${file_to_list} (Exit code: $s3cmd_status)"
+        exit 1
+fi
+
+exit 0
+
+==> services/datastore/operations/s3cmd/PerformMoveDatastoreObject.sh <==
+#!/bin/sh
+#: Name:        PerformMoveDatastoreObject.sh
+#: Purpose:     Automated S3 datastore object relocation and server-side renaming driver using s3cmd.
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       PerformMoveDatastoreObject.sh <original_object> <new_object> <count>
+#:              PerformMoveDatastoreObject.sh [-h|--help]
+#:              Parameters:
+#:              $1         [Required] Source bucket and object key path inside S3
+#:              $2         [Required] Destination bucket and new object key path inside S3
+#:              $3         [Required] Integer configuration ID selecting /root/.s3cfg-<count>
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - /usr/bin/s3cmd
+#:              - /root/.s3cfg-<count>
+#:              - External binaries: cat, echo, grep, cut, date, dirname, mkdir, awk, tr, sleep
+#:              Exit Codes:
+#:              0          Server-side object relocation or renaming completed cleanly
+#:              1          Missing /home/homedir.dat, missing arguments, missing s3cmd config, or move failure
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+set -e
+
+# Resolve the server toolkit root directory from /home/homedir.dat
+if [ -r /home/homedir.dat ]
+then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+
+        if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+        then
+                "${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+                exit 0
+        fi
+
+else
+        "${ECHO}" "Error: Application root configuration file missing at /home/homedir.dat" >&2
+        exit 1
+fi
+
+if [ ! -d "${HOME}/runtime/logs/datastore" ]
+then
+        "${MKDIR}" -p "${HOME}/runtime/logs/datastore"
+fi
+
+LOG_FILE="${HOME}/runtime/logs/datastore/MoveDatastoreObject.log"
+
+log_error() {
+        "${ECHO}" "[$(${DATE} '+%Y-%m-%d %H:%M:%S')] [ERROR] $1" >> "$LOG_FILE" 2>/dev/null || true
+}
+
+# Execute a command up to max_attempts times with a short sleep between failures
+retry_command()
+{
+        max_attempts=5
+        sleep_interval=3
+        attempt=1
+
+        while true
+        do
+                set +e
+                "$@"
+                exit_code="$?"
+                set -e
+
+                if [ "${exit_code}" -eq 0 ]
+                then
+                        return 0
+                fi
+
+                if [ "${attempt}" -ge "${max_attempts}" ]
+                then
+                        log_error "Error: Datastore command failed after ${max_attempts} attempts (exit code ${exit_code})."
+                        return "${exit_code}"
+                fi
+
+                log_error "Warning: Datastore command failed (attempt ${attempt}/${max_attempts}). Retrying in ${sleep_interval}s..."
+                attempt="$(${EXPR} "${attempt}" + 1)"
+                "${SLEEP}" "${sleep_interval}"
+        done
+}
+
+if [ -z "$1" ] || [ -z "$2" ] || [ -z "$3" ]
+then
+        "${ECHO}" "Error: 3 arguments are required."
+        "${ECHO}" "Usage: $0 <original_object> <new_object> <count>"
+        log_error "Script invoked with missing arguments."
+        exit 1
+fi
+
+original_object="$1"
+new_object="$2"
+count="$3"
+
+cfg_file="/root/.s3cfg-${count}"
+if [ ! -f "$cfg_file" ]
+then
+        "${ECHO}" "Error: Configuration profile $cfg_file not found."
+        log_error "Profile configuration file missing: $cfg_file"
+        exit 1
+fi
+
+host_base=$("${GREP}" ^host_base "$cfg_file" | "${AWK}" -F'=' '{print $NF}' | "${TR}" -d ' ')
+
+set +e
+retry_command "${S3CMD}" --config="$cfg_file" --host="https://${host_base}" mv "s3://${original_object}" "s3://${new_object}" >/dev/null 2>&1
+s3cmd_status=$?
+set -e
+
+if [ $s3cmd_status -ne 0 ]
+then
+        "${ECHO}" "Failed to move object ${original_object} to object ${new_object}"
+        log_error "s3cmd failed to move object s3://${original_object} to s3://${new_object} (Exit code: $s3cmd_status)"
+        exit 1
+fi
+
+exit 0
+
+==> services/datastore/operations/s3cmd/PerformPutToDatastore.sh <==
+#!/bin/sh
+#: Name:        PerformPutToDatastore.sh
+#: Purpose:     Automated local payload ingestion and S3 datastore storage driver using s3cmd.
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       PerformPutToDatastore.sh <file_to_put> <place_to_put> <delete> <count>
+#:              PerformPutToDatastore.sh [-h|--help]
+#:              Parameters:
+#:              $1         [Required] Local file path (or virtual marker filename) to ingest into S3
+#:              $2         [Required] Target S3 bucket and destination path (trailing "root" is stripped)
+#:              $3         [Required] Post-upload local source deletion flag ("yes" or "no")
+#:              $4         [Required] Integer configuration ID selecting /root/.s3cfg-<count>
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - /usr/bin/s3cmd
+#:              - /root/.s3cfg-<count>
+#:              - External binaries: cat, echo, grep, cut, date, dirname, mkdir, touch, rm, awk, tr, sleep
+#:              Exit Codes:
+#:              0          Local payload or virtual marker uploaded cleanly to the target S3 datastore
+#:              1          Missing /home/homedir.dat, missing arguments, missing s3cmd config, or upload failure
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+set -e
+
+# Resolve the server toolkit root directory from /home/homedir.dat
+if [ -r /home/homedir.dat ]
+then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+
+        if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+        then
+                "${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+                exit 0
+        fi
+
+else
+        "${ECHO}" "Error: Application root configuration file missing at /home/homedir.dat" >&2
+        exit 1
+fi
+
+if [ ! -d "${HOME}/runtime/logs/datastore" ]
+then
+        "${MKDIR}" -p "${HOME}/runtime/logs/datastore"
+fi
+
+LOG_FILE="${HOME}/runtime/logs/datastore/PutToDatastore.log"
+
+log_error() {
+        "${ECHO}" "[$(${DATE} '+%Y-%m-%d %H:%M:%S')] [ERROR] $1" >> "$LOG_FILE" 2>/dev/null || true
+}
+
+# Execute a command up to max_attempts times with a short sleep between failures
+retry_command()
+{
+        max_attempts=5
+        sleep_interval=3
+        attempt=1
+
+        while true
+        do
+                set +e
+                "$@"
+                exit_code="$?"
+                set -e
+
+                if [ "${exit_code}" -eq 0 ]
+                then
+                        return 0
+                fi
+
+                if [ "${attempt}" -ge "${max_attempts}" ]
+                then
+                        log_error "Error: Datastore command failed after ${max_attempts} attempts (exit code ${exit_code})."
+                        return "${exit_code}"
+                fi
+
+                log_error "Warning: Datastore command failed (attempt ${attempt}/${max_attempts}). Retrying in ${sleep_interval}s..."
+                attempt="$(${EXPR} "${attempt}" + 1)"
+                "${SLEEP}" "${sleep_interval}"
+        done
+}
+
+if [ -z "$1" ] || [ -z "$2" ] || [ -z "$3" ] || [ -z "$4" ]
+then
+        "${ECHO}" "Error: 4 arguments are required."
+        "${ECHO}" "Usage: $0 <file_to_put> <place_to_put> <delete> <count>"
+        log_error "Script invoked with missing arguments."
+        exit 1
+fi
+
+file_to_put="$1"
+place_to_put="$2"
+delete="$3"
+count="$4"
+
+place_to_put="${place_to_put%root}"
+
+WORK_AREA="${HOME}/runtime/datastore_workarea"
+if [ ! -d "$WORK_AREA" ]
+then
+        "${MKDIR}" -p "$WORK_AREA"
+fi
+
+if [ ! -f "$file_to_put" ]
+then
+        "${TOUCH}" "$WORK_AREA/$file_to_put"
+        file_to_put_with_path="$WORK_AREA/$file_to_put"
+else
+        file_to_put_with_path="$file_to_put"
+fi
+
+cfg_file="/root/.s3cfg-${count}"
+if [ ! -f "$cfg_file" ]
+then
+        "${ECHO}" "Error: Configuration profile $cfg_file not found."
+        log_error "Profile configuration file missing: $cfg_file"
+        exit 1
+fi
+
+host_base=$("${GREP}" ^host_base "$cfg_file" | "${AWK}" -F'=' '{print $NF}' | "${TR}" -d ' ')
+
+set +e
+retry_command "${S3CMD}" --config="$cfg_file" --host="https://${host_base}" put "$file_to_put_with_path" "s3://${place_to_put}" >/dev/null 2>&1
+s3cmd_status=$?
+set -e
+
+if [ $s3cmd_status -ne 0 ]
+then
+        "${ECHO}" "Failed to put ${file_to_put_with_path} to s3://${place_to_put}"
+        log_error "s3cmd failed to upload ${file_to_put_with_path} to s3://${place_to_put} (Exit code: $s3cmd_status)"
+        exit 1
+fi
+
+if [ "$delete" = "yes" ]
+then
+        if [ -f "$file_to_put_with_path" ]
+        then
+                "${RM}" "$file_to_put_with_path"
+        fi
+fi
+
+exit 0
+
+==> services/datastore/operations/s5cmd/PerformDatastoreMount.sh <==
+#!/bin/sh
+#: Name:        PerformDatastoreMount.sh
+#: Purpose:     Automated S3 datastore bucket verification and creation driver using s5cmd.
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       PerformDatastoreMount.sh <datastore_to_mount> <count>
+#:              PerformDatastoreMount.sh [-h|--help]
+#:              Parameters:
+#:              $1         [Required] Target S3 bucket name to verify or provision
+#:              $2         [Required] Integer configuration ID selecting /root/.s5cfg-<count>
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - /usr/bin/s5cmd
+#:              - /root/.s5cfg-<count>
+#:              - External binaries: cat, echo, grep, cut, date, dirname, mkdir, awk, tr, sleep
+#:              Exit Codes:
+#:              0          Target bucket exists or was provisioned cleanly in the S3 backend
+#:              1          Missing /home/homedir.dat, missing arguments, missing s5cmd config, or creation failure
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+set -e
+
+# Resolve the server toolkit root directory from /home/homedir.dat
+if [ -r /home/homedir.dat ]
+then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+
+        if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+        then
+                "${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+                exit 0
+        fi
+
+else
+        "${ECHO}" "Error: Application root configuration file missing at /home/homedir.dat" >&2
+        exit 1
+fi
+
+if [ ! -d "${HOME}/runtime/logs/datastore" ]
+then
+        "${MKDIR}" -p "${HOME}/runtime/logs/datastore"
+fi
+
+LOG_FILE="${HOME}/runtime/logs/datastore/MountDatastore.log"
+
+log_error() {
+        "${ECHO}" "[$(${DATE} '+%Y-%m-%d %H:%M:%S')] [ERROR] $1" >> "$LOG_FILE" 2>/dev/null || true
+}
+
+# Execute a command up to max_attempts times with a short sleep between failures
+retry_command()
+{
+        max_attempts=5
+        sleep_interval=3
+        attempt=1
+
+        while true
+        do
+                set +e
+                "$@"
+                exit_code="$?"
+                set -e
+
+                if [ "${exit_code}" -eq 0 ]
+                then
+                        return 0
+                fi
+
+                if [ "${attempt}" -ge "${max_attempts}" ]
+                then
+                        log_error  "Error: Datastore command failed after ${max_attempts} attempts (exit code ${exit_code})."
+                        return "${exit_code}"
+                fi
+
+                log_error  "Warning: Datastore command failed (attempt ${attempt}/${max_attempts}). Retrying in ${sleep_interval}s..."
+                attempt="$(${EXPR} "${attempt}" + 1)"
+                "${SLEEP}" "${sleep_interval}"
+        done
+}
+
+if [ -z "$1" ] || [ -z "$2" ]
+then
+        "${ECHO}" "Error: 2 arguments are required."
+        "${ECHO}" "Usage: $0 <datastore_to_mount> <count>"
+        log_error "Script invoked with missing arguments."
+        exit 1
+fi
+
+datastore_to_mount="$1"
+count="$2"
+
+cfg_file="/root/.s5cfg-${count}"
+if [ ! -f "$cfg_file" ]
+then
+        "${ECHO}" "Error: Configuration profile $cfg_file not found."
+        log_error "Profile configuration file missing: $cfg_file"
+        exit 1
+fi
+
+host_base=$("${GREP}" ^host_base "$cfg_file" | "${AWK}" -F'=' '{print $NF}' | "${TR}" -d ' ')
+
+set +e
+
+check_output="$(retry_command ${S5CMD} --credentials-file "$cfg_file" --endpoint-url "https://${host_base}" ls "s3://${datastore_to_mount}" 2>/dev/null)"
+check_status=$?
+
+if [ $check_status -ne 0 ] || [ -z "$check_output" ]
+then
+        retry_command "${S5CMD}" --credentials-file "$cfg_file" --endpoint-url "https://${host_base}" mb "s3://${datastore_to_mount}" >/dev/null 2>&1
+        mb_status=$?
+
+        if [ $mb_status -ne 0 ]
+        then
+                "${ECHO}" "Failed to mount bucket s3://${datastore_to_mount}"
+                log_error "s5cmd failed to create bucket s3://${datastore_to_mount} (Exit code: $mb_status)"
+                exit 1
+        fi
+fi
+set -e
+
+exit 0
+
+==> services/datastore/operations/s5cmd/PerformDeleteFromDatastore.sh <==
+#!/bin/sh
+#: Name:        PerformDeleteFromDatastore.sh
+#: Purpose:     Automated S3 datastore object purging and wildcard tree deletion driver using s5cmd.
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       PerformDeleteFromDatastore.sh <file_to_delete> <count>
+#:              PerformDeleteFromDatastore.sh [-h|--help]
+#:              Parameters:
+#:              $1         [Required] Target S3 bucket and object key path (trailing "root" appends "*" wildcard purge)
+#:              $2         [Required] Integer configuration ID selecting /root/.s5cfg-<count>
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - /usr/bin/s5cmd
+#:              - /root/.s5cfg-<count>
+#:              - External binaries: cat, echo, grep, cut, date, dirname, mkdir, awk, tr, sleep
+#:              Exit Codes:
+#:              0          Target object or wildcard tree purged cleanly from the datastore namespace
+#:              1          Missing /home/homedir.dat, missing arguments, missing s5cmd config, or deletion failure
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+set -e
+
+# Resolve the server toolkit root directory from /home/homedir.dat
+if [ -r /home/homedir.dat ]
+then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+
+        if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+        then
+                "${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+                exit 0
+        fi
+
+else
+        "${ECHO}" "Error: Application root configuration file missing at /home/homedir.dat" >&2
+        exit 1
+fi
+
+if [ ! -d ${HOME}/runtime/logs/datastore ]
+then
+        "${MKDIR}" -p ${HOME}/runtime/logs/datastore
+fi
+
+LOG_FILE="${HOME}/runtime/logs/datastore/DeleteFromDatastore.log"
+
+log_error() {
+        "${ECHO}" "[$(${DATE} '+%Y-%m-%d %H:%M:%S')] [ERROR] $1" >> "$LOG_FILE" 2>/dev/null || true
+}
+
+# Execute a command up to max_attempts times with a short sleep between failures
+retry_command()
+{
+        max_attempts=5
+        sleep_interval=3
+        attempt=1
+
+        while true
+        do
+                set +e
+                "$@"
+                exit_code="$?"
+                set -e
+
+                if [ "${exit_code}" -eq 0 ]
+                then
+                        return 0
+                fi
+
+                if [ "${attempt}" -ge "${max_attempts}" ]
+                then
+                        log_error "Error: Datastore command failed after ${max_attempts} attempts (exit code ${exit_code})."
+                        return "${exit_code}"
+                fi
+
+                log_error "Warning: Datastore command failed (attempt ${attempt}/${max_attempts}). Retrying in ${sleep_interval}s..."
+                attempt="$(${EXPR} "${attempt}" + 1)"
+                "${SLEEP}" "${sleep_interval}"
+        done
+}
+
+if [ -z "$1" ] || [ -z "$2" ]
+then
+        "${ECHO}" "Error: 2 arguments are required."
+        "${ECHO}" "Usage: $0 <file_to_delete> <count>"
+        log_error "Script invoked with missing arguments."
+        exit 1
+fi
+
+file_to_delete="$1"
+count="$2"
+
+cfg_file="/root/.s5cfg-${count}"
+if [ ! -f "$cfg_file" ]
+then
+        "${ECHO}" "Error: Configuration profile $cfg_file not found."
+        log_error "Profile configuration file missing: $cfg_file"
+        exit 1
+fi
+
+host_base=$("${GREP}" ^host_base "$cfg_file" | "${AWK}" -F'=' '{print $NF}' | "${TR}" -d ' ')
+
+wildcard=""
+if [ "${file_to_delete%root}" != "$file_to_delete" ]
+then
+        file_to_delete="${file_to_delete%root}"
+        wildcard="*"
+fi
+
+set +e
+retry_command "${S5CMD}" --credentials-file "$cfg_file" --endpoint-url "https://${host_base}" rm "s3://${file_to_delete}${wildcard}" 2>/dev/null
+s5cmd_status=$?
+set -e
+
+if [ $s5cmd_status -ne 0 ]
+then
+        "${ECHO}" "Failed to delete file ${file_to_delete} from datastore"
+        log_error "s5cmd failed to remove s3://${file_to_delete}${wildcard} (Exit code: $s5cmd_status)"
+        exit 1
+fi
+
+exit 0
+
+==> services/datastore/operations/s5cmd/PerformGetFromDatastore.sh <==
+#!/bin/sh
+#: Name:        PerformGetFromDatastore.sh
+#: Purpose:     Automated S3 datastore object retrieval and local ingestion driver using s5cmd.
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       PerformGetFromDatastore.sh <file_to_get> <destination>
+#:              PerformGetFromDatastore.sh [-h|--help]
+#:              Parameters:
+#:              $1         [Required] Target S3 bucket and object key path to download
+#:              $2         [Required] Local destination directory path or target file name
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - /usr/bin/s5cmd
+#:              - /root/.s5cfg-1
+#:              - External binaries: cat, echo, grep, cut, date, dirname, mkdir, awk, tr, sleep
+#:              Exit Codes:
+#:              0          Cloud object retrieved and copied cleanly to local destination
+#:              1          Missing /home/homedir.dat, missing arguments, missing s5cmd config, or download failure
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+set -e
+
+# Resolve the server toolkit root directory from /home/homedir.dat
+if [ -r /home/homedir.dat ]
+then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+
+        if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+        then
+                "${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+                exit 0
+        fi
+
+else
+        "${ECHO}" "Error: Application root configuration file missing at /home/homedir.dat" >&2
+        exit 1
+fi
+
+if [ ! -d "${HOME}/runtime/logs/datastore" ]
+then
+        "${MKDIR}" -p "${HOME}/runtime/logs/datastore"
+fi
+
+LOG_FILE="${HOME}/runtime/logs/datastore/GetFromDatastore.log"
+
+log_error() {
+        "${ECHO}" "[$(${DATE} '+%Y-%m-%d %H:%M:%S')] [ERROR] $1" >> "$LOG_FILE" 2>/dev/null || true
+}
+
+# Execute a command up to max_attempts times with a short sleep between failures
+retry_command()
+{
+        max_attempts=5
+        sleep_interval=3
+        attempt=1
+
+        while true
+        do
+                set +e
+                "$@"
+                exit_code="$?"
+                set -e
+
+                if [ "${exit_code}" -eq 0 ]
+                then
+                        return 0
+                fi
+
+                if [ "${attempt}" -ge "${max_attempts}" ]
+                then
+                        log_error "Error: Datastore command failed after ${max_attempts} attempts (exit code ${exit_code})."
+                        return "${exit_code}"
+                fi
+
+                log_error "Warning: Datastore command failed (attempt ${attempt}/${max_attempts}). Retrying in ${sleep_interval}s..."
+                attempt="$(${EXPR} "${attempt}" + 1)"
+                "${SLEEP}" "${sleep_interval}"
+        done
+}
+
+if [ -z "$1" ] || [ -z "$2" ]
+then
+        "${ECHO}" "Error: 2 arguments are required."
+        "${ECHO}" "Usage: $0 <file_to_get> <destination>"
+        log_error "Script invoked with missing arguments."
+        exit 1
+fi
+
+file_to_get="$1"
+destination="$2"
+
+cfg_file="/root/.s5cfg-1"
+if [ ! -f "$cfg_file" ]
+then
+        "${ECHO}" "Error: Configuration profile $cfg_file not found."
+        log_error "Profile configuration file missing: $cfg_file"
+        exit 1
+fi
+
+host_base=$("${GREP}" ^host_base "$cfg_file" | "${AWK}" -F'=' '{print $NF}' | "${TR}" -d ' ')
+
+set +e
+retry_command "${S5CMD}" --credentials-file "$cfg_file" --endpoint-url "https://${host_base}" cp "s3://${file_to_get}" "${destination}" 2>/dev/null
+s5cmd_status=$?
+set -e
+
+if [ $s5cmd_status -ne 0 ]
+then
+        "${ECHO}" "Failed to get file ${file_to_get} from datastore"
+        log_error "s5cmd failed to download s3://${file_to_get} to ${destination} (Exit code: $s5cmd_status)"
+        exit 1
+fi
+
+exit 0
+
+==> services/datastore/operations/s5cmd/PerformListFromDatastore.sh <==
+#!/bin/sh
+#: Name:        PerformListFromDatastore.sh
+#: Purpose:     Automated S3 datastore object content listing and basename parsing driver using s5cmd.
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       PerformListFromDatastore.sh <file_to_list>
+#:              PerformListFromDatastore.sh [-h|--help]
+#:              Parameters:
+#:              $1         [Required] Target S3 bucket and object/prefix path to inspect
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - /usr/bin/s5cmd
+#:              - /root/.s5cfg-1
+#:              - External binaries: cat, echo, grep, cut, date, dirname, mkdir, awk, tr, sed, sleep
+#:              Exit Codes:
+#:              0          Target datastore path interrogated and matching object basenames printed cleanly
+#:              1          Missing /home/homedir.dat, missing arguments, missing s5cmd config, or listing failure
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+set -e
+
+# Resolve the server toolkit root directory from /home/homedir.dat
+if [ -r /home/homedir.dat ]
+then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+
+        if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+        then
+                "${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+                exit 0
+        fi
+
+else
+        "${ECHO}" "Error: Application root configuration file missing at /home/homedir.dat" >&2
+        exit 1
+fi
+
+if [ ! -d "${HOME}/runtime/logs/datastore" ]
+then
+        "${MKDIR}" -p "${HOME}/runtime/logs/datastore"
+fi
+
+LOG_FILE="${HOME}/runtime/logs/datastore/ListFromDatastore.log"
+
+log_error() {
+        "${ECHO}" "[$(${DATE} '+%Y-%m-%d %H:%M:%S')] [ERROR] $1" >> "$LOG_FILE" 2>/dev/null || true
+}
+
+# Execute a command up to max_attempts times with a short sleep between failures
+retry_command()
+{
+        max_attempts=5
+        sleep_interval=3
+        attempt=1
+
+        while true
+        do
+                set +e
+                "$@"
+                exit_code="$?"
+                set -e
+
+                if [ "${exit_code}" -eq 0 ]
+                then
+                        return 0
+                fi
+
+                if [ "${attempt}" -ge "${max_attempts}" ]
+                then
+                        log_error "Error: Datastore command failed after ${max_attempts} attempts (exit code ${exit_code})."
+                        return "${exit_code}"
+                fi
+
+                log_error "Warning: Datastore command failed (attempt ${attempt}/${max_attempts}). Retrying in ${sleep_interval}s..."
+                attempt="$(${EXPR} "${attempt}" + 1)"
+                "${SLEEP}" "${sleep_interval}"
+        done
+}
+
+status () {
+        "${ECHO}" "${1}" | "${TEE}" /dev/fd/3 2>/dev/null
+        script_name="$(${ECHO} ${0} | ${AWK} -F'/' '{print $NF}')"
+        "${ECHO}" "${script_name}: ${1}" | "${TEE}" -a /dev/fd/4 2>/dev/null
+}
+
+if [ -z "$1" ]
+then
+        status "Error: 1 argument is required."
+        status "Usage: $0 <file_to_list>"
+        log_error "Script invoked with missing arguments."
+        exit 1
+fi
+
+file_to_list="$1"
+
+cfg_file="/root/.s5cfg-1"
+if [ ! -f "$cfg_file" ]
+then
+        status "Error: Configuration profile $cfg_file not found."
+        log_error "Profile configuration file missing: $cfg_file"
+        exit 1
+fi
+
+host_base=$("${GREP}" ^host_base "$cfg_file" | "${AWK}" -F'=' '{print $NF}' | "${TR}" -d ' ')
+
+set +e
+retry_command "${S5CMD}" --credentials-file "$cfg_file" --endpoint-url "https://${host_base}" ls "s3://${file_to_list}" 2>/dev/null | "${AWK}" '{print $NF}'
+s5cmd_status=$?
+set -e
+
+if [ $s5cmd_status -ne 0 ]
+then
+        status "Failed to list file ${file_to_list} from datastore"
+        log_error "s5cmd failed to list objects at s3://${file_to_list} (Exit code: $s5cmd_status)"
+        exit 1
+fi
+
+exit 0
+
+==> services/datastore/operations/s5cmd/PerformMoveDatastoreObject.sh <==
+#!/bin/sh
+#: Name:        PerformMoveDatastoreObject.sh
+#: Purpose:     Automated S3 datastore object relocation and server-side renaming driver using s5cmd.
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       PerformMoveDatastoreObject.sh <original_object> <new_object> <count>
+#:              PerformMoveDatastoreObject.sh [-h|--help]
+#:              Parameters:
+#:              $1         [Required] Source bucket and object key path inside S3
+#:              $2         [Required] Destination bucket and new object key path inside S3
+#:              $3         [Required] Integer configuration ID selecting /root/.s5cfg-<count>
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - /usr/bin/s5cmd
+#:              - /root/.s5cfg-<count>
+#:              - External binaries: cat, echo, grep, cut, date, dirname, mkdir, awk, tr, sleep
+#:              Exit Codes:
+#:              0          Server-side object relocation or renaming completed cleanly
+#:              1          Missing /home/homedir.dat, missing arguments, missing s5cmd config, or move failure
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+set -e
+
+# Resolve the server toolkit root directory from /home/homedir.dat
+if [ -r /home/homedir.dat ]
+then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+
+        if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+        then
+                "${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+                exit 0
+        fi
+
+else
+        "${ECHO}" "Error: Application root configuration file missing at /home/homedir.dat" >&2
+        exit 1
+fi
+
+if [ ! -d "${HOME}/runtime/logs/datastore" ]
+then
+        "${MKDIR}" -p "${HOME}/runtime/logs/datastore"
+fi
+
+LOG_FILE="${HOME}/runtime/logs/datastore/MoveDatastoreObject.log"
+
+log_error() {
+        "${ECHO}" "[$(${DATE} '+%Y-%m-%d %H:%M:%S')] [ERROR] $1" >> "$LOG_FILE" 2>/dev/null || true
+}
+
+# Execute a command up to max_attempts times with a short sleep between failures
+retry_command()
+{
+        max_attempts=5
+        sleep_interval=3
+        attempt=1
+
+        while true
+        do
+                set +e
+                "$@"
+                exit_code="$?"
+                set -e
+
+                if [ "${exit_code}" -eq 0 ]
+                then
+                        return 0
+                fi
+
+                if [ "${attempt}" -ge "${max_attempts}" ]
+                then
+                        log_error "Error: Datastore command failed after ${max_attempts} attempts (exit code ${exit_code})."
+                        return "${exit_code}"
+                fi
+
+                log_error "Warning: Datastore command failed (attempt ${attempt}/${max_attempts}). Retrying in ${sleep_interval}s..."
+                attempt="$(${EXPR} "${attempt}" + 1)"
+                "${SLEEP}" "${sleep_interval}"
+        done
+}
+
+if [ -z "$1" ] || [ -z "$2" ] || [ -z "$3" ]
+then
+        "${ECHO}" "Error: 3 arguments are required."
+        "${ECHO}" "Usage: $0 <original_object> <new_object> <count>"
+        log_error "Script invoked with missing arguments."
+        exit 1
+fi
+
+original_object="$1"
+new_object="$2"
+count="$3"
+
+cfg_file="/root/.s5cfg-${count}"
+if [ ! -f "$cfg_file" ]
+then
+        "${ECHO}" "Error: Configuration profile $cfg_file not found."
+        log_error "Profile configuration file missing: $cfg_file"
+        exit 1
+fi
+
+host_base=$("${GREP}" ^host_base "$cfg_file" | "${AWK}" -F'=' '{print $NF}' | "${TR}" -d ' ')
+
+set +e
+retry_command "${S5CMD}" --credentials-file "$cfg_file" --endpoint-url "https://${host_base}" mv "s3://${original_object}" "s3://${new_object}" 2>/dev/null
+s5cmd_status=$?
+set -e
+
+if [ $s5cmd_status -ne 0 ]
+then
+        "${ECHO}" "Failed to move object ${original_object} to object ${new_object}"
+        log_error "s5cmd failed to move object ${original_object} to s3://${new_object} (Exit code: $s5cmd_status)"
+        exit 1
+fi
+
+exit 0
+
+==> services/datastore/operations/s5cmd/PerformPutToDatastore.sh <==
+#!/bin/sh
+#: Name:        PerformPutToDatastore.sh
+#: Purpose:     Automated local payload ingestion and S3 datastore storage driver using s5cmd.
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       PerformPutToDatastore.sh <file_to_put> <place_to_put> <delete> <count>
+#:              PerformPutToDatastore.sh [-h|--help]
+#:              Parameters:
+#:              $1         [Required] Local file path (or virtual marker filename) to ingest into S3
+#:              $2         [Required] Target S3 bucket and destination path (trailing "root" and "/" are stripped)
+#:              $3         [Required] Post-upload local source deletion flag ("yes" or "no")
+#:              $4         [Required] Integer configuration ID selecting /root/.s5cfg-<count>
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - /usr/bin/s5cmd
+#:              - /root/.s5cfg-<count>
+#:              - External binaries: cat, echo, grep, cut, date, dirname, mkdir, touch, rm, awk, tr, sleep
+#:              Exit Codes:
+#:              0          Local payload or virtual marker uploaded cleanly to the target S3 datastore
+#:              1          Missing /home/homedir.dat, missing arguments, missing s5cmd config, or upload failure
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+set -e
+
+# Resolve the server toolkit root directory from /home/homedir.dat
+if [ -r /home/homedir.dat ]
+then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+
+        if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+        then
+                "${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+                exit 0
+        fi
+
+else
+        "${ECHO}" "Error: Application root configuration file missing at /home/homedir.dat" >&2
+        exit 1
+fi
+
+if [ ! -d "${HOME}/runtime/logs/datastore" ]
+then
+        "${MKDIR}" -p "${HOME}/runtime/logs/datastore"
+fi
+
+LOG_FILE="${HOME}/runtime/logs/datastore/PutToDatastore.log"
+
+log_error() {
+        "${ECHO}" "[$(${DATE} '+%Y-%m-%d %H:%M:%S')] [ERROR] $1" >> "$LOG_FILE" 2>/dev/null || true
+}
+
+# Execute a command up to max_attempts times with a short sleep between failures
+retry_command()
+{
+        max_attempts=5
+        sleep_interval=3
+        attempt=1
+
+        while true
+        do
+                set +e
+                "$@"
+                exit_code="$?"
+                set -e
+
+                if [ "${exit_code}" -eq 0 ]
+                then
+                        return 0
+                fi
+
+                if [ "${attempt}" -ge "${max_attempts}" ]
+                then
+                        log_error "Error: Datastore command failed after ${max_attempts} attempts (exit code ${exit_code})."
+                        return "${exit_code}"
+                fi
+
+                log_error "Warning: Datastore command failed (attempt ${attempt}/${max_attempts}). Retrying in ${sleep_interval}s..."
+                attempt="$(${EXPR} "${attempt}" + 1)"
+                "${SLEEP}" "${sleep_interval}"
+        done
+}
+
+# 1. Check for all 4 arguments safely
+if [ -z "$1" ] || [ -z "$2" ] || [ -z "$3" ] || [ -z "$4" ]
+then
+        "${ECHO}" "Error: 4 arguments are required."
+        "${ECHO}" "Usage: $0 <file_to_put> <place_to_put> <delete> <count>"
+        log_error "Script invoked with missing arguments."
+        exit 1
+fi
+
+file_to_put="$1"
+place_to_put="$2"
+delete="$3"
+count="$4"
+
+place_to_put="${place_to_put%root}"
+
+WORK_AREA="${HOME}/runtime/datastore_workarea"
+if [ ! -d "$WORK_AREA" ]
+then
+        "${MKDIR}" -p "$WORK_AREA"
+fi
+
+if [ ! -f "$file_to_put" ]
+then
+        "${TOUCH}" "$WORK_AREA/$file_to_put"
+        file_to_put_with_path="$WORK_AREA/$file_to_put"
+else
+        file_to_put_with_path="$file_to_put"
+fi
+
+filename="${file_to_put_with_path##*/}"
+place_to_put="${place_to_put%/}"
+
+cfg_file="/root/.s5cfg-${count}"
+if [ ! -f "$cfg_file" ]
+then
+        "${ECHO}" "Error: Configuration profile $cfg_file not found."
+        log_error "Profile configuration file missing: $cfg_file"
+        exit 1
+fi
+
+host_base=$("${GREP}" ^host_base "$cfg_file" | "${AWK}" -F'=' '{print $NF}' | "${TR}" -d ' ')
+
+set +e
+retry_command "${S5CMD}" --credentials-file "$cfg_file" --endpoint-url "https://${host_base}" cp "$file_to_put_with_path" "s3://${place_to_put}/${filename}" 2>/dev/null
+s5cmd_status=$?
+set -e
+
+if [ $s5cmd_status -ne 0 ]
+then
+        "${ECHO}" "Failed to put ${filename} to s3://${place_to_put}"
+        log_error "s5cmd failed to upload ${filename} to s3://${place_to_put} (Exit code: $s5cmd_status)"
+        exit 1
+fi
+
+if [ "$delete" = "yes" ]
+then
+        if [ -f "$file_to_put_with_path" ]
+        then
+                "${RM}" "$file_to_put_with_path"
+        fi
+fi
+
+exit 0
