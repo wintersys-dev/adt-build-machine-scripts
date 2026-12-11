@@ -90,18 +90,15 @@ fi
 
 get_file_contents_from_repository_script="${BUILD_HOME}/services/git/${repository_provider}/GetFileContentsFromRepository.sh"
 
-# Verify provider sub-driver script exists and is executable before delegating
-provider_script="${get_file_contents_from_repository_script}"
-
-if [ ! -f "${provider_script}" ]
+if [ ! -f "${get_file_contents_from_repository_script}" ]
 then
-	status "Error: Git provider script not found at ${provider_script}"
+	status "Error: Git provider script not found at ${get_file_contents_from_repository_script}"
 	exit 1
 fi
 
-if [ ! -x "${provider_script}" ]
+if [ ! -x "${get_file_contents_from_repository_script}" ]
 then
-	status "Error: Git provider script at ${provider_script} is not executable."
+	status "Error: Git provider script at ${get_file_contents_from_repository_script} is not executable."
 	exit 1
 fi
 
@@ -109,16 +106,16 @@ fi
 set +e
 if [ -n "${git_ref}" ]
 then
-	"${provider_script}" "${repository_name}" "${repository_ownername}" "${file_path}" "${git_ref}"
+	"${get_file_contents_from_repository_script}" "${repository_name}" "${repository_ownername}" "${file_path}" "${git_ref}"
 else
-	"${provider_script}" "${repository_name}" "${repository_ownername}" "${file_path}"
+	"${get_file_contents_from_repository_script}" "${repository_name}" "${repository_ownername}" "${file_path}"
 fi
 exit_code="$?"
 set -e
 
 if [ "${exit_code}" -ne 0 ]
 then
-	status "Error: ${provider_script} returned error code ${exit_code}."
+	status "Error: ${get_file_contents_from_repository_script} returned error code ${exit_code}."
 	exit 1
 fi
 
