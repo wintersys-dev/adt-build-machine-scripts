@@ -1,7 +1,7 @@
 
 put 
 UseTLS=YES in ssmtp
-and -o tls in sendemail and test
+and -o tls=yes in sendemail and test
 
 also ask ai about sendpulse and mailjet
 
@@ -13,6 +13,17 @@ sendemail -f verified-sender@yourdomain.com \
   -o tls=yes \
   -xu YOUR_SENDPULSE_SMTP_LOGIN \
   -xp "YOUR_SENDPULSE_SMTP_PASSWORD"
+
+ssmtp
+
+root=verified-sender@yourdomain.com
+mailhub=smtp-pulse.com:587
+AuthUser=YOUR_SENDPULSE_SMTP_LOGIN
+AuthPass=YOUR_SENDPULSE_SMTP_PASSWORD
+UseTLS=YES
+UseSTARTTLS=YES
+FromLineOverride=YES
+
 
 
 run script to see if there are any unset variables
