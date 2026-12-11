@@ -103,24 +103,21 @@ then
 	exit 1
 fi
 
-# Locate and verify execution permissions on the provider-specific AddRecord.sh script
-script_path="${add_record_script}"
-
-if [ ! -f "${script_path}" ]
+if [ ! -f "${add_record_script}" ]
 then
-	status "Error: Script not found at ${script_path}"
+	status "Error: Script not found at ${add_record_script}"
 	exit 1
 fi
 
-if [ ! -x "${script_path}" ]
+if [ ! -x "${add_record_script}" ]
 then
-	status "Error: Script at ${script_path} is not executable."
+	status "Error: Script at ${add_record_script} is not executable."
 	exit 1
 fi
 
 # Invoke the provider-specific DNS record creation script with errexit paused
 set +e
-"${script_path}" "${website_url}" "${ip}"
+"${add_record_script}" "${website_url}" "${ip}"
 exit_code="$?"
 set -e
 
