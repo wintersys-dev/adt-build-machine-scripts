@@ -1,6 +1,43 @@
 Strip out double script calls
 run script to see if there are any unset variables
 
+
+run this script to find any direct invocations of programs such as /usr/bin/curl instead of ${CURL}
+
+python3 -c '
+import pathlib, re
+
+cmds = (
+    "awk", "base64", "basename", "cat", "chmod", "chown", "cmp", "cp",
+    "curl", "cut", "date", "df", "diff", "dirname", "dpkg", "du", "echo",
+    "egrep", "expr", "fgrep", "find", "flock", "grep", "gzip", "head",
+    "hostname", "id", "install", "jq", "kill", "ln", "ls", "make",
+    "md5sum", "mkdir", "mktemp", "mount", "mv", "openssl", "perl", "php",
+    "printf", "ps", "pwd", "python3", "rm", "rmdir", "rsync", "sed",
+    "sha1sum", "sha256sum", "sha512sum", "sleep", "sort", "ssh", "stat",
+    "sudo", "systemctl", "tail", "tar", "tee", "touch", "tr", "truncate",
+    "umount", "uniq", "unlink", "unzip", "wc", "wget", "xargs", "yes"
+)
+
+pattern = re.compile(
+    r"(?:^|[;&|(`]\s*|&&\s*|\|\|\s*)(?:/usr/local/s?bin/|/usr/s?bin/|/s?bin/)?("
+    + "|".join(cmds)
+    + r")(?=\s|$|[;&|)`])"
+)
+
+for p in sorted(pathlib.Path(".").rglob("*.sh")):
+    if ".git" in p.parts or p.name == "Environment.sh":
+        continue
+    for lineno, line in enumerate(p.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+        stripped = line.lstrip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        code = re.sub(r"\s+#.*$", "", line)
+        for m in pattern.finditer(code):
+            print(f"{p}:{lineno}: [{m.group(1)}] -> {line.strip()}")
+'
+
+
 Realign this across all scripts 
 
 #:              Parameters:
