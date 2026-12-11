@@ -78,26 +78,23 @@ then
 	exit 1
 fi
 
-adjust_d_baa_s_firewall_script="${BUILD_HOME}/services/database/dbaas/${CLOUDHOST}/AdjustDBaaSFirewall.sh"
+adjust_dbaas_firewall_script="${BUILD_HOME}/services/database/dbaas/${CLOUDHOST}/AdjustDBaaSFirewall.sh"
 
-# Locate and verify execution permissions on the provider-specific DBaaS firewall adjuster
-script_path="${adjust_d_baa_s_firewall_script}"
-
-if [ ! -f "${script_path}" ]
+if [ ! -f "${adjust_dbaas_firewall_script}" ]
 then
-	status "Error: Script not found at ${script_path}"
+	status "Error: Script not found at ${adjust_dbaas_firewall_script}"
 	exit 1
 fi
 
-if [ ! -x "${script_path}" ]
+if [ ! -x "${adjust_dbaas_firewall_script}" ]
 then
-	status "Error: Script at ${script_path} is not executable."
+	status "Error: Script at ${adjust_dbaas_firewall_script} is not executable."
 	exit 1
 fi
 
 # Execute the provider-specific DBaaS firewall adjuster with errexit paused to capture its exit code
 set +e
-"${script_path}"
+"${adjust_dbaas_firewall_script}"
 exit_code="$?"
 set -e
 
