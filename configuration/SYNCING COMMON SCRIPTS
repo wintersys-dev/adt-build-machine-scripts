@@ -1,0 +1,62 @@
+Use a GitHub Actions workflow (sync-datastore.yml) triggered whenever services/datastore/** changes on main. When you push an update to one repo on GitHub, GitHub Actions automatically copies the updated services/datastore/ directory and pushes a commit to your other two repositories—with zero common repo, zero submodules, and nothing running on your servers.
+
+1. Create a Fine-Grained Personal Access Token (PAT) on GitHub
+
+1. On GitHub, go to Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token.
+2. Grant Contents: Read and write permission on your three ADT repositories.
+3. Add that token as a repository secret named ADT_SYNC_TOKEN in the repository where you edit services/datastore/ (under Repo Settings → Secrets and variables → Actions).
+
+2. Add .github/workflows/sync-datastore.yml to Your Source Repo
+
+Drop this workflow file into .github/workflows/sync-datastore.yml in the repository you push updates to:
+yaml
+name: Sync Datastore to Peer Repos
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'services/datastore/**'
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        target_repo:
+          - your-github-user/adt-autoscaler-scripts
+          - your-github-user/adt-database-scripts
+
+    steps:
+      - name: Checkout source repo
+        uses: actions/checkout@v4
+        with:
+          path: source
+
+      - name: Checkout target repo
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ matrix.target_repo }}
+          token: ${{ secrets.ADT_SYNC_TOKEN }}
+          path: target
+
+      - name: Sync services/datastore
+        run: |
+          mkdir -p target/services/datastore
+          rsync -a --delete source/services/datastore/ target/services/datastore/
+          cd target
+          git config user.name "Wintersys Sync Bot"
+          git config user.email "sync-bot@wintersys.org"
+          git add services/datastore
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(datastore): sync from ${{ github.repository }}@${{ github.sha }}"
+            git push
+          fi
+Use code with caution.
+
+How It Works
+
+• Triggers only when datastore changes: Pushing changes to other scripts won't trigger unnecessary syncs—only commits touching services/datastore/** fire the workflow.
+• Loop-safe: Because the target repos don't push back to the source repo (or if you put the workflow in all three, the if ! git diff --cached --quiet check stops immediately once files match), it never enters an infinite loop.
+• Independent repositories preserved: Each repository keeps its own full standalone copy of services/datastore/ so servers still clone a single self-contained repo at boot.
+Would you like to add other shared files (such as ManageTaskLock.sh or RunSmokeTests.sh) to the rsync step in that GitHub Action, or call it a night?
