@@ -172,26 +172,26 @@ status "Generating new SSL certificate for the ${DNS_CHOICE} DNS service"
 load_credentials_script="${BUILD_HOME}/services/security/ssl/lego/${DNS_CHOICE}/LoadCredentials.sh"
 credentials_script="${load_credentials_script}"
 
-if [ ! -f "${credentials_script}" ]
+if [ ! -f "${load_credentials_script}" ]
 then
-	status "Error: DNS credentials script not found at ${credentials_script}"
+	status "Error: DNS credentials script not found at ${load_credentials_script}"
 	exit 1
 fi
 
-if [ ! -x "${credentials_script}" ]
+if [ ! -x "${load_credentials_script}" ]
 then
-	status "Error: DNS credentials script at ${credentials_script} is not executable."
+	status "Error: DNS credentials script at ${load_credentials_script} is not executable."
 	exit 1
 fi
 
 set +e
-. "${credentials_script}"
+. "${load_credentials_script}"
 exit_code="$?"
 set -e
 
 if [ "${exit_code}" -ne 0 ]
 then
-	status "Error: ${credentials_script} exited with error code ${exit_code}."
+	status "Error: ${load_credentials_script} exited with error code ${exit_code}."
 	exit 1
 fi
 
