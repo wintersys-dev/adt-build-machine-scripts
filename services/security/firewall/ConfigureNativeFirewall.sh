@@ -96,28 +96,27 @@ then
 		exit 1
 	fi
 
-	script_path="${configure_native_firewall_script}"
 
-	if [ ! -f "${script_path}" ]
+	if [ ! -f "${configure_native_firewall_script}" ]
 	then
-		status "Error: Script not found at ${script_path}"
+		status "Error: Script not found at ${configure_native_firewall_script}"
 		exit 1
 	fi
 
-	if [ ! -x "${script_path}" ]
+	if [ ! -x "${configure_native_firewall_script}" ]
 	then
-		status "Error: Script at ${script_path} is not executable."
+		status "Error: Script at ${configure_native_firewall_script} is not executable."
 		exit 1
 	fi
 
 	set +e
-	output="$("${script_path}" "${firewall_name}")"
+	output="$("${configure_native_firewall_script}" "${firewall_name}")"
 	exit_code="$?"
 	set -e
 
 	if [ "${exit_code}" -ne 0 ]
 	then
-		status "Error: ${script_path} failed with exit code ${exit_code}."
+		status "Error: ${configure_native_firewall_script} failed with exit code ${exit_code}."
 		exit 1
 	else
 		status "Success! Native firewall configured for ${firewall_name}."
