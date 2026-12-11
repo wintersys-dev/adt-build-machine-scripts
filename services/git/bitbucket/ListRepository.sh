@@ -86,20 +86,19 @@ then
 fi
 
 list_repository_script="${BUILD_HOME}/services/git/bitbucket/${orchestration_tool}/list_repository.sh"
-worker_script="${list_repository_script}"
 
-if [ ! -x "${worker_script}" ]
+if [ ! -x "${list_repository_script}" ]
 then
-	status "Error: Provider repository check script not found or not executable at ${worker_script}"
+	status "Error: Provider repository check script not found or not executable at ${list_repository_script}"
 	exit 1
 fi
 
 set +e
-output="$("${worker_script}" "${repository_name}" "${repository_ownername}")"
+output="$("${list_repository_script}" "${repository_name}" "${repository_ownername}")"
 worker_status="$?"
 set -e
 
-if [ "${worker_status}" -eq 0 ] && [ -n "${output}" ]
+if [ "${list_repository_script}" -eq 0 ] && [ -n "${output}" ]
 then
 	case "${output}" in
 		full|empty|none)
