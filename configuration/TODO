@@ -1,4 +1,8 @@
 
+put 
+UseTLS=YES in ssmtp
+and -o tls in sendemail and test
+
 run script to see if there are any unset variables
 
 in linode API calls on the autoscaler I use printf (which is apparently better) and on the build machine I use echo
