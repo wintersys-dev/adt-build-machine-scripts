@@ -92,21 +92,19 @@ fi
 
 clone_repository_script="${BUILD_HOME}/services/git/gitlab/${orchestration_tool}/clone_repository.sh"
 
-worker_script="${clone_repository_script}"
-
-if [ ! -x "${worker_script}" ]
+if [ ! -x "${clone_repository_script}" ]
 then
-	status "Error: Provider clone script not found or not executable at ${worker_script}"
+	status "Error: Provider clone script not found or not executable at ${clone_repository_script}"
 	exit 1
 fi
 
 # Temporary disable set -e to evaluate git transaction failures manually
 set +e
-output="$(${worker_script} "${repository_name}" "${repository_branch}" "${destination_directory}" "${repository_ownername}"  )"
-clone_status="$?"
+output="$(${clone_repository_script} "${repository_name}" "${repository_branch}" "${destination_directory}" "${repository_ownername}"  )"
+exit_status="$?"
 set -e
 
-if [ "${clone_status}" -eq 0 ] && [ -d "${destination_directory}" ] && [ -n "$(${LS} -A "${destination_directory}")" ]
+if [ "${exit_status}" -eq 0 ] && [ -d "${destination_directory}" ] && [ -n "$(${LS} -A "${destination_directory}")" ]
 then
 	"${ECHO}" "${output}"
 else
