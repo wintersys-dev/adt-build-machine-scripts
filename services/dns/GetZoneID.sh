@@ -108,21 +108,18 @@ fi
 
 zone_name="${1}"
 
-# Locate the provider-specific get_zone_id.sh script
-script_path="${get_zone_id_script}"
-
 # Execute the provider script only if it exists for the selected DNS provider
-if [ -f "${script_path}" ]
+if [ -f "${get_zone_id_script}" ]
 then
-	if [ ! -x "${script_path}" ]
+	if [ ! -x "${get_zone_id_script}" ]
 	then
-		status "Error: Script at ${script_path} is not executable."
+		status "Error: Script at ${get_zone_id_script} is not executable."
 		exit 1
 	fi
 
 	# Invoke the provider-specific zone ID lookup script with errexit paused
 	set +e
-	"${script_path}" "${zone_name}"
+	"${get_zone_id_script}" "${zone_name}"
 	exit_code="$?"
 	set -e
 
