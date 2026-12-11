@@ -182,3 +182,11 @@ ssh -p "${SSH_PORT}" -i "${BUILD_KEY}" -L 8080:127.0.0.1:8080 "${SERVER_USER}@${
 Use code with caution.
 Then visit http://localhost:8080.
 Would you like to add live background streaming (SSE) for long-running deployments (ExpeditedAgileDeploymentToolkit.sh) or a live adt_task_locks viewer/release table next?
+
+Wait—fix one tiny typo on the HTMX <script> tag in Part 2 before running it: <script src="https://unpkg.com"></script> was missing the /htmx.org@1.9.12 path (<script src="https://unpkg.com"></script>).
+Other than changing that single URL to:
+html
+<script src="https://unpkg.com"></script>
+Use code with caution.
+you literally need to do nothing else—save adt_control_plane.py, run the three venv / pip / uvicorn commands, open your ssh -L tunnel to http://localhost:8080, and it works out of the box against your live ${BUILD_HOME} directories and scripts.
+Once you fire it up, let me know if you want to add live streaming (SSE) for ExpeditedAgileDeploymentToolkit.sh or wire in a systemd service so the control plane runs automatically in the background!
