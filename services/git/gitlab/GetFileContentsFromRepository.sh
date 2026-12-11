@@ -92,11 +92,9 @@ fi
 
 get_file_contents_script="${BUILD_HOME}/services/git/gitlab/${orchestration_tool}/get_file_contents.sh"
 
-worker_script="${get_file_contents_script}"
-
-if [ ! -x "${worker_script}" ]
+if [ ! -x "${get_file_contents_script}" ]
 then
-	status "Error: Provider file retrieval script not found or not executable at ${worker_script}"
+	status "Error: Provider file retrieval script not found or not executable at ${get_file_contents_script}"
 	exit 1
 fi
 
@@ -104,17 +102,17 @@ fi
 set +e
 if [ -n "${git_ref}" ]
 then
-	"${worker_script}" "${repository_name}" "${repository_ownername}" "${file_path}" "${git_ref}"
+	"${get_file_contents_script}" "${repository_name}" "${repository_ownername}" "${file_path}" "${git_ref}"
 else
-	"${worker_script}" "${repository_name}" "${repository_ownername}" "${file_path}"
+	"${get_file_contents_script}" "${repository_name}" "${repository_ownername}" "${file_path}"
 fi
-worker_status="$?"
+exit_status="$?"
 set -e
 
-if [ "${worker_status}" -eq 0 ]
+if [ "${exit_status}" -eq 0 ]
 then
 	exit 0
 else
 	status "File retrieval failed for '${file_path}' in ${repository_ownername}/${repository_name}. Check your API token, file path, or configuration."
-	exit "${worker_status}"
+	exit "${exit_status}"
 fi
