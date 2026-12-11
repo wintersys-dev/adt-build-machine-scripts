@@ -95,7 +95,7 @@ fi
 
 set +e
 output="$("${list_repository_script}" "${repository_name}" "${repository_ownername}")"
-worker_status="$?"
+exit_status="$?"
 set -e
 
 if [ "${list_repository_script}" -eq 0 ] && [ -n "${output}" ]
