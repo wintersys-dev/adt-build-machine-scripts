@@ -71,9 +71,9 @@ var_helper="${get_variable_value_script}"
 log_helper="${log_status_messages_script}"
 hardcore_helper="${is_hardcore_build_script}"
 
-if [ ! -x "${var_helper}" ]
+if [ ! -x "${get_variable_value_script}" ]
 then
-	"${ECHO}" "Error: Required helper script missing or not executable: ${var_helper}" >&2
+	"${ECHO}" "Error: Required helper script missing or not executable: ${get_variable_value_script}" >&2
 	exit 1
 fi
 
@@ -92,11 +92,11 @@ auth="${2}"
 ssl_provider="${3}"
 
 set +e
-CLOUDHOST="$("${var_helper}" 'CLOUDHOST')"
-BUILD_IDENTIFIER="$("${var_helper}" 'BUILD_IDENTIFIER')"
-SSL_GENERATION_METHOD="$("${var_helper}" 'SSL_GENERATION_METHOD')"
-SSL_GENERATION_SERVICE="$("${var_helper}" 'SSL_GENERATION_SERVICE')"
-DNS_CHOICE="$("${var_helper}" 'DNS_CHOICE')"
+CLOUDHOST="$("${get_variable_value_script}" 'CLOUDHOST')"
+BUILD_IDENTIFIER="$("${get_variable_value_script}" 'BUILD_IDENTIFIER')"
+SSL_GENERATION_METHOD="$("${get_variable_value_script}" 'SSL_GENERATION_METHOD')"
+SSL_GENERATION_SERVICE="$("${get_variable_value_script}" 'SSL_GENERATION_SERVICE')"
+DNS_CHOICE="$("${get_variable_value_script}" 'DNS_CHOICE')"
 
 if [ -z "${ssl_provider}" ]
 then
@@ -112,13 +112,13 @@ obtain_ssl_certificate_script="${BUILD_HOME}/services/security/ssl/${ssl_provide
 
 if [ "${auth}" = "yes" ]
 then
-	auth_url="$("${var_helper}" 'AUTH_SERVER_URL')"
-	auth_dns="$("${var_helper}" 'AUTH_DNS_CHOICE')"
+	auth_url="$("${get_variable_value_script}" 'AUTH_SERVER_URL')"
+	auth_dns="$("${get_variable_value_script}" 'AUTH_DNS_CHOICE')"
 	[ -n "${auth_url}" ] && target_domain="${auth_url}"
 	[ -n "${auth_dns}" ] && DNS_CHOICE="${auth_dns}"
 elif [ -z "${target_domain}" ]
 then
-	target_domain="$("${var_helper}" 'WEBSITE_URL')"
+	target_domain="$("${get_variable_value_script}" 'WEBSITE_URL')"
 fi
 set -e
 
