@@ -5,6 +5,16 @@ and -o tls in sendemail and test
 
 also ask ai about sendpulse and mailjet
 
+sendemail -f verified-sender@yourdomain.com \
+  -t recipient@example.com \
+  -u "Test Subject via SendPulse" \
+  -m "Hello from Linux via SendPulse SMTP." \
+  -s smtp-pulse.com:587 \
+  -o tls=yes \
+  -xu YOUR_SENDPULSE_SMTP_LOGIN \
+  -xp "YOUR_SENDPULSE_SMTP_PASSWORD"
+
+
 run script to see if there are any unset variables
 
 in linode API calls on the autoscaler I use printf (which is apparently better) and on the build machine I use echo
