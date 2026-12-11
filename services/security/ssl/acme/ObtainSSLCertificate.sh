@@ -80,7 +80,7 @@ var_helper="${get_variable_value_script}"
 
 if [ ! -x "${var_helper}" ]
 then
-	status "Error: GetVariableValue.sh missing or not executable at ${var_helper}"
+	status "Error: GetVariableValue.sh missing or not executable at ${get_variable_value_script}"
 	exit 1
 fi
 
@@ -90,27 +90,27 @@ dest_cert="${3}"
 dest_key="${4}"
 
 set +e
-SYSTEM_FROM_EMAIL_ADDRESS="$("${var_helper}" 'SYSTEM_FROM_EMAIL_ADDRESS')"
-DNS_USERNAME="$("${var_helper}" 'DNS_USERNAME')"
-DNS_SECURITY_KEY="$("${var_helper}" 'DNS_SECURITY_KEY')"
-DNS_CHOICE="$("${var_helper}" 'DNS_CHOICE')"
-BUILDOS="$("${var_helper}" 'BUILDOS')"
-SSL_GENERATION_SERVICE="$("${var_helper}" 'SSL_GENERATION_SERVICE')"
-SSL_LIVE_CERT="$("${var_helper}" 'SSL_LIVE_CERT')"
+SYSTEM_FROM_EMAIL_ADDRESS="$("${get_variable_value_script}" 'SYSTEM_FROM_EMAIL_ADDRESS')"
+DNS_USERNAME="$("${get_variable_value_script}" 'DNS_USERNAME')"
+DNS_SECURITY_KEY="$("${get_variable_value_script}" 'DNS_SECURITY_KEY')"
+DNS_CHOICE="$("${get_variable_value_script}" 'DNS_CHOICE')"
+BUILDOS="$("${get_variable_value_script}" 'BUILDOS')"
+SSL_GENERATION_SERVICE="$("${get_variable_value_script}" 'SSL_GENERATION_SERVICE')"
+SSL_LIVE_CERT="$("${get_variable_value_script}" 'SSL_LIVE_CERT')"
 
 if [ -n "${website_url}" ]
 then
 	WEBSITE_URL="${website_url}"
 else
-	WEBSITE_URL="$("${var_helper}" 'WEBSITE_URL')"
+	WEBSITE_URL="$("${get_variable_value_script}" 'WEBSITE_URL')"
 fi
 
 if [ "${auth}" = "yes" ]
 then
-	WEBSITE_URL="$("${var_helper}" 'AUTH_SERVER_URL')"
-	DNS_USERNAME="$("${var_helper}" 'AUTH_DNS_USERNAME')"
-	DNS_SECURITY_KEY="$("${var_helper}" 'AUTH_DNS_SECURITY_KEY')"
-	DNS_CHOICE="$("${var_helper}" 'AUTH_DNS_CHOICE')"
+	WEBSITE_URL="$("${get_variable_value_script}" 'AUTH_SERVER_URL')"
+	DNS_USERNAME="$("${get_variable_value_script}" 'AUTH_DNS_USERNAME')"
+	DNS_SECURITY_KEY="$("${get_variable_value_script}" 'AUTH_DNS_SECURITY_KEY')"
+	DNS_CHOICE="$("${get_variable_value_script}" 'AUTH_DNS_CHOICE')"
 fi
 set -e
 
