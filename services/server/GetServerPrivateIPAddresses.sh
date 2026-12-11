@@ -88,24 +88,21 @@ fi
 
 server_type="${1}"
 
-# Locate and verify execution permissions on the provider-specific private IP resolver
-script_path="${get_server_private_ip_addresses_script}"
-
-if [ ! -f "${script_path}" ]
+if [ ! -f "${get_server_private_ip_addresses_script}" ]
 then
-	status "Error: Script not found at ${script_path}"
+	status "Error: Script not found at ${get_server_private_ip_addresses_script}"
 	exit 1
 fi
 
-if [ ! -x "${script_path}" ]
+if [ ! -x "${get_server_private_ip_addresses_script}" ]
 then
-	status "Error: Script at ${script_path} is not executable."
+	status "Error: Script at ${get_server_private_ip_addresses_script} is not executable."
 	exit 1
 fi
 
 # Execute the provider-specific private IP resolver with errexit paused to capture its exit code
 set +e
-"${script_path}" "${server_type}"
+"${get_server_private_ip_addresses_script}" "${server_type}"
 exit_code="$?"
 set -e
 
