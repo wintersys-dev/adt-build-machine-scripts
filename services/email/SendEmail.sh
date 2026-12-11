@@ -127,19 +127,16 @@ then
 	content_type="default"
 fi
 
-# Verify provider email script exists and is executable before invoking
-provider_script="${send_email_script}"
-
-if [ ! -x "${provider_script}" ]
+if [ ! -x "${send_email_script}" ]
 then
-	status "Error: Email provider script missing or not executable at ${provider_script}"
+	status "Error: Email provider script missing or not executable at ${send_email_script}"
 	exit 1
 fi
 
 # Dispatch the email via the configured provider utility
-if ! "${provider_script}" "${subject}" "${message}" "${to_address}" "${content_type}"
+if ! "${send_email_script}" "${subject}" "${message}" "${to_address}" "${content_type}"
 then
-	status "Error: ${provider_script} failed to send email."
+	status "Error: ${send_email_script} failed to send email."
 	exit 1
 fi
 
