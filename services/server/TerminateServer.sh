@@ -88,24 +88,21 @@ fi
 
 server_ip="${1}"
 
-# Locate and verify execution permissions on the provider-specific instance terminator
-script_path="${terminate_server_script}"
-
-if [ ! -f "${script_path}" ]
+if [ ! -f "${terminate_server_script}" ]
 then
-	status "Error: Script not found at ${script_path}"
+	status "Error: Script not found at ${terminate_server_script}"
 	exit 1
 fi
 
-if [ ! -x "${script_path}" ]
+if [ ! -x "${terminate_server_script}" ]
 then
-	status "Error: Script at ${script_path} is not executable."
+	status "Error: Script at ${terminate_server_script} is not executable."
 	exit 1
 fi
 
 # Execute the provider-specific instance terminator with errexit paused to capture its exit code
 set +e
-"${script_path}" "${server_ip}"
+"${terminate_server_script}" "${server_ip}"
 exit_code="$?"
 set -e
 
