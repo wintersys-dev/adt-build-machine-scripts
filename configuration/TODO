@@ -1,7 +1,7 @@
-Strip out double script calls
+
 run script to see if there are any unset variables
 
-
+in linode API calls on the autoscaler I use printf (which is apparently better) and on the build machine I use echo
 run this script to find any direct invocations of programs such as /usr/bin/curl instead of ${CURL}
 
 python3 -c '
