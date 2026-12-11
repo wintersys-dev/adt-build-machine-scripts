@@ -13,6 +13,8 @@
 ./adt-build-machine-scripts/services/server/NumberOfServers.sh:92:script_path="${number_of_servers_script}"
 ./adt-build-machine-scripts/services/server/ProvisionServer.sh:178:script_path="${provision_server_script}"
 ./adt-build-machine-scripts/services/server/TerminateServer.sh:92:script_path="${terminate_server_script}"
+
+
 ./adt-autoscaler-scripts/services/cron/DeadOrAliveFromCron.sh:99:       rp_script="${dead_or_alive_reverse_proxies_script}"
 ./adt-autoscaler-scripts/services/cron/DeadOrAliveFromCron.sh:118:ws_script="${dead_or_alive_webservers_script}"
 ./adt-autoscaler-scripts/services/cron/MonitorForWebsiteDeathFromCron.sh:109:monitor_script="${monitor_for_website_death_script}"
