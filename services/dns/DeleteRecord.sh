@@ -103,24 +103,21 @@ then
 	exit 1
 fi
 
-# Locate and verify execution permissions on the provider-specific DeleteRecord.sh script
-script_path="${delete_record_script}"
-
-if [ ! -f "${script_path}" ]
+if [ ! -f "${delete_record_script}" ]
 then
-	status "Error: Script not found at ${script_path}"
+	status "Error: Script not found at ${delete_record_script}"
 	exit 1
 fi
 
-if [ ! -x "${script_path}" ]
+if [ ! -x "${delete_record_script}" ]
 then
-	status "Error: Script at ${script_path} is not executable."
+	status "Error: Script at ${delete_record_script} is not executable."
 	exit 1
 fi
 
 # Invoke the provider-specific DNS record deletion script with errexit paused
 set +e
-"${script_path}" "${record_id}" "${website_url}"
+"${delete_record_script}" "${record_id}" "${website_url}"
 exit_code="$?"
 set -e
 
