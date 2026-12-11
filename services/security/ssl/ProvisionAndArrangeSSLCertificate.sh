@@ -67,7 +67,6 @@ then
 	exit 1
 fi
 
-log_helper="${log_status_messages_script}"
 hardcore_helper="${is_hardcore_build_script}"
 
 if [ ! -x "${get_variable_value_script}" ]
@@ -78,9 +77,9 @@ fi
 
 status()
 {
-	if [ -x "${log_helper}" ]
+	if [ -x "${log_status_messages_script}" ]
 	then
-		"${log_helper}" "${1}"
+		"${log_status_messages_script}" "${1}"
 	else
 		"${ECHO}" "${1}"
 	fi
