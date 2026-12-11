@@ -80,7 +80,7 @@ then
 	exit 1
 fi
 
-get_all_record_i_ds_script="${BUILD_HOME}/services/dns/${DNS_CHOICE}/GetAllRecordIDs.sh"
+get_all_record_ids_script="${BUILD_HOME}/services/dns/${DNS_CHOICE}/GetAllRecordIDs.sh"
 
 # Validate that both required DNS query parameters were provided
 if [ -z "${1}" ] || [ -z "${2}" ]
@@ -105,21 +105,21 @@ fi
 # Locate and verify execution permissions on the provider-specific GetAllRecordIDs.sh script
 script_path="${get_all_record_i_ds_script}"
 
-if [ ! -f "${script_path}" ]
+if [ ! -f "${get_all_record_ids_script}" ]
 then
-	status "Error: Script not found at ${script_path}"
+	status "Error: Script not found at ${get_all_record_ids_script}"
 	exit 1
 fi
 
-if [ ! -x "${script_path}" ]
+if [ ! -x "${get_all_record_ids_script}" ]
 then
-	status "Error: Script at ${script_path} is not executable."
+	status "Error: Script at ${get_all_record_ids_script} is not executable."
 	exit 1
 fi
 
 # Invoke the provider-specific DNS record ID retrieval script with errexit paused
 set +e
-"${script_path}" "${website_url}"
+"${get_all_record_ids_script}" "${website_url}"
 exit_code="$?"
 set -e
 
