@@ -196,15 +196,15 @@ issue_with_failover()
 
 issue_script="${apply_override_and_issue_script}"
 
-if [ ! -f "${issue_script}" ]
+if [ ! -f "${apply_override_and_issue_script}" ]
 then
-	status "Error: DNS credentials script not found at ${issue_script}"
+	status "Error: DNS credentials script not found at ${apply_override_and_issue_script}"
 	exit 1
 fi
 
-if [ ! -x "${issue_script}" ]
+if [ ! -x "${apply_override_and_issue_script}" ]
 then
-	status "Error: DNS credentials script at ${issue_script} is not executable."
+	status "Error: DNS credentials script at ${apply_override_and_issue_script} is not executable."
 	exit 1
 fi
 
@@ -227,7 +227,7 @@ do
 	fi
 
 	set +e
-	. "${issue_script}"
+	. "${apply_override_and_issue_script}"
 	exit_code="$?"
 	set -e
 
