@@ -84,24 +84,21 @@ status()
 BUILDOS="$("${get_variable_value_script}" BUILDOS)"
 BUILDOS_VERSION="$("${get_variable_value_script}" BUILDOS_VERSION)"
 
-# Locate and verify execution permissions on the provider-specific OS version resolver
-script_path="${get_operating_system_version_script}"
-
-if [ ! -f "${script_path}" ]
+if [ ! -f "${get_operating_system_version_script}" ]
 then
-	status "Error: Script not found at ${script_path}"
+	status "Error: Script not found at ${get_operating_system_version_script}"
 	exit 1
 fi
 
-if [ ! -x "${script_path}" ]
+if [ ! -x "${get_operating_system_version_script}" ]
 then
-	status "Error: Script at ${script_path} is not executable."
+	status "Error: Script at ${get_operating_system_version_script} is not executable."
 	exit 1
 fi
 
 # Execute the provider-specific OS resolver with errexit paused to capture its exit code
 set +e
-"${script_path}" "${BUILDOS}" "${BUILDOS_VERSION}"
+"${get_operating_system_version_script}" "${BUILDOS}" "${BUILDOS_VERSION}"
 exit_code="$?"
 set -e
 
