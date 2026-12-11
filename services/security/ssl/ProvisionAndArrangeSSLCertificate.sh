@@ -67,8 +67,6 @@ then
 	exit 1
 fi
 
-hardcore_helper="${is_hardcore_build_script}"
-
 if [ ! -x "${get_variable_value_script}" ]
 then
 	"${ECHO}" "Error: Required helper script missing or not executable: ${get_variable_value_script}" >&2
@@ -190,7 +188,7 @@ then
 		"${CHMOD}" 400 "${cached_key}" "${cached_cert}"
 		status "Have successfully ${action_verb} a new certificate for your domain ${target_domain} ${generation_reason}"
 		status "Press <enter> to acknowledge"
-		if [ -x "${hardcore_helper}" ] && [ "$("${hardcore_helper}")" != "1" ]
+		if [ -x "${is_hardcore_build_script}" ] && [ "$("${is_hardcore_build_script}")" != "1" ]
 		then
 			read -r _
 		fi
