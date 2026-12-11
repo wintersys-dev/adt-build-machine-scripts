@@ -90,21 +90,18 @@ fi
 
 auth="${1}"
 
-# Locate the optional provider-specific GetProxyDNSIPs.sh script
-script_path="${get_proxy_dns_ips_script}"
-
 # Execute the provider script only if it exists for the selected DNS provider
-if [ -f "${script_path}" ]
+if [ -f "${get_proxy_dns_ips_script}" ]
 then
-	if [ ! -x "${script_path}" ]
+	if [ ! -x "${get_proxy_dns_ips_script}" ]
 	then
-		status "Error: Script at ${script_path} is not executable."
+		status "Error: Script at ${get_proxy_dns_ips_script} is not executable."
 		exit 1
 	fi
 
 	# Invoke the provider-specific proxy DNS IP lookup script with errexit paused
 	set +e
-	"${script_path}"
+	"${get_proxy_dns_ips_script}"
 	exit_code="$?"
 	set -e
 
