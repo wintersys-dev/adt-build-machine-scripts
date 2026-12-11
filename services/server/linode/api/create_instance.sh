@@ -182,38 +182,18 @@ set -e
 HTTP_CODE=$("${ECHO}" "${RESPONSE}" | "${GREP}" "HTTP_STATUS:" | "${CUT}" -d':' -f2)
 RESPONSE_BODY=$("${ECHO}" "${RESPONSE}" | "${SED}" '/HTTP_STATUS:/d')
 
-# Evaluate HTTP status code and handle API errors explicitly
 case "${HTTP_CODE}" in
 	200|201)
 		status "Success! Linode instance created."
 		"${ECHO}" "${RESPONSE_BODY}"
 		;;
-	400)
-		status "Error 400: Bad Request. Check your payload syntax."
-		status "API Response: ${RESPONSE_BODY}"
-		exit 1
-		;;
-	401)
-		status "Error 401: Unauthorized. Check your TOKEN."
-		exit 1
-		;;
-	403)
-		status "Error 403: Forbidden. Missing permissions."
-		exit 1
-		;;
-	429)
-		status "Error 429: Rate Limit Exceeded."
-		exit 1
-		;;
-	5*)
-		status "Error ${HTTP_CODE}: Linode Server Error."
-		exit 1
-		;;
 	*)
-		status "Error ${HTTP_CODE}: Unexpected response."
-		status "API Response: ${RESPONSE_BODY}"
+		error_reason="$("${ECHO}" "${RESPONSE_BODY}" | "${JQ}" -r '[.errors[]?.reason] | join("; ")' 2>/dev/null || true)"
+		[ -z "${error_reason}" ] && error_reason="${RESPONSE_BODY}"
+		status "Error ${HTTP_CODE}: ${error_reason:-Linode API request failed}"
 		exit 1
 		;;
 esac
+
 
 exit 0
