@@ -1,0 +1,184 @@
+Here is a single-file, ready-to-run Python FastAPI + HTMX control plane (adt_control_plane.py) that renders the dark-mode UI on http://127.0.0.1:8080, reads your live ${BUILD_HOME} directories, toggles DISABLE_FAIL_FAST / ENABLE_DEBUG_TRACE, and streams script output cleanly with ANSI escape codes stripped.
+
+1. Save as adt_control_plane.py on Your Build Machine
+
+(Split into 2 clean parts below so nothing gets truncated—append Part 2 immediately after Part 1.)
+
+Part 1 of 2: Backend & Script Runner
+
+python
+#!/usr/bin/env python3
+"""Wintersys ADT Lightweight Web Control Plane (FastAPI + HTMX)."""
+
+import html
+import os
+import re
+import subprocess
+from pathlib import Path
+from fastapi import FastAPI, Form
+from fastapi.responses import HTMLResponse
+
+app = FastAPI(title="Wintersys ADT Control Plane")
+
+BUILD_HOME = Path(Path("/home/buildhome.dat").read_text().strip()) if Path("/home/buildhome.dat").exists() else Path(".")
+SYSTEM_DIRS = {".git", "helpers", "installation", "initialisation", "providers", "services", "runtime", "configuration", "documentation"}
+ANSI_RE = re.compile(r"\x1b\[[0-9;]*[a-zA-Z]|\r")
+
+def clean_ansi(text: str) -> str:
+    return ANSI_RE.sub("", text)
+
+def list_builds() -> list[str]:
+    if not BUILD_HOME.is_dir():
+        return []
+    return sorted(
+        d.name for d in BUILD_HOME.iterdir()
+        if d.is_dir() and not d.name.startswith(".") and d.name not in SYSTEM_DIRS
+    )
+
+def safe_build_dir(build_id: str) -> Path:
+    target = (BUILD_HOME / build_id).resolve()
+    if target.parent != BUILD_HOME.resolve() or not target.is_dir():
+        raise ValueError("Invalid build directory")
+    return target
+
+def get_var(build_id: str, key: str) -> str:
+    script = BUILD_HOME / "helpers/services/GetVariableValue.sh"
+    if not script.is_file():
+        return "N/A"
+    res = subprocess.run(["/bin/sh", str(script), key], cwd=str(BUILD_HOME), capture_output=True, text=True)
+    return res.stdout.strip() or "N/A"
+
+def render_flags_html(build_id: str) -> str:
+    bdir = safe_build_dir(build_id)
+    ff_on = (bdir / "DISABLE_FAIL_FAST").exists()
+    dt_on = (bdir / "ENABLE_DEBUG_TRACE").exists()
+    ff_cls = "btn-warn" if ff_on else "btn-off"
+    dt_cls = "btn-on" if dt_on else "btn-off"
+    return f"""
+    <div id="flags-panel" class="row">
+      <button class="btn {ff_cls}" hx-post="/toggle/{html.escape(build_id)}/DISABLE_FAIL_FAST" hx-target="#flags-panel" hx-swap="outerHTML">
+        DISABLE_FAIL_FAST (set +e): <b>{"ON" if ff_on else "OFF"}</b>
+      </button>
+      <button class="btn {dt_cls}" hx-post="/toggle/{html.escape(build_id)}/ENABLE_DEBUG_TRACE" hx-target="#flags-panel" hx-swap="outerHTML">
+        ENABLE_DEBUG_TRACE (set -x): <b>{"ON" if dt_on else "OFF"}</b>
+      </button>
+    </div>
+    """
+Use code with caution.
+
+Part 2 of 2: Routes & Dark-Mode HTMX UI
+
+python
+@app.get("/", response_class=HTMLResponse)
+def index(build: str = ""):
+    builds = list_builds()
+    selected = build if build in builds else (builds[0] if builds else "")
+    options = "".join(
+        f"<option value='{html.escape(b)}' {'selected' if b == selected else ''}>{html.escape(b)}</option>"
+        for b in builds
+    ) or "<option value=''>No active builds found</option>"
+
+    flags_html = render_flags_html(selected) if selected else "<p class='muted'>No build directory selected.</p>"
+    os_name = get_var(selected, "BUILDOS") if selected else "-"
+    ws_type = get_var(selected, "WEBSERVERCHOICE") if selected else "-"
+    db_type = get_var(selected, "DATABASEINSTALLATIONTYPE") if selected else "-"
+
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Wintersys ADT Control Plane</title>
+  <script src="https://unpkg.com"></script>
+  <style>
+    body {{ background:#0d1117; color:#e6edf3; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; margin:0; padding:1.5rem; }}
+    .wrap {{ max-width:1050px; margin:auto; }}
+    .hdr {{ display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #30363d; padding-bottom:1rem; margin-bottom:1.5rem; }}
+    .badge {{ background:#1f6feb; color:#fff; padding:0.25rem 0.6rem; border-radius:4px; font-size:0.8rem; }}
+    .card {{ background:#161b22; border:1px solid #30363d; border-radius:8px; padding:1.25rem; margin-bottom:1.25rem; }}
+    .row {{ display:flex; gap:0.75rem; flex-wrap:wrap; align-items:center; margin-top:0.75rem; }}
+    select, .btn {{ background:#21262d; color:#e6edf3; border:1px solid #30363d; padding:0.5rem 0.9rem; border-radius:6px; font-family:inherit; cursor:pointer; }}
+    .btn:hover {{ border-color:#8b949e; }}
+    .btn-primary {{ background:#238636; border-color:#2ea043; color:#fff; }}
+    .btn-on {{ background:#1f6feb; border-color:#388bfd; color:#fff; }}
+    .btn-warn {{ background:#9e6a03; border-color:#d29922; color:#fff; }}
+    .btn-off {{ background:#21262d; color:#8b949e; }}
+    pre {{ background:#010409; color:#3fb950; border:1px solid #30363d; border-radius:6px; padding:1rem; min-height:260px; max-height:480px; overflow:auto; white-space:pre-wrap; }}
+    .muted {{ color:#8b949e; font-size:0.85rem; }}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div><strong>WINTERSYS ADT</strong> &nbsp;|&nbsp; Control Plane <span class="muted">({html.escape(str(BUILD_HOME))})</span></div>
+    <span class="badge">LOCALHOST BOUND</span>
+  </div>
+
+  <div class="card">
+    <form method="get" action="/" class="row">
+      <label for="build"><strong>Active Build:</strong></label>
+      <select id="build" name="build" onchange="this.form.submit()">{options}</select>
+      <span class="muted">OS: <b>{html.escape(os_name)}</b> &bull; Web: <b>{html.escape(ws_type)}</b> &bull; DB: <b>{html.escape(db_type)}</b></span>
+    </form>
+    {flags_html}
+    <div class="row" style="margin-top:1rem;">
+      <button class="btn btn-primary" hx-post="/run/smoke" hx-target="#log" hx-indicator="#spin">Run Smoke Tests</button>
+      <button class="btn" hx-post="/run/sanity" hx-target="#log" hx-indicator="#spin">Run ShellCheck Sanity</button>
+      <button class="btn" hx-post="/run/preflight" hx-target="#log" hx-indicator="#spin">Run PreFlight Checks</button>
+      <span id="spin" class="htmx-indicator muted">Running...</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between; margin-top:0; margin-bottom:0.5rem;">
+      <strong>COMMAND OUTPUT</strong>
+      <button class="btn btn-off" onclick="document.getElementById('log').textContent=''">Clear</button>
+    </div>
+    <pre id="log">Ready. Select an action above to execute against {html.escape(str(BUILD_HOME))}.</pre>
+  </div>
+</div>
+</body>
+</html>"""
+
+@app.post("/toggle/{build_id}/{flag_name}", response_class=HTMLResponse)
+def toggle_flag(build_id: str, flag_name: str):
+    if flag_name not in {"DISABLE_FAIL_FAST", "ENABLE_DEBUG_TRACE"}:
+        return "Invalid flag"
+    flag_path = safe_build_dir(build_id) / flag_name
+    if flag_path.exists():
+        flag_path.unlink()
+    else:
+        flag_path.touch()
+    return render_flags_html(build_id)
+
+@app.post("/run/{action}", response_class=HTMLResponse)
+def run_action(action: str):
+    scripts = {
+        "smoke": BUILD_HOME / "helpers/development/RunSmokeTests.sh",
+        "sanity": BUILD_HOME / "helpers/development/SanityCheckToolkit.sh",
+        "preflight": BUILD_HOME / "initialisation/PreFlightChecks.sh",
+    }
+    target = scripts.get(action)
+    if not target or not target.is_file():
+        return html.escape(f"Script not found: {target}")
+    args = ["/bin/sh", str(target)] + ([str(BUILD_HOME)] if action == "smoke" else [])
+    res = subprocess.run(args, cwd=str(BUILD_HOME), capture_output=True, text=True)
+    output = clean_ansi(res.stdout + res.stderr)
+    return html.escape(f"$ {' '.join(args)} (exit={res.returncode})\n\n{output}")
+Use code with caution.
+
+2. Install & Run on Your Build Machine (3 Commands)
+
+sh
+python3 -m venv "${BUILD_HOME}/runtime/control-plane-env"
+"${BUILD_HOME}/runtime/control-plane-env/bin/pip" install fastapi uvicorn
+"${BUILD_HOME}/runtime/control-plane-env/bin/uvicorn" adt_control_plane:app --host 127.0.0.1 --port 8080
+Use code with caution.
+
+3. Open in Your Local Browser via SSH Tunnel
+
+From your local machine:
+sh
+ssh -p "${SSH_PORT}" -i "${BUILD_KEY}" -L 8080:127.0.0.1:8080 "${SERVER_USER}@${BUILD_MACHINE_IP}"
+Use code with caution.
+Then visit http://localhost:8080.
+Would you like to add live background streaming (SSE) for long-running deployments (ExpeditedAgileDeploymentToolkit.sh) or a live adt_task_locks viewer/release table next?
