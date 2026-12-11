@@ -70,7 +70,7 @@ then
 fi
 
 log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
-list_server_i_ds_script="${BUILD_HOME}/services/server/${CLOUDHOST}/ListServerIDs.sh"
+list_server_ids_script="${BUILD_HOME}/services/server/${CLOUDHOST}/ListServerIDs.sh"
 
 # Route status log entries to the centralized logging utility
 status()
@@ -88,24 +88,22 @@ fi
 
 server_type="${1}"
 
-# Locate and verify execution permissions on the provider-specific ID list script
-script_path="${list_server_i_ds_script}"
 
-if [ ! -f "${script_path}" ]
+if [ ! -f "${list_server_ids_script}" ]
 then
-	status "Error: Script not found at ${script_path}"
+	status "Error: Script not found at ${list_server_ids_script}"
 	exit 1
 fi
 
-if [ ! -x "${script_path}" ]
+if [ ! -x "${list_server_ids_script}" ]
 then
-	status "Error: Script at ${script_path} is not executable."
+	status "Error: Script at ${list_server_ids_script} is not executable."
 	exit 1
 fi
 
 # Execute the provider-specific ID query with errexit paused to capture its output and exit code
 set +e
-result="$("${script_path}" "${server_type}" 2>/dev/null)"
+result="$("${list_server_ids_script}" "${server_type}" 2>/dev/null)"
 exit_code="$?"
 set -e
 
