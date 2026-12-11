@@ -89,25 +89,21 @@ fi
 
 buildmachine_ip="${1}"
 
-
-# Locate and verify execution permissions on the provider-specific VPC validation script
-script_path="${check_build_machine_vpc_script}"
-
-if [ ! -f "${script_path}" ]
+if [ ! -f "${check_build_machine_vpc_script}" ]
 then
-	status "Error: Script not found at ${script_path}"
+	status "Error: Script not found at ${check_build_machine_vpc_script}"
 	exit 1
 fi
 
-if [ ! -x "${script_path}" ]
+if [ ! -x "${check_build_machine_vpc_script}" ]
 then
-	status "Error: Script at ${script_path} is not executable."
+	status "Error: Script at ${check_build_machine_vpc_script} is not executable."
 	exit 1
 fi
 
 # Execute the provider-specific VPC validation script with errexit paused to capture its status
 set +e
-"${script_path}" "${buildmachine_ip}"
+"${check_build_machine_vpc_script}" "${buildmachine_ip}"
 exit_code="$?"
 set -e
 
