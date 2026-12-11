@@ -88,24 +88,21 @@ fi
 
 server_type="${1}"
 
-# Locate and verify execution permissions on the provider-specific instance counter
-script_path="${number_of_servers_script}"
-
-if [ ! -f "${script_path}" ]
+if [ ! -f "${number_of_servers_script}" ]
 then
-	status "Error: Script not found at ${script_path}"
+	status "Error: Script not found at ${number_of_servers_script}"
 	exit 1
 fi
 
-if [ ! -x "${script_path}" ]
+if [ ! -x "${number_of_servers_script}" ]
 then
-	status "Error: Script at ${script_path} is not executable."
+	status "Error: Script at ${number_of_servers_script} is not executable."
 	exit 1
 fi
 
 # Execute the provider-specific instance counter with errexit paused to capture its exit code
 set +e
-"${script_path}" "${server_type}"
+"${number_of_servers_script}" "${server_type}"
 exit_code="$?"
 set -e
 
