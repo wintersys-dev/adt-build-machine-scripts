@@ -170,7 +170,6 @@ trap cleanup_dns_env EXIT INT TERM
 status "Generating new SSL certificate for the ${DNS_CHOICE} DNS service"
 
 load_credentials_script="${BUILD_HOME}/services/security/ssl/lego/${DNS_CHOICE}/LoadCredentials.sh"
-credentials_script="${load_credentials_script}"
 
 if [ ! -f "${load_credentials_script}" ]
 then
