@@ -67,7 +67,6 @@ then
 	exit 1
 fi
 
-var_helper="${get_variable_value_script}"
 log_helper="${log_status_messages_script}"
 hardcore_helper="${is_hardcore_build_script}"
 
