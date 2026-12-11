@@ -194,8 +194,6 @@ issue_with_failover()
 	fi
 }
 
-issue_script="${apply_override_and_issue_script}"
-
 if [ ! -f "${apply_override_and_issue_script}" ]
 then
 	status "Error: DNS credentials script not found at ${apply_override_and_issue_script}"
