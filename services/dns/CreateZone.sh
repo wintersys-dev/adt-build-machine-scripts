@@ -95,24 +95,21 @@ then
 	exit 1
 fi
 
-# Locate and verify execution permissions on the provider-specific CreateZone.sh script
-script_path="${create_zone_script}"
-
-if [ ! -f "${script_path}" ]
+if [ ! -f "${create_zone_script}" ]
 then
-	status "Error: Script not found at ${script_path}"
+	status "Error: Script not found at ${create_zone_script}"
 	exit 1
 fi
 
-if [ ! -x "${script_path}" ]
+if [ ! -x "${create_zone_script}" ]
 then
-	status "Error: Script at ${script_path} is not executable."
+	status "Error: Script at ${create_zone_script} is not executable."
 	exit 1
 fi
 
 # Invoke the provider-specific DNS zone creation script with errexit paused
 set +e
-"${script_path}" "${website_url}"
+"${create_zone_script}" "${website_url}"
 exit_code="$?"
 set -e
 
