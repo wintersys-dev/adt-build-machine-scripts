@@ -1,22 +1,6 @@
 
 Sat
 
-./adt-autoscaler-scripts/services/git/bitbucket/CloneRepository.sh:86:worker_script="${clone_repository_script}"
-./adt-autoscaler-scripts/services/git/bitbucket/ListRepository.sh:82:worker_script="${list_repository_script}"
-./adt-autoscaler-scripts/services/git/bitbucket/PushToRepository.sh:101:worker_script="${push_to_repository_script}"
-./adt-autoscaler-scripts/services/git/bitbucket/api/push_to_repository.sh:67:cli_script="${push_to_repository_script}"
-./adt-autoscaler-scripts/services/git/bitbucket/cli/create_repository.sh:64:api_script="${create_repository_script}"
-./adt-autoscaler-scripts/services/git/github/CloneRepository.sh:87:worker_script="${clone_repository_script}"
-./adt-autoscaler-scripts/services/git/github/ListRepository.sh:82:worker_script="${list_repository_script}"
-
-./adt-autoscaler-scripts/services/git/github/PushToRepository.sh:99:worker_script="${push_to_repository_script}"
-./adt-autoscaler-scripts/services/git/github/api/push_to_repository.sh:67:cli_script="${push_to_repository_script}"
-./adt-autoscaler-scripts/services/git/github/cli/create_repository.sh:64:api_script="${create_repository_script}"
-./adt-autoscaler-scripts/services/git/gitlab/CloneRepository.sh:87:worker_script="${clone_repository_script}"
-./adt-autoscaler-scripts/services/git/gitlab/ListRepository.sh:82:worker_script="${list_repository_script}"
-./adt-autoscaler-scripts/services/git/gitlab/PushToRepository.sh:101:worker_script="${push_to_repository_script}"
-./adt-autoscaler-scripts/services/git/gitlab/api/put_to_repository.sh:67:cli_script="${push_to_repository_script}"
-./adt-autoscaler-scripts/services/git/gitlab/cli/create_repository.sh:64:api_script="${create_repository_script}"
 ./adt-autoscaler-scripts/services/security/firewall/KnickersUp.sh:83:lockdown_script="${knickers_up_script}"
 ./adt-autoscaler-scripts/services/security/firewall/MonitorFirewall.sh:82:monitor_script="${monitor_firewall_script}"
 ./adt-autoscaler-scripts/services/server/GetOperatingSystemVersion.sh:65:extract_script="${extract_config_value_script}"
