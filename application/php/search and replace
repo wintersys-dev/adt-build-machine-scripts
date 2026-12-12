@@ -1,3 +1,53 @@
+Storing a small metadata file containing the original domain name inside your baseline .tar archive is a clean, self-contained pattern that makes any Wintersys ADT baseline completely portable without hardcoding source domains into your deployment scripts.
+
+1. When Creating the Baseline Archive
+
+Save the source domain (and optionally the protocol) into a plain-text metadata file (such as .baseline_domain or adt_baseline_meta.env) at the root of your webroot or staging directory right before packing the archive:
+bash
+# Record the source domain inside the baseline directory before tarring
+echo "BASELINE_DOMAIN=https://example.com" > /var/www/html/.adt_baseline_meta
+tar -czf cb-baseline.tar.gz -C /var/www/html .
+Use code with caution.
+
+2. When Deploying to a Customer's Domain
+
+During your ADT provisioning flow, extract the archive, read BASELINE_DOMAIN, safely escape dots for sed, run the domain swap across your SQL dump and config files, and remove the metadata file so it isn't exposed publicly:
+bash
+NEW_DOMAIN="customer-community.co.uk"
+WEBROOT="/var/www/html"
+SQL_DUMP="/tmp/baseline.sql"
+
+# 1. Extract the baseline archive
+tar -xzf cb-baseline.tar.gz -C "$WEBROOT"
+
+# 2. Read the original domain and remove the metadata file
+if [ -f "$WEBROOT/.adt_baseline_meta" ]; then
+    source "$WEBROOT/.adt_baseline_meta"
+    rm -f "$WEBROOT/.adt_baseline_meta"
+fi
+
+# 3. Escape dots in BASELINE_DOMAIN for safe regex matching
+ESCAPED_OLD_DOMAIN=$(printf '%s\n' "$BASELINE_DOMAIN" | sed 's/\./\\./g')
+
+# 4. Replace domain in SQL dump (before import) and Joomla/CB config files
+if [ -n "$BASELINE_DOMAIN" ] && [ "$BASELINE_DOMAIN" != "$NEW_DOMAIN" ]; then
+    sed -i -e "s|http://${ESCAPED_OLD_DOMAIN}|https://${NEW_DOMAIN}|g" \
+           -e "s|https://${ESCAPED_OLD_DOMAIN}|https://${NEW_DOMAIN}|g" \
+           -e "s|${ESCAPED_OLD_DOMAIN}|${NEW_DOMAIN}|g" "$SQL_DUMP"
+
+    sed -i "s|${ESCAPED_OLD_DOMAIN}|${NEW_DOMAIN}|g" "$WEBROOT/configuration.php"
+    [ -f "$WEBROOT/administrator/components/com_comprofiler/ue_config.php" ] && \
+        sed -i "s|${ESCAPED_OLD_DOMAIN}|${NEW_DOMAIN}|g" "$WEBROOT/administrator/components/com_comprofiler/ue_config.php"
+fi
+Use code with caution.
+
+Two Small Safeguards Worth Including
+
+• Always delete .adt_baseline_meta after reading it (or store it alongside the .sql dump outside the public webroot) so visitors can't browse to https://customer-community.co.uk and see your internal staging domain.
+• Guard against identical domains ([ "$BASELINE_DOMAIN" != "$NEW_DOMAIN" ]) so re-deployments or same-domain restores skip unnecessary sed passes.
+Would you like to expand .adt_baseline_meta to also record the CMS type (joomla, wordpress, drupal, moodle) so a single unified ADT deployment script automatically chooses between sed, wp search-replace, drush, or replace.php?
+
+
 To cleanly swap a baseline domain (old-domain.com) for a newly deployed domain (new-domain.com) during Wintersys ADT provisioning, you must handle both configuration files and serialized database strings safely. Never run a raw SQL REPLACE() across a full database dump—WordPress, Drupal, and Moodle store PHP serialized arrays and JSON blobs where changing string lengths without updating byte counts will corrupt settings and widgets.
 Below are the exact, scriptable CLI commands to drop into your Wintersys ADT post-deployment / cloud-init scripts for each CMS.
 
