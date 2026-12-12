@@ -1,4 +1,9 @@
 
+need to simplify api calls dns dbaas(does it need error code checking)
+forewlls and git also is it needee on autoscaler and also should I use printf insteqd of echo 
+on the build maxhine api calls.like the autoscaler
+
+
 put 
 UseTLS=YES in ssmtp
 and -o tls=yes in sendemail and test
