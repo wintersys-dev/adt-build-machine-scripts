@@ -1,21 +1,7 @@
 
 Sat
-./adt-autoscaler-scripts/services/server/linode/GetServerName.sh:81:extract_script="${extract_config_value_script}"
-./adt-autoscaler-scripts/services/server/linode/GetServerName.sh:112:list_script="${list_instances_script}"
-./adt-autoscaler-scripts/services/server/linode/GetServerPrivateIPAddressByPublicIPAddress.sh:81:extract_script="${extract_config_value_script}"
-./adt-autoscaler-scripts/services/server/linode/GetServerPrivateIPAddressByPublicIPAddress.sh:112:vpc_ips_script="${get_vpc_ips_script}"
-./adt-autoscaler-scripts/services/server/linode/GetServerPrivateIPAddresses.sh:89:list_ids_script="${list_server_i_ds_script}"
-./adt-autoscaler-scripts/services/server/linode/GetServerPrivateIPAddresses.sh:90:get_ips_script="${get_instance_ips_script}"
-./adt-autoscaler-scripts/services/server/linode/IsInstanceRunning.sh:89:extract_script="${extract_config_value_script}"
-./adt-autoscaler-scripts/services/server/linode/IsInstanceRunning.sh:106:list_script="${list_instances_script}"
-./adt-autoscaler-scripts/services/server/linode/ListServerIDs.sh:75:extract_script="${extract_config_value_script}"
-./adt-autoscaler-scripts/services/server/linode/ListServerIDs.sh:106:list_script="${list_instances_script}"
-./adt-autoscaler-scripts/services/server/linode/NumberOfServers.sh:89:extract_script="${extract_config_value_script}"
-./adt-autoscaler-scripts/services/server/linode/NumberOfServers.sh:106:list_script="${list_instances_script}"
-./adt-autoscaler-scripts/services/server/linode/ProvisionServer.sh:105:extract_script="${extract_config_value_script}"
-./adt-autoscaler-scripts/services/server/linode/api/create_instance.sh:99:extract_script="${extract_config_value_script}"
 
-Sun
+./adt-autoscaler-scripts/services/server/linode/api/create_instance.sh:99:extract_script="${extract_config_value_script}"
 ./adt-autoscaler-scripts/services/server/linode/api/create_vpc.sh:78:extract_script="${extract_config_value_script}"
 ./adt-autoscaler-scripts/services/server/linode/api/delete_instance.sh:78:extract_script="${extract_config_value_script}"
 ./adt-autoscaler-scripts/services/server/linode/api/get_instance_ips.sh:78:extract_script="${extract_config_value_script}"
