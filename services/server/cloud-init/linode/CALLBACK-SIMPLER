@@ -1,3 +1,28 @@
+ESSENTIAL NOTE CALLBACK MECHANISM
+
+CALLBACK_TOKEN is the shared secret password generated on your build machine (openssl rand -hex 24) that proves the incoming HTTPS request genuinely came from one of your webservers rather than a random port scanner on the internet.
+
+Why It's Needed (Even With HTTPS)
+
+• The certificate (adt.crt) lets the webserver verify the build machine's identity and encrypts the traffic.
+• The token (CALLBACK_TOKEN) lets the build machine verify the webserver's identity—without it, anyone who discovers port 8443 is open could send fake phase=build_complete messages to your listener.
+
+Where to Get the Value to Paste In
+
+When you run Part 1 on your build machine, it generates a random 48-character string (like a3f9c812e4b0...) and writes it to line 2 of /opt/adt/callback.sh:
+sh
+EXPECTED_TOKEN="a3f9c812e4b0..."
+Use code with caution.
+You copy that exact string into your cloud-init file:
+sh
+CALLBACK_TOKEN="a3f9c812e4b0..."
+Use code with caution.
+When curl sends -H "X-Token: ${CALLBACK_TOKEN}", /opt/adt/callback.sh checks that GOT_TOKEN matches EXPECTED_TOKEN before running any actions—and rejects everything else with 401 No.
+Would you like to inject both cert.pem and CALLBACK_TOKEN automatically from /opt/adt/ when your build machine generates the cloud-init user-data file so you never have to copy-paste them manually?
+
+
+
+
 Here is the complete, final solution—combining the minimal one-script socat HTTPS listener on the build machine with the IP-SAN self-signed certificate copied into cloud-init and verified via --cacert.
 
 Part 1: Build Machine Setup (Run Once)
