@@ -40,7 +40,7 @@ Sat
 ./adt-autoscaler-scripts/services/git/bitbucket/cli/create_repository.sh:64:api_script="${create_repository_script}"
 ./adt-autoscaler-scripts/services/git/github/CloneRepository.sh:87:worker_script="${clone_repository_script}"
 ./adt-autoscaler-scripts/services/git/github/ListRepository.sh:82:worker_script="${list_repository_script}"
-Sun
+
 ./adt-autoscaler-scripts/services/git/github/PushToRepository.sh:99:worker_script="${push_to_repository_script}"
 ./adt-autoscaler-scripts/services/git/github/api/push_to_repository.sh:67:cli_script="${push_to_repository_script}"
 ./adt-autoscaler-scripts/services/git/github/cli/create_repository.sh:64:api_script="${create_repository_script}"
@@ -90,7 +90,8 @@ Sun
 ./adt-autoscaler-scripts/services/server/linode/NumberOfServers.sh:106:list_script="${list_instances_script}"
 ./adt-autoscaler-scripts/services/server/linode/ProvisionServer.sh:105:extract_script="${extract_config_value_script}"
 ./adt-autoscaler-scripts/services/server/linode/api/create_instance.sh:99:extract_script="${extract_config_value_script}"
-Mon
+
+Sun
 ./adt-autoscaler-scripts/services/server/linode/api/create_vpc.sh:78:extract_script="${extract_config_value_script}"
 ./adt-autoscaler-scripts/services/server/linode/api/delete_instance.sh:78:extract_script="${extract_config_value_script}"
 ./adt-autoscaler-scripts/services/server/linode/api/get_instance_ips.sh:78:extract_script="${extract_config_value_script}"
@@ -111,8 +112,6 @@ Mon
 ./adt-autoscaler-scripts/services/server/linode/cli/list_vpcs.sh:73:extract_script="${extract_config_value_script}"
 ./adt-autoscaler-scripts/services/server/linode/cli/shutdown_instance.sh:79:extract_script="${extract_config_value_script}"
 
-
-Fri
 ./adt-database-scripts/services/cron/BackupFromCron.sh:80:backup_script="${backup_script}"
 ./adt-database-scripts/services/cron/PerformEmergencyRestorationFromCron.sh:78:list_script="${list_from_datastore_script}"
 ./adt-database-scripts/services/cron/PerformEmergencyRestorationFromCron.sh:108:restore_script="${emergency_restoration_script}"
@@ -156,7 +155,7 @@ Fri
 ./adt-database-scripts/services/security/firewall/KnickersUp.sh:83:lockdown_script="${knickers_up_script}"
 ./adt-database-scripts/services/security/firewall/MonitorFirewall.sh:82:monitor_script="${monitor_firewall_script}"
 
-Sat
+Mon
 ./adt-webserver-scripts/application/backup/Backup.sh:158:lock_script="${manage_task_lock_script}"
 ./adt-webserver-scripts/services/cron/BackupFromCron.sh:87:backup_script="${backup_script}"
 ./adt-webserver-scripts/services/cron/PerformEmergencyRestorationFromCron.sh:78:list_script="${list_from_datastore_script}"
@@ -198,7 +197,7 @@ Sat
 ./adt-webserver-scripts/services/git/bitbucket/ListRepository.sh:82:worker_script="${list_repository_script}"
 ./adt-webserver-scripts/services/git/bitbucket/PushToRepository.sh:101:worker_script="${push_to_repository_script}"
 ./adt-webserver-scripts/services/git/bitbucket/api/push_to_repository.sh:67:cli_script="${push_to_repository_script}"
-Sun
+
 ./adt-webserver-scripts/services/git/bitbucket/cli/create_repository.sh:64:api_script="${create_repository_script}"
 ./adt-webserver-scripts/services/git/github/CloneRepository.sh:87:worker_script="${clone_repository_script}"
 ./adt-webserver-scripts/services/git/github/ListRepository.sh:82:worker_script="${list_repository_script}"
