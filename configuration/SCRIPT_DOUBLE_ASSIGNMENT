@@ -1,14 +1,6 @@
 
 Sat
 
-./adt-autoscaler-scripts/services/dbaas/AdjustDBaaSFirewall.sh:175:list_script="${list_database_script}"
-./adt-autoscaler-scripts/services/dbaas/AdjustDBaaSFirewall.sh:216:adjust_script="${update_database_firewall_script}"
-./adt-autoscaler-scripts/services/dns/AddRecord.sh:78:script_path="${add_record_script}"
-./adt-autoscaler-scripts/services/dns/DeleteRecord.sh:79:script_path="${delete_record_script}"
-./adt-autoscaler-scripts/services/dns/DeleteRecordByIP.sh:78:script_path="${delete_record_by_ip_script}"
-./adt-autoscaler-scripts/services/dns/GetIPAddresses.sh:83:script_path="${get_ip_addresses_script}"
-./adt-autoscaler-scripts/services/dns/GetRecordID.sh:79:script_path="${get_record_id_script}"
-./adt-autoscaler-scripts/services/dns/GetZoneID.sh:76:script_path="${get_zone_id_script}"
 ./adt-autoscaler-scripts/services/email/SendEmail.sh:125:provider_script="${send_email_script}"
 ./adt-autoscaler-scripts/services/git/CloneRepository.sh:96:provider_script="${clone_repository_script}"
 ./adt-autoscaler-scripts/services/git/CreateRepository.sh:75:provider_script="${create_repository_script}"
