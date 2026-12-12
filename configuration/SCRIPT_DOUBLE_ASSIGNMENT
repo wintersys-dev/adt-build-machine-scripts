@@ -1,19 +1,3 @@
-
-Sat
-
-./adt-database-scripts/services/cron/BackupFromCron.sh:80:backup_script="${backup_script}"
-./adt-database-scripts/services/cron/PerformEmergencyRestorationFromCron.sh:78:list_script="${list_from_datastore_script}"
-./adt-database-scripts/services/cron/PerformEmergencyRestorationFromCron.sh:108:restore_script="${emergency_restoration_script}"
-./adt-database-scripts/services/cron/PerformEmergencyRestorationFromCron.sh:130:delete_script="${delete_from_datastore_script}"
-./adt-database-scripts/services/cron/SetupFirewallFromCron.sh:93:       firewall_script="${setup_firewall_script}"
-./adt-database-scripts/services/database/InitialiseDatabase.sh:82:      db_script="${initialise_maria_db_script}"
-./adt-database-scripts/services/database/InitialiseDatabase.sh:85:      db_script="${initialise_my_sqldb_script}"
-./adt-database-scripts/services/database/InitialiseDatabase.sh:88:      db_script="${initialise_postgres_db_script}"
-./adt-database-scripts/services/datastore/InitialiseDatastoreSettings.sh:86:perform_script="${perform_initialise_datastore_settings_script}"
-
-./adt-database-scripts/services/security/firewall/KnickersUp.sh:83:lockdown_script="${knickers_up_script}"
-./adt-database-scripts/services/security/firewall/MonitorFirewall.sh:82:monitor_script="${monitor_firewall_script}"
-
 Sun
 ./adt-webserver-scripts/application/backup/Backup.sh:158:lock_script="${manage_task_lock_script}"
 ./adt-webserver-scripts/services/cron/BackupFromCron.sh:87:backup_script="${backup_script}"
@@ -36,10 +20,10 @@ Sun
 ./adt-webserver-scripts/services/datastore/filesystems-sync/SyncWebrootDeltas.sh:66:extract_config_script="${extract_config_value_script}"
 ./adt-webserver-scripts/services/datastore/filesystems-sync/SyncWebrootDeltas.sh:67:task_lock_script="${manage_task_lock_script}"
 ./adt-webserver-scripts/services/datastore/filesystems-sync/heavyweight/FilesystemsSyncingController.sh:71:lock_script="${manage_task_lock_script}"
-
 ./adt-webserver-scripts/services/security/firewall/KnickersUp.sh:83:lockdown_script="${knickers_up_script}"
 ./adt-webserver-scripts/services/security/firewall/MonitorFirewall.sh:82:monitor_script="${monitor_firewall_script}"
 ./adt-webserver-scripts/services/security/whitelist/AllowAuthenticatorIPAddress.sh:81:allow_ip_script="${allow_ip_address_script}"
 ./adt-webserver-scripts/utilities/housekeeping/WarnAboutSSLExpiry.sh:104:send_email_script="${send_email_script}"
+
 
 run shellcheck against all repositories
