@@ -1,17 +1,6 @@
 
 Sat
 
-./adt-autoscaler-scripts/services/datastore/InitialiseDatastoreSettings.sh:86:perform_script="${perform_initialise_datastore_settings_script}"
-./adt-autoscaler-scripts/services/datastore/operations/DeleteFromDatastore.sh:78:resolver_script="${resolve_bucket_name_script}"
-./adt-autoscaler-scripts/services/datastore/operations/DeleteFromDatastore.sh:125:cache_script="${datastore_cache_script}"
-./adt-autoscaler-scripts/services/datastore/operations/GetFromDatastore.sh:83:cache_script="${datastore_cache_script}"
-./adt-autoscaler-scripts/services/datastore/operations/GetFromDatastore.sh:94:resolver_script="${resolve_bucket_name_script}"
-./adt-autoscaler-scripts/services/datastore/operations/ListFromDatastore.sh:82:cache_script="${datastore_cache_script}"
-./adt-autoscaler-scripts/services/datastore/operations/ListFromDatastore.sh:94:resolver_script="${resolve_bucket_name_script}"
-./adt-autoscaler-scripts/services/datastore/operations/MountDatastore.sh:76:resolver_script="${resolve_bucket_name_script}"
-./adt-autoscaler-scripts/services/datastore/operations/MoveDatastoreObject.sh:78:resolver_script="${resolve_bucket_name_script}"
-./adt-autoscaler-scripts/services/datastore/operations/PutToDatastore.sh:80:resolver_script="${resolve_bucket_name_script}"
-./adt-autoscaler-scripts/services/datastore/operations/PutToDatastore.sh:96:cache_script="${datastore_cache_script}"
 ./adt-autoscaler-scripts/services/dbaas/AdjustDBaaSFirewall.sh:175:list_script="${list_database_script}"
 ./adt-autoscaler-scripts/services/dbaas/AdjustDBaaSFirewall.sh:216:adjust_script="${update_database_firewall_script}"
 ./adt-autoscaler-scripts/services/dns/AddRecord.sh:78:script_path="${add_record_script}"
