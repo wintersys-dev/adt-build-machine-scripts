@@ -1,4 +1,4 @@
-!/bin/sh
+#!/bin/sh
 #: Name:        AddRecord.sh
 #: Purpose:     Provisions a new authoritative A-record within the Cloudflare DNS architecture.
 #: Author:      Peter Winter
