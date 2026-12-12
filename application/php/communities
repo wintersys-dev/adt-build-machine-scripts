@@ -1,0 +1,20 @@
+True Community
+Fluent Community
+
+No—Skool cannot run on Wintersys ADT, because Skool is a closed-source, proprietary Software-as-a-Service (SaaS) platform hosted exclusively on Skool's own cloud servers. There is no downloadable server software or self-hosted version of Skool.
+
+Why You Can't Self-Host Skool (and What to Offer Instead)
+
+• Closed SaaS Platform: Like Facebook Groups or Circle.so, you only rent an account on skool.com (typically $9–$99/month per group). You cannot export its application code to run on your own Linux servers.
+• Your Pitch to "Skool Alternatives" Customers: While you can't host Skool itself on ADT, building a "Skool-in-a-Box" self-hosted baseline on Wintersys ADT is actually a huge selling point. Many course creators and community builders love Skool's clean, distraction-free layout (Community Feed + Classroom + Calendar + Leaderboard) but hate paying $99/month per community or giving up ownership of their member data.
+
+Best Open-Source "Skool Clones" That Do Run on Wintersys ADT
+
+If you want to offer an autoscaling, self-hosted Skool equivalent on ADT:
+
+Platform	Stack	How Close It Feels to Skool	Public ADT Baseline Viability
+TrueCommunity	WordPress (PHP/MySQL + React)	Very Close. Built specifically as a lightweight, single-page React community + courses + gamification platform inspired by Skool/Circle.	High. Core plugin is 100% free on WordPress.org, so you can publish a public GitHub baseline today.
+FluentCommunity	WordPress (PHP/MySQL + Vue)	Very Close. Extremely fast SPA interface with spaces, courses, leaderboards, and chat—designed directly as a self-hosted Circle/Skool replacement.	High. Free core version is on WordPress.org; Pro adds courses/leaderboards (handled via private repo or user license key).
+Community Builder	Joomla (PHP/MySQL)	Deeper & More Modular. Closer to a customizable social network/membership portal than Skool's minimalist layout.	Medium–High. Free CB Core can be public; CB Quickstart works via private GitHub repo.
+
+Would you like to build a public "Self-Hosted Skool Alternative" ADT baseline using WordPress + TrueCommunity or FluentCommunity so you have an open-source, zero-licensing-friction showcase ready on GitHub right away?
