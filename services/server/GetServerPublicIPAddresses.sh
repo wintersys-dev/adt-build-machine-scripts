@@ -102,7 +102,7 @@ fi
 
 # Execute the provider-specific public IP resolver with errexit paused to capture its exit code
 set +e
-"${script_path}" "${server_type}"
+"${get_server_public_ip_addresses_script}" "${server_type}"
 exit_code="$?"
 set -e
 
