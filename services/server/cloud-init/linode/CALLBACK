@@ -1,0 +1,210 @@
+Here is the complete, 100% shell-native push callback setup using socat with TLS, pinned self-signed certificate verification, and key=value payloads—zero Python, zero jq, and zero external web servers.
+
+Part 1: Build Machine Setup (Run Once)
+
+
+1. Install socat and Generate Your Token + Self-Signed TLS Certificate
+
+Run this on your build machine to create /opt/adt, generate a strong bearer token, and generate a 10-year self-signed TLS certificate:
+sh
+apt-get update && apt-get install -y socat openssl
+mkdir -p /opt/adt
+chmod 750 /opt/adt
+
+# 1. Generate bearer token
+echo "CALLBACK_TOKEN=$(openssl rand -hex 32)" > /etc/default/adt-callback
+chmod 600 /etc/default/adt-callback
+
+# 2. Generate self-signed TLS cert (replace BUILD_MACHINE_IP with your build machine's IP)
+BUILD_MACHINE_IP="203.0.113.10"
+openssl req -x509 -newkey rsa:2048 -nodes -days 3650 \
+  -keyout /opt/adt/key.pem \
+  -out /opt/adt/cert.pem \
+  -subj "/CN=${BUILD_MACHINE_IP}" \
+  -addext "subjectAltName = IP:${BUILD_MACHINE_IP}"
+
+chmod 600 /opt/adt/key.pem
+chmod 644 /opt/adt/cert.pem
+Use code with caution.
+
+2. Create the HTTP Request Handler (/opt/adt/handle-callback.sh)
+
+socat passes each incoming HTTPS request to this script via stdin:
+sh
+#!/bin/sh
+. /etc/default/adt-callback
+
+CONTENT_LENGTH=0
+AUTH_HEADER=""
+REQUEST_LINE=""
+
+IFS= read -r REQUEST_LINE
+REQUEST_LINE=$(printf '%s' "${REQUEST_LINE}" | tr -d '\r')
+
+while IFS= read -r line
+do
+	line=$(printf '%s' "${line}" | tr -d '\r')
+	[ -z "${line}" ] && break
+	case "${line}" in
+		Authorization:*|authorization:*)
+			AUTH_HEADER="${line#*: }"
+			;;
+		Content-Length:*|content-length:*)
+			CONTENT_LENGTH="${line#*: }"
+			;;
+	esac
+done
+
+case "${REQUEST_LINE}" in
+	"POST /cloudinit/callback HTTP/"*) ;;
+	*)
+		printf 'HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n'
+		exit 0
+		;;
+esac
+
+if [ "${AUTH_HEADER}" != "Bearer ${CALLBACK_TOKEN}" ]
+then
+	printf 'HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\nConnection: close\r\n\r\n'
+	exit 0
+fi
+
+if [ "${CONTENT_LENGTH}" -gt 0 ] 2>/dev/null && [ "${CONTENT_LENGTH}" -le 4096 ]
+then
+	BODY=$(dd bs=1 count="${CONTENT_LENGTH}" 2>/dev/null)
+else
+	printf 'HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n'
+	exit 0
+fi
+
+printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(printf '%s' "${BODY}" | tr '\n' ' ')" >> /var/log/adt-callbacks.log
+/opt/adt/on-phase-callback.sh "${BODY}" >/dev/null 2>&1 &
+
+printf 'HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 3\r\nConnection: close\r\n\r\nok\n'
+Use code with caution.
+
+3. Create Your Phase Action Script (/opt/adt/on-phase-callback.sh)
+
+Because the payload is newline-separated key=value pairs, this script parses instance_id, ip, phase, and status using pure POSIX parameter expansion—safely ignoring any unexpected keys:
+sh
+#!/bin/sh
+RAW_BODY="$1"
+
+INSTANCE_ID=""
+SERVER_IP=""
+PHASE=""
+STATUS=""
+
+# Parse line-by-line key=value pairs safely without eval
+while IFS='=' read -r key val
+do
+	case "${key}" in
+		instance_id) INSTANCE_ID="${val}" ;;
+		ip)          SERVER_IP="${val}" ;;
+		phase)       PHASE="${val}" ;;
+		status)      STATUS="${val}" ;;
+	esac
+done <<EOF
+${RAW_BODY}
+EOF
+
+case "${PHASE}:${STATUS}" in
+	bootstrap_started:ok)
+		echo "[$(date -u +%H:%M:%S)] Started: ${SERVER_IP} (${INSTANCE_ID})" >> /var/log/adt-build-events.log
+		;;
+	packages_installed:ok)
+		echo "[$(date -u +%H:%M:%S)] Packages ready: ${SERVER_IP} (${INSTANCE_ID})" >> /var/log/adt-build-events.log
+		;;
+	build_complete:ok)
+		echo "[$(date -u +%H:%M:%S)] Build complete: ${SERVER_IP} (${INSTANCE_ID})" >> /var/log/adt-build-events.log
+		# Add post-build ADT automation here (e.g., DNS update or health check)
+		;;
+	*:failed)
+		echo "[$(date -u +%H:%M:%S)] FAILED at ${PHASE}: ${SERVER_IP} (${INSTANCE_ID})" >> /var/log/adt-build-events.log
+		# Add ADT SendEmail.sh alert call here
+		;;
+esac
+Use code with caution.
+Make both scripts executable and enable the systemd service:
+sh
+chmod 750 /opt/adt/handle-callback.sh /opt/adt/on-phase-callback.sh
+
+cat <<'EOF' > /etc/systemd/system/adt-callback.service
+[Unit]
+Description=ADT Shell Callback Listener
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/socat OPENSSL-LISTEN:8443,cert=/opt/adt/cert.pem,key=/opt/adt/key.pem,verify=0,fork,reuseaddr EXEC:/opt/adt/handle-callback.sh
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+systemctl daemon-reload
+systemctl enable --now adt-callback.service
+Use code with caution.
+(Remember to open TCP port 8443 inbound on your build machine's firewall while keeping SSH port ${BUILDMACHINE_SSH_PORT} locked to your LAPTOP_IP.)
+
+Part 2: Webserver cloud-init Configuration
+
+Inject /opt/adt/cert.pem and your CALLBACK_TOKEN into the webserver's cloud-init template so curl --cacert verifies your build machine's certificate without needing a public domain name:
+yaml
+#cloud-config
+write_files:
+  - path: /etc/adt-callback.crt
+    permissions: '0644'
+    content: |
+      -----BEGIN CERTIFICATE-----
+      <PASTE_CONTENTS_OF_/opt/adt/cert.pem_HERE>
+      -----END CERTIFICATE-----
+
+runcmd:
+  - |
+    BUILD_MACHINE_IP="203.0.113.10"
+    CALLBACK_TOKEN="<PASTE_CALLBACK_TOKEN_HERE>"
+
+    notify_phase() {
+      PHASE="$1"
+      STATUS="$2"
+      INSTANCE_ID=$(cloud-init query instance_id 2>/dev/null || hostname)
+      IP_ADDR=$(hostname -I | awk '{print $1}')
+
+      printf 'instance_id=%s\nip=%s\nphase=%s\nstatus=%s\n' \
+        "${INSTANCE_ID}" "${IP_ADDR}" "${PHASE}" "${STATUS}" | \
+        curl -sS -X POST "https://${BUILD_MACHINE_IP}:8443/cloudinit/callback" \
+          --cacert /etc/adt-callback.crt \
+          --retry 5 --retry-delay 2 --max-time 10 \
+          -H "Content-Type: text/plain" \
+          -H "Authorization: Bearer ${CALLBACK_TOKEN}" \
+          --data-binary @- || true
+    }
+
+    notify_phase "bootstrap_started" "ok"
+
+    # Phase 1: Core packages & firewall
+    /root/adt/installscripts/InstallCore.sh && notify_phase "packages_installed" "ok" || { notify_phase "packages_installed" "failed"; exit 1; }
+
+    # Phase 2: Webserver & application setup
+    /root/adt/webserver/ConfigureWebserver.sh && notify_phase "webserver_configured" "ok" || { notify_phase "webserver_configured" "failed"; exit 1; }
+
+    # Phase 3: Build complete
+    notify_phase "build_complete" "ok"
+Use code with caution.
+
+Quick Test Command
+
+You can verify the whole pipeline from any shell before running a full server build:
+sh
+printf 'instance_id=test-01\nip=10.0.0.5\nphase=build_complete\nstatus=ok\n' | \
+  curl -sS -X POST "https://203.0.113" \
+    --cacert /opt/adt/cert.pem \
+    -H "Content-Type: text/plain" \
+    -H "Authorization: Bearer $(cut -d= -f2 /etc/default/adt-callback)" \
+    --data-binary @-
+Use code with caution.
+Would you like to inject cert.pem and CALLBACK_TOKEN dynamically from your ADT build script when generating the cloud-init user-data file, or wire SendEmail.sh into on-phase-callback.sh for failed build alerts?
