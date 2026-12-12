@@ -1,3 +1,55 @@
+Yes—you can create both the admin account and the permanent universal token completely non-interactively using Beszel's environment variables (USER_EMAIL and USER_PASSWORD) on first startup, followed by a quick curl call to its built-in PocketBase API. [1] (https://beszel.dev/guide/environment-variables?googsrc=ai-uk), [2] (https://github.com/henrygd/beszel/discussions/1512?googsrc=ai-uk)
+
+1. Pre-Seed the Admin Account via Systemd
+
+Beszel automatically creates the first admin user on a fresh install if USER_EMAIL and USER_PASSWORD are set when the Hub starts. [1] (https://beszel.dev/guide/environment-variables?googsrc=ai-uk)
+1. Install the Hub binary (without starting it yet, or stop it immediately after):bash
+curl -sL https://beszel.dev -o /tmp/install-hub.sh && chmod +x /tmp/install-hub.sh && sudo /tmp/install-hub.sh
+sudo systemctl stop beszel-hub
+Use code with caution.
+2. Add the admin credentials via a systemd drop-in override so they survive future updates:bash
+sudo mkdir -p /etc/systemd/system/beszel-hub.service.d
+cat << 'EOF' | sudo tee /etc/systemd/system/beszel-hub.service.d/override.conf
+[Service]
+Environment="USER_EMAIL=admin@yourdomain.com"
+Environment="USER_PASSWORD=YourStrongPasswordHere123!"
+EOF
+
+sudo systemctl daemon-reload
+sudo systemctl start beszel-hub
+Use code with caution.
+(Note: These variables only apply to a brand-new database and are safely ignored on subsequent restarts.) [1] (https://zap-hosting.com/en/help/articles/set-up-beszel-linux-vps-server-container-monitoring?googsrc=ai-uk), [2] (https://beszel.dev/guide/environment-variables?googsrc=ai-uk)
+
+2. Enable the Universal Token & Fetch the Public Key via API
+
+Once the Hub service is running, you can authenticate against its API, enable the universal token, and print out both the Public Key and Universal Token for your Wintersys ADT scripts: [1] (https://github.com/henrygd/beszel/discussions/1512?googsrc=ai-uk)
+bash
+HUB_URL="http://127.0.0.1:8090"
+EMAIL="admin@yourdomain.com"
+PASS="YourStrongPasswordHere123!"
+
+# 1. Authenticate to get a Bearer token (requires jq: apt-get install -y jq)
+AUTH_TOKEN=$(curl -s -X POST "$HUB_URL/api/collections/users/auth-with-password" \
+  -H "Content-Type: application/json" \
+  -d "{\"identity\":\"$EMAIL\",\"password\":\"$PASS\"}" | jq -r '.token')
+
+# 2. Fetch the Hub's Public Key
+BESZEL_KEY=$(curl -s -H "Authorization: Bearer $AUTH_TOKEN" \
+  "$HUB_URL/api/beszel/getkey" | jq -r '.key')
+
+# 3. Enable and retrieve the Universal Token
+BESZEL_TOKEN=$(curl -s -H "Authorization: Bearer $AUTH_TOKEN" \
+  "$HUB_URL/api/beszel/universal-token?enable=1" | jq -r '.token')
+
+echo "BESZEL_KEY=\"$BESZEL_KEY\""
+echo "BESZEL_TOKEN=\"$BESZEL_TOKEN\""
+Use code with caution.
+• Making the token permanent across Hub restarts: By default, a universal token enabled via the UI or API resets if the Hub restarts unless toggled to permanent in the UI. If you want your ADT fleet to keep registering even after a Hub reboot without touching the UI, you can either save BESZEL_TOKEN into your ADT configuration/secrets store once, or trigger /api/beszel/universal-token?enable=1 in an ExecStartPost hook on beszel-hub.service if you re-provision nodes dynamically. [1] (https://docs.elfhosted.com/app/beszel/?googsrc=ai-uk)
+If you'd like to automate this directly into Wintersys ADT's provisioning flow, let me know:
+• Whether your ADT Build Machine provisions the Hub or if the Hub runs on a separate VPS
+• If you'd like a complete bootstrap script that installs jq, sets up the Hub, and exports the key/token to a file for ADT to inject into new webservers
+
+
 To deploy Beszel as single binaries on Ubuntu and Debian for your Wintersys ADT fleet, install the Hub once on a persistent server and add the Agent install snippet to your ADT build/cloud-init scripts using a Permanent Universal Token so autoscaled nodes register automatically. [1] (https://beszel.dev/guide/hub-installation?googsrc=ai-uk), [2] (https://docs.elfhosted.com/app/beszel/?googsrc=ai-uk)
 
 1. Install the Beszel Hub (Persistent Server)
