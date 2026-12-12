@@ -1,4 +1,4 @@
-!/bin/sh
+#!/bin/sh
 #: Name:        FinaliseBuildProcessing.sh
 #: Purpose:     Wintersys Agile Deployment Toolkit script (FinaliseBuildProcessing.sh).
 #: Author:      Peter Winter
