@@ -1,0 +1,130 @@
+Here is the complete, final solution—combining the minimal one-script socat HTTPS listener on the build machine with the IP-SAN self-signed certificate copied into cloud-init and verified via --cacert.
+
+Part 1: Build Machine Setup (Run Once)
+
+Replace 203.0.113.10 with your build machine's actual IP address, then run this block once:
+sh
+BUILD_MACHINE_IP="203.0.113.10"
+
+apt-get update && apt-get install -y socat openssl
+mkdir -p /opt/adt && chmod 750 /opt/adt
+
+# 1. Generate self-signed TLS cert with IP SubjectAltName so --cacert validates the IP
+openssl req -x509 -newkey rsa:2048 -nodes -days 3650 \
+  -keyout /opt/adt/key.pem \
+  -out /opt/adt/cert.pem \
+  -subj "/CN=${BUILD_MACHINE_IP}" \
+  -addext "subjectAltName = IP:${BUILD_MACHINE_IP}"
+
+chmod 600 /opt/adt/key.pem
+chmod 644 /opt/adt/cert.pem
+
+# 2. Generate secret callback token
+TOKEN=$(openssl rand -hex 24)
+echo "CALLBACK_TOKEN=${TOKEN}"
+
+# 3. Create the single-file callback handler
+cat <<EOF > /opt/adt/callback.sh
+#!/bin/sh
+EXPECTED_TOKEN="${TOKEN}"
+
+read -r REQ
+while IFS= read -r line; do
+	line=\$(printf '%s' "\${line}" | tr -d '\r')
+	[ -z "\${line}" ] && break
+	case "\${line}" in
+		X-Token:*|x-token:*) GOT_TOKEN="\${line#*: }" ;;
+		Content-Length:*|content-length:*) LEN="\${line#*: }" ;;
+	esac
+done
+
+[ "\${GOT_TOKEN}" = "\${EXPECTED_TOKEN}" ] || { printf 'HTTP/1.1 401 No\r\n\r\n'; exit 0; }
+BODY=\$(dd bs=1 count="\${LEN:-0}" 2>/dev/null)
+printf '%s %s\n' "\$(date -u +%Y-%m-%dT%H:%M:%SZ)" "\${BODY}" >> /var/log/adt-callbacks.log
+
+# --- YOUR PHASE ACTIONS GO HERE ---
+case "\${BODY}" in
+	*phase=packages_installed*status=ok*)
+		echo "Packages ready: \${BODY}" >> /var/log/adt-build-events.log
+		;;
+	*phase=build_complete*status=ok*)
+		echo "Build finished: \${BODY}" >> /var/log/adt-build-events.log
+		;;
+	*status=failed*)
+		echo "Build FAILED: \${BODY}" >> /var/log/adt-build-events.log
+		;;
+esac
+
+printf 'HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok'
+EOF
+
+chmod 700 /opt/adt/callback.sh
+
+# 4. Run socat HTTPS listener via systemd
+cat <<'EOF' > /etc/systemd/system/adt-callback.service
+[Unit]
+Description=ADT HTTPS Shell Callback Listener
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/socat OPENSSL-LISTEN:8443,cert=/opt/adt/cert.pem,key=/opt/adt/key.pem,verify=0,fork,reuseaddr EXEC:/opt/adt/callback.sh
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+systemctl daemon-reload
+systemctl enable --now adt-callback.service
+Use code with caution.
+(Remember to allow inbound TCP port 8443 on your build machine's firewall.)
+
+Part 2: Webserver cloud-init Configuration
+
+Paste the contents of /opt/adt/cert.pem into write_files and the printed CALLBACK_TOKEN into runcmd:
+yaml
+#cloud-config
+write_files:
+  - path: /etc/adt.crt
+    permissions: '0644'
+    content: |
+      -----BEGIN CERTIFICATE-----
+      <PASTE_/opt/adt/cert.pem_CONTENT_HERE>
+      -----END CERTIFICATE-----
+
+runcmd:
+  - |
+    BUILD_MACHINE_IP="203.0.113.10"
+    CALLBACK_TOKEN="<PASTE_CALLBACK_TOKEN_HERE>"
+
+    notify_phase() {
+      curl -fsS -X POST "https://${BUILD_MACHINE_IP}:8443" \
+        --cacert /etc/adt.crt \
+        --retry 5 --retry-delay 2 --max-time 10 \
+        -H "X-Token: ${CALLBACK_TOKEN}" \
+        -d "ip=$(hostname -I | awk '{print $1}')&phase=$1&status=$2" || true
+    }
+
+    # Phase 1
+    /root/adt/installscripts/InstallCore.sh \
+      && notify_phase "packages_installed" "ok" \
+      || { notify_phase "packages_installed" "failed"; exit 1; }
+
+    # Phase 2
+    /root/adt/webserver/ConfigureWebserver.sh \
+      && notify_phase "build_complete" "ok" \
+      || { notify_phase "build_complete" "failed"; exit 1; }
+Use code with caution.
+
+Quick Verification Command
+
+Run this on your build machine right after setup to confirm TLS, --cacert IP validation, token auth, and logging all work end-to-end:
+sh
+curl -fsS -X POST "https://203.0.113.10:8443" \
+  --cacert /opt/adt/cert.pem \
+  -H "X-Token: $(awk -F'"' '/EXPECTED_TOKEN=/{print $2}' /opt/adt/callback.sh)" \
+  -d "ip=10.0.0.5&phase=build_complete&status=ok"
+Use code with caution.
+Would you like to call it a night, or check how to auto-inject /opt/adt/cert.pem into your cloud-init template using sed/awk during build time?
