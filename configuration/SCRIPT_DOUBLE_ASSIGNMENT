@@ -1,8 +1,6 @@
 
 Sat
 
-./adt-autoscaler-scripts/services/security/firewall/KnickersUp.sh:83:lockdown_script="${knickers_up_script}"
-./adt-autoscaler-scripts/services/security/firewall/MonitorFirewall.sh:82:monitor_script="${monitor_firewall_script}"
 ./adt-autoscaler-scripts/services/server/GetOperatingSystemVersion.sh:65:extract_script="${extract_config_value_script}"
 ./adt-autoscaler-scripts/services/server/GetOperatingSystemVersion.sh:124:              os_name_script="${get_os_name_script}"
 ./adt-autoscaler-scripts/services/server/GetServerName.sh:80:extract_script="${extract_config_value_script}"
