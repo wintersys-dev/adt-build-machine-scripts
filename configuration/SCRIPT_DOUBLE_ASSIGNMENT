@@ -1,12 +1,6 @@
 
 Sat
 
-./adt-autoscaler-scripts/services/email/SendEmail.sh:125:provider_script="${send_email_script}"
-./adt-autoscaler-scripts/services/git/CloneRepository.sh:96:provider_script="${clone_repository_script}"
-./adt-autoscaler-scripts/services/git/CreateRepository.sh:75:provider_script="${create_repository_script}"
-./adt-autoscaler-scripts/services/git/GetProviderURL.sh:59:provider_script="${get_provider_url_script}"
-./adt-autoscaler-scripts/services/git/ListRepository.sh:80:provider_script="${list_repository_script}"
-./adt-autoscaler-scripts/services/git/PushToRepository.sh:87:provider_script="${push_to_repository_script}"
 ./adt-autoscaler-scripts/services/git/bitbucket/CloneRepository.sh:86:worker_script="${clone_repository_script}"
 ./adt-autoscaler-scripts/services/git/bitbucket/ListRepository.sh:82:worker_script="${list_repository_script}"
 ./adt-autoscaler-scripts/services/git/bitbucket/PushToRepository.sh:101:worker_script="${push_to_repository_script}"
