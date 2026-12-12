@@ -59,21 +59,6 @@ Sun
 ./adt-webserver-scripts/services/datastore/filesystems-sync/heavyweight/FilesystemsSyncingController.sh:71:lock_script="${manage_task_lock_script}"
 
 
-
-./adt-webserver-scripts/services/datastore/operations/DeleteFromDatastore.sh:78:resolver_script="${resolve_bucket_name_script}"
-./adt-webserver-scripts/services/datastore/operations/DeleteFromDatastore.sh:125:cache_script="${datastore_cache_script}"
-./adt-webserver-scripts/services/datastore/operations/GetFromDatastore.sh:83:cache_script="${datastore_cache_script}"
-./adt-webserver-scripts/services/datastore/operations/GetFromDatastore.sh:94:resolver_script="${resolve_bucket_name_script}"
-./adt-webserver-scripts/services/datastore/operations/ListFromDatastore.sh:82:cache_script="${datastore_cache_script}"
-./adt-webserver-scripts/services/datastore/operations/ListFromDatastore.sh:94:resolver_script="${resolve_bucket_name_script}"
-./adt-webserver-scripts/services/datastore/operations/MountDatastore.sh:76:resolver_script="${resolve_bucket_name_script}"
-./adt-webserver-scripts/services/datastore/operations/MoveDatastoreObject.sh:78:resolver_script="${resolve_bucket_name_script}"
-./adt-webserver-scripts/services/datastore/operations/PutToDatastore.sh:80:resolver_script="${resolve_bucket_name_script}"
-./adt-webserver-scripts/services/datastore/operations/PutToDatastore.sh:96:cache_script="${datastore_cache_script}"
-
-./adt-webserver-scripts/services/email/SendEmail.sh:125:provider_script="${send_email_script}"
-
-
 ./adt-webserver-scripts/services/git/CloneRepository.sh:96:provider_script="${clone_repository_script}"
 ./adt-webserver-scripts/services/git/CreateRepository.sh:75:provider_script="${create_repository_script}"
 ./adt-webserver-scripts/services/git/GetProviderURL.sh:59:provider_script="${get_provider_url_script}"
