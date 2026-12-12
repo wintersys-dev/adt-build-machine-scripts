@@ -1,0 +1,29 @@
+To deploy Beszel as single binaries on Ubuntu and Debian for your Wintersys ADT fleet, install the Hub once on a persistent server and add the Agent install snippet to your ADT build/cloud-init scripts using a Permanent Universal Token so autoscaled nodes register automatically. [1] (https://beszel.dev/guide/hub-installation?googsrc=ai-uk), [2] (https://docs.elfhosted.com/app/beszel/?googsrc=ai-uk)
+
+1. Install the Beszel Hub (Persistent Server)
+
+Run this once on your persistent monitoring VPS or ADT build machine (never on an autoscaled webserver):
+bash
+curl -sL https://beszel.dev -o /tmp/install-hub.sh && chmod +x /tmp/install-hub.sh && sudo /tmp/install-hub.sh
+Use code with caution.
+• Access the UI: Open http://<hub-ip>:8090 in your browser and create your admin account. (Tip: Put Caddy or NGINX in front of port 8090 with HTTPS so agent WebSockets and your login stay encrypted.)
+• Generate your ADT Auto-Registration Token: Go to Settings -> Tokens & Fingerprints, enable the Universal Token, and set it to Permanent. Copy both the Token and the Public Key. [1] (https://galaxy.ansible.com/ui/repo/published/community/beszel/content/role/agent/?googsrc=ai-uk), [2] (https://beszel.dev/guide/getting-started?googsrc=ai-uk), [3] (https://beszel.dev/guide/hub-installation?googsrc=ai-uk), [4] (https://marketplace.microsoft.com/en-il/product/cloudimg1647283583153.beszel-ubuntu-24-04?googsrc=ai-uk), [5] (https://docs.elfhosted.com/app/beszel/?googsrc=ai-uk)
+
+2. Add the Agent to Your Wintersys ADT Scripts
+
+Drop the snippet below into your ADT post-install / cloud-init scripts (for webservers, databases, and autoscaler nodes). It works identically on Ubuntu and Debian, creates a locked-down beszel system user, installs the systemd service, and dials outbound to your Hub over WebSockets so no inbound firewall ports are needed on your fleet: [1] (https://computingforgeeks.com/install-beszel-server-monitoring/?googsrc=ai-uk)
+bash
+BESZEL_HUB_URL="http://<hub-ip-or-domain>:8090"
+BESZEL_KEY="<paste-your-public-key>"
+BESZEL_TOKEN="<paste-your-permanent-universal-token>"
+
+curl -sL https://get.beszel.dev -o /tmp/install-agent.sh && chmod +x /tmp/install-agent.sh
+sudo /tmp/install-agent.sh -k "$BESZEL_KEY" -t "$BESZEL_TOKEN" -url "$BESZEL_HUB_URL"
+rm -f /tmp/install-agent.sh
+Use code with caution.
+• Firewall rule: Only your Hub needs inbound port 8090 (or 443 if behind a reverse proxy) open to your fleet's IP range. Your ADT web and database servers require zero inbound changes.
+• Optional custom naming: If you want nodes to appear with a role prefix in the dashboard, export SYSTEM_NAME="web-$(hostname)" before running /tmp/install-agent.sh. [1] (https://beszel.dev/guide/environment-variables?googsrc=ai-uk), [2] (https://dev.to/vultr/deploying-beszel-open-source-lightweight-server-monitoring-platform-3k2j?googsrc=ai-uk), [3] (https://computingforgeeks.com/install-beszel-server-monitoring/?googsrc=ai-uk)
+If you'd like help taking this a step further, let me know:
+• Whether you want a Caddy or NGINX reverse proxy config to secure the Hub over HTTPS
+• If you'd like to configure webhook/email alerts when an ADT node spikes in CPU or disk usage
+I can provide the exact config snippets for your setup.
