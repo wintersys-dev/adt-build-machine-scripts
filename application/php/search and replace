@@ -1,0 +1,120 @@
+To cleanly swap a baseline domain (old-domain.com) for a newly deployed domain (new-domain.com) during Wintersys ADT provisioning, you must handle both configuration files and serialized database strings safely. Never run a raw SQL REPLACE() across a full database dump—WordPress, Drupal, and Moodle store PHP serialized arrays and JSON blobs where changing string lengths without updating byte counts will corrupt settings and widgets.
+Below are the exact, scriptable CLI commands to drop into your Wintersys ADT post-deployment / cloud-init scripts for each CMS.
+
+1. WordPress (Using WP-CLI)
+
+WordPress stores URLs inside PHP serialized arrays (wp_options, wp_postmeta). Always use wp search-replace, which automatically deserializes, replaces, and re-serializes strings with updated byte counts.
+bash
+cd /var/www/html
+
+# 1. Update core siteurl/home and serialized database tables
+wp search-replace "https://old-domain.com" "https://new-domain.com" --all-tables --precise --allow-root
+
+# 2. Catch any protocol-relative or bare domain references
+wp search-replace "old-domain.com" "new-domain.com" --all-tables --precise --allow-root
+
+# 3. Flush object/rewrite caches
+wp cache flush --allow-root
+wp rewrite flush --allow-root
+Use code with caution.
+(Note: If WP_HOME or WP_SITEURL are hardcoded in wp-config.php, update those constants via wp config set WP_HOME 'https://new-domain.com' --allow-root first.)
+
+2. Joomla (Config File + SQL/CLI)
+
+Joomla rarely hardcodes its domain in core tables, relying instead on configuration.php and relative internal paths—though third-party extensions (like Community Builder or page builders) occasionally store absolute URLs in content or config tables.
+bash
+cd /var/www/html
+
+# 1. Update $live_site (if set) and cookie_domain in configuration.php
+chmod 644 configuration.php
+sed -i "s|public \$live_site = '.*';|public \$live_site = '';|g" configuration.php
+sed -i "s|old-domain.com|new-domain.com|g" configuration.php
+chmod 444 configuration.php
+
+# 2. Clear Joomla system cache via CLI (Joomla 4/5)
+php cli/joomla.php cache:clean
+Use code with caution.
+(Tip: If you have specific content tables with hardcoded links, run targeted SQL UPDATE statements on #__content or extension tables rather than global serialized replacements, as Joomla primarily uses JSON rather than PHP serialization.)
+
+3. Drupal (Using Drush + settings.php)
+
+Modern Drupal (9/10/11) stores configuration in serialized blobs inside the config table and enforces host security via trusted_host_patterns in settings.php.
+bash
+cd /var/www/html
+
+# 1. Update trusted_host_patterns in settings.php
+chmod 644 web/sites/default/settings.php
+sed -i "s|old-domain\.com|new-domain\.com|g" web/sites/default/settings.php
+chmod 444 web/sites/default/settings.php
+
+# 2. Safe serialized search-and-replace across the database via Drush
+vendor/bin/drush search-replace "old-domain.com" "new-domain.com" --all-tables
+
+# 3. Rebuild Drupal caches and router
+vendor/bin/drush cr
+Use code with caution.
+(Note: If the search-replace Drush command isn't bundled in your baseline, install drupal/search_replace via Composer into your baseline once so it's always available for automated deploys.)
+
+4. Moodle (Built-In CLI replace.php + config.php)
+
+Moodle includes an official, serialization-safe CLI replacement script (admin/cli/replace.php) specifically built for cloning and deploying baselines across domains.
+bash
+cd /var/www/html
+
+# 1. Update $CFG->wwwroot in config.php
+sed -i "s|https://old-domain.com|https://new-domain.com|g" config.php
+
+# 2. Run Moodle's native database URL replacement tool (handles serialized data safely)
+php admin/cli/replace.php --search="https://old-domain.com" --replace="https://new-domain.com" --non-interactive
+
+# 3. Purge all Moodle caches
+php admin/cli/purge_caches.php
+Use code with caution.
+
+Quick Summary for Your ADT Baseline Scripts
+
+
+CMS	Primary Config File	Safe DB Replacement Tool	Cache Clear Command
+WordPress	wp-config.php	wp search-replace --all-tables --precise	wp cache flush
+Joomla	configuration.php	Targeted SQL UPDATE (JSON-safe)	php cli/joomla.php cache:clean
+Drupal	settings.php (trusted_host_patterns)	drush search-replace	drush cr
+Moodle	config.php ($CFG->wwwroot)	php admin/cli/replace.php --non-interactive	php admin/cli/purge_caches.php
+
+If you'd like to wire this cleanly into Wintersys ADT's deployment lifecycle, let me know:
+• Whether your baseline database dump is imported on the Database node or via the Webserver node during provisioning
+• If you also need to handle HTTP-to-HTTPS protocol swaps or subpath-to-root domain migrations
+I can combine these into a single auto-detecting bash snippet for your ADT scripts.
+
+
+No, your baseline solution will definitely still work for Community Builder! You do not need a special serialization-safe search-and-replace tool for Joomla/Community Builder like you do for WordPress, because Joomla and Community Builder store data as JSON or plain strings—not PHP serialized byte-counted arrays.
+That means standard SQL UPDATE queries (or even sed on a SQL dump before importing) work cleanly without corrupting settings or user profiles.
+
+Why Community Builder Is Safe for Direct SQL Replacement
+
+• JSON instead of PHP serialization: Modern Joomla (#__extensions, #__modules) and Community Builder (#__comprofiler_plugin, #__comprofiler_fields) store parameters as JSON strings ({"param":"value"}). Unlike PHP serialization (s:14:"old-domain.com"), JSON does not track character byte lengths—so swapping old-domain.com for new-domain.com never breaks the data structure.
+• Relative paths by default: Community Builder stores user avatars, canvas images, and gallery files as relative filenames (e.g., 123_abc.jpg) rather than full domain URLs, and builds links dynamically from Joomla's current HTTP host.
+
+Where Hardcoded Domains Actually Hide in a CB Baseline
+
+When cloning a Community Builder baseline, any stray references to old-domain.com almost always live in just four places:
+1. Joomla configuration.php: $live_site, $cookie_domain, or $mailfrom.
+2. CB Configuration (administrator/components/com_comprofiler/ue_config.php): Community Builder stores its global settings in a PHP config file (such as registration_replyto_email, email_replyto, or custom redirect URLs).
+3. Articles, Custom Modules & Menu Items (#__content, #__modules, #__menu): Any hardcoded links inside intro text, custom HTML modules, or external URL menu items.
+4. CB Auto Actions / Emails (#__comprofiler_plugin_autoactions, #__comprofiler_fields): Custom redirect URLs or email body links configured inside CB plugins.
+
+Cleanest Way to Handle It in Wintersys ADT
+
+Because ADT imports your baseline .sql dump during deployment, you can either:
+• Run targeted SQL updates right after DB import:sql
+UPDATE `#__content` SET `introtext` = REPLACE(`introtext`, 'old-domain.com', 'new-domain.com'), `fulltext` = REPLACE(`fulltext`, 'old-domain.com', 'new-domain.com');
+UPDATE `#__modules` SET `content` = REPLACE(`content`, 'old-domain.com', 'new-domain.com');
+UPDATE `#__menu` SET `link` = REPLACE(`link`, 'old-domain.com', 'new-domain.com');
+UPDATE `#__comprofiler_plugin` SET `params` = REPLACE(`params`, 'old-domain.com', 'new-domain.com');
+Use code with caution.
+• Update ue_config.php and configuration.php via sed:bash
+sed -i "s|old-domain.com|new-domain.com|g" /var/www/html/configuration.php
+sed -i "s|old-domain.com|new-domain.com|g" /var/www/html/administrator/components/com_comprofiler/ue_config.php
+php /var/www/html/cli/joomla.php cache:clean
+Use code with caution.
+(Tip: When building your master baseline, try to use relative URLs like /register or /profile in menus, modules, and CB Auto Actions whenever possible—that eliminates 95% of domain-swap work before you even deploy.)
+Would you like a complete, copy-pasteable bash snippet that handles configuration.php, ue_config.php, and all relevant Joomla/CB database tables automatically during your Wintersys ADT deployment?
