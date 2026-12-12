@@ -1,13 +1,6 @@
 
 Sat
-./adt-autoscaler-scripts/services/cron/DeadOrAliveFromCron.sh:99:       rp_script="${dead_or_alive_reverse_proxies_script}"
-./adt-autoscaler-scripts/services/cron/DeadOrAliveFromCron.sh:118:ws_script="${dead_or_alive_webservers_script}"
-./adt-autoscaler-scripts/services/cron/MonitorForWebsiteDeathFromCron.sh:109:monitor_script="${monitor_for_website_death_script}"
-./adt-autoscaler-scripts/services/cron/PerformEmergencyRestorationFromCron.sh:78:list_script="${list_from_datastore_script}"
-./adt-autoscaler-scripts/services/cron/PerformEmergencyRestorationFromCron.sh:108:restore_script="${emergency_restoration_script}"
-./adt-autoscaler-scripts/services/cron/PerformEmergencyRestorationFromCron.sh:130:delete_script="${delete_from_datastore_script}"
-./adt-autoscaler-scripts/services/cron/ProcessScalingEventsFromCron.sh:90:scaling_script="${process_scaling_events_script}"
-./adt-autoscaler-scripts/services/cron/SetupFirewallFromCron.sh:82:firewall_script="${setup_firewall_script}"
+
 ./adt-autoscaler-scripts/services/datastore/InitialiseDatastoreSettings.sh:86:perform_script="${perform_initialise_datastore_settings_script}"
 ./adt-autoscaler-scripts/services/datastore/operations/DeleteFromDatastore.sh:78:resolver_script="${resolve_bucket_name_script}"
 ./adt-autoscaler-scripts/services/datastore/operations/DeleteFromDatastore.sh:125:cache_script="${datastore_cache_script}"
