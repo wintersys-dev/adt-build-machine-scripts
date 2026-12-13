@@ -100,45 +100,22 @@ RESPONSE="$(${ECHO} "Authorization: Bearer ${TOKEN}" | ${CURL} -H @- -s --connec
 set -e
 
 # Separate the HTTP status code and JSON response body
-HTTP_CODE=$("${ECHO}" "${RESPONSE}" | "${GREP}" "HTTP_STATUS:" | "${CUT}" -d':' -f2)
-RESPONSE_BODY=$("${ECHO}" "${RESPONSE}" | "${SED}" '/HTTP_STATUS:/d')
+HTTP_CODE="${RESPONSE##*HTTP_STATUS:}"
+RESPONSE_BODY="${RESPONSE%HTTP_STATUS:*}"
 
 # Evaluate HTTP status code and emit response JSON on success
 case "${HTTP_CODE}" in
 	200|201)
-		"${ECHO}" "${RESPONSE_BODY}" | "${JQ}" '.data // .'
+		printf '%s\n' "${RESPONSE_BODY}" | "${JQ}" '.data // .'
 		exit 0
 		;;
-	400)
-		status "Error 400: Bad Request. Check JSON payload syntax or schema."
-		status "API Detail: ${RESPONSE_BODY}"
-		exit 1
-		;;
-	401)
-		status "Error 401: Unauthorized. Your authentication TOKEN is invalid or has expired."
-		exit 1
-		;;
-	403)
-		status "Error 403: Forbidden. Token lacks permissions for this DNS operation."
-		exit 1
-		;;
-	404)
-		status "Error 404: Not Found. Target Linode domain does not exist."
-		exit 1
-		;;
-	429)
-		status "Error 429: Rate Limit Exceeded. Back off request frequency."
-		exit 1
-		;;
-	5*)
-		status "Error ${HTTP_CODE}: Linode Gateway or Remote Server Exception."
-		exit 1
-		;;
 	*)
-		status "Error ${HTTP_CODE}: Remote endpoint refused connection or threw an unexpected code."
-		status "API Detail: ${RESPONSE_BODY}"
+		error_reason="$(printf '%s\n' "${RESPONSE_BODY}" | "${JQ}" -r '[.errors[]? | if .field then "\(.field): \(.reason)" else .reason end] | join("; ")' 2>/dev/null || true)"
+		[ -z "${error_reason}" ] && error_reason="${RESPONSE_BODY}"
+		status "Error ${HTTP_CODE}: ${error_reason:-Linode DNS operation failed}"
 		exit 1
 		;;
 esac
+
 
 exit 0
