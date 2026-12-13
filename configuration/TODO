@@ -21,6 +21,23 @@ AuthPass=YOUR_SENDGRID_API_KEY
 UseSTARTTLS=YES
 FromLineOverride=YES
 
+sendemail -f "verified-sender@yourdomain.com" \
+  -t "recipient@example.com" \
+  -u "Elastic Email Test" \
+  -m "Hello from Linux via Elastic Email SMTP!" \
+  -s smtp.elasticemail.com:587 \
+  -o tls=yes \
+  -xu "YOUR_ELASTIC_SMTP_USERNAME" \
+  -xp "YOUR_ELASTIC_SMTP_PASSWORD"
+
+
+root=verified-sender@yourdomain.com
+mailhub=smtp.elasticemail.com:587
+AuthUser=YOUR_ELASTIC_SMTP_USERNAME
+AuthPass=YOUR_ELASTIC_SMTP_PASSWORD
+UseSTARTTLS=YES
+FromLineOverride=YES
+
 python3 -c '
 import pathlib, re
 
