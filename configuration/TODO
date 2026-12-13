@@ -3,6 +3,24 @@ Monday morning
 test sendemail and ssmtp on all the different machine types using mailjet
 run this script to find any direct invocations of programs such as /usr/bin/curl instead of ${CURL}
 
+sendemail -f "verified-sender@yourdomain.com" \
+  -t "recipient@example.com" \
+  -u "Test Subject" \
+  -m "Hello from Linux via SendGrid SMTP!" \
+  -s smtp.sendgrid.net:587 \
+  -o tls=yes \
+  -xu apikey \
+  -xp "YOUR_SENDGRID_API_KEY"
+
+ssmtp
+
+root=verified-sender@yourdomain.com
+mailhub=smtp.sendgrid.net:587
+AuthUser=apikey
+AuthPass=YOUR_SENDGRID_API_KEY
+UseSTARTTLS=YES
+FromLineOverride=YES
+
 python3 -c '
 import pathlib, re
 
