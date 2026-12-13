@@ -185,31 +185,28 @@ fi
 unset REPOSITORY_TOKEN
 
 case "${COMMITS_HTTP_CODE}" in
-	000)
-		status "Error 000: Connection failed or timed out while querying repository commits."
-		exit 1
-		;;
 	200)
-		commit_count="$(${JQ} 'length' "${tmp_response}" 2>/dev/null)"
-		if [ -n "${commit_count}" ] && [ "${commit_count}" -gt 0 ]
+		commit_count="$("${JQ}" -r 'length // 0' "${tmp_response}" 2>/dev/null || true)"
+		if [ "${commit_count:-0}" -gt 0 ] 2>/dev/null
 		then
-			"${ECHO}" "full"
+			"${PRINTF}" '%s\n' "full"
 		else
-			"${ECHO}" "empty"
+			"${PRINTF}" '%s\n' "empty"
 		fi
 		exit 0
 		;;
 	409)
 		# GitHub returns HTTP 409 ("Git Repository is empty") when querying /commits on a repo with 0 commits
-		"${ECHO}" "empty"
+		"${PRINTF}" '%s\n' "empty"
 		exit 0
 		;;
 	*)
-		COMMITS_BODY="$(${CAT} "${tmp_response}" 2>/dev/null)"
-		status "Error ${COMMITS_HTTP_CODE}: Unexpected response querying repository commits."
-		status "API Detail: ${COMMITS_BODY}"
+		error_reason="$("${JQ}" -r '.message // empty' "${tmp_response}" 2>/dev/null || true)"
+		[ -z "${error_reason}" ] && [ -s "${tmp_response}" ] && error_reason="$("${CAT}" "${tmp_response}" 2>/dev/null)"
+		status "Error ${COMMITS_HTTP_CODE:-UNKNOWN}: ${error_reason:-Failed to query repository commits}"
 		exit 1
 		;;
 esac
+
 
 exit 0
