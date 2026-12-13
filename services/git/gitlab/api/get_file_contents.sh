@@ -186,40 +186,17 @@ fi
 unset REPOSITORY_TOKEN
 
 case "${FILE_HTTP_CODE}" in
-	000)
-		status "Error 000: Connection failed or timed out while reaching gitlab.com."
-		exit 1
-		;;
 	200)
 		"${CAT}" "${tmp_response}"
 		exit 0
 		;;
-	404)
-		status "Error 404: File '${3}' not found in ${repository_ownername}/${repository_name} at ref '${git_ref}' (or project is private without a valid token)."
-		exit 1
-		;;
-	401)
-		status "Error 401: Unauthorized. Your APPLICATION_REPOSITORY_TOKEN is invalid or has expired."
-		exit 1
-		;;
-	403)
-		status "Error 403: Forbidden. Token lacks permissions to inspect ${repository_ownername}/${repository_name}."
-		exit 1
-		;;
-	429)
-		status "Error 429: Rate Limit Exceeded. Back off request frequency."
-		exit 1
-		;;
-	5*)
-		status "Error ${FILE_HTTP_CODE}: GitLab Gateway or Remote Server Exception."
-		exit 1
-		;;
 	*)
-		FILE_BODY="$(${CAT} "${tmp_response}" 2>/dev/null)"
-		status "Error ${FILE_HTTP_CODE}: Remote endpoint refused connection or threw an unexpected code."
-		status "API Detail: ${FILE_BODY}"
+		error_reason="$("${JQ}" -r '.message // .error // empty' "${tmp_response}" 2>/dev/null || true)"
+		[ -z "${error_reason}" ] && [ -s "${tmp_response}" ] && error_reason="$("${CAT}" "${tmp_response}" 2>/dev/null)"
+		status "Error ${FILE_HTTP_CODE:-UNKNOWN}: ${error_reason:-Failed to fetch '${3}' from ${repository_ownername}/${repository_name} at ref '${git_ref}'}"
 		exit 1
 		;;
 esac
+
 
 exit 0
