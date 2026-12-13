@@ -143,6 +143,7 @@ then
 		"${ECHO}" "mailhub=${mailhub}"
 		"${ECHO}" "AuthUser=${USERNAME}"
 		"${ECHO}" "AuthPass=${PASSWORD}"
+		"${ECHO}" "UseTLS=YES"
 		"${ECHO}" "FromLineOverride=YES"
 		"${ECHO}" "UseSTARTTLS=YES"
 		} > "${ssmtp_conf}"
