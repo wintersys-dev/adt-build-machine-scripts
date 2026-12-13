@@ -109,45 +109,20 @@ then
 fi
 
 # Separate the HTTP status code and JSON response body
-HTTP_CODE="$(${ECHO} "${RESPONSE}" | ${GREP} '^HTTP_STATUS:' | "${CUT}" -d':' -f2)"
-RESPONSE_BODY="$(${ECHO} "${RESPONSE}" | ${SED} '/^HTTP_STATUS:/d')"
+HTTP_CODE="${RESPONSE##*HTTP_STATUS:}"
+RESPONSE_BODY="${RESPONSE%HTTP_STATUS:*}"
 
 # Evaluate HTTP status code and emit response JSON on success
 case "${HTTP_CODE}" in
 	200|201)
-		"${ECHO}" "${RESPONSE_BODY}"
+		"${PRINTF}" '%s\n' "${RESPONSE_BODY}"
 		exit 0
 		;;
-	400)
-		status "Error 400: Bad Request. Check zone_name (${zone_name}) syntax or domain validity."
-		status "API Detail: ${RESPONSE_BODY}"
-		exit 1
-		;;
-	401)
-		status "Error 401: Unauthorized. Your Cloudflare API token or credentials are invalid."
-		exit 1
-		;;
-	403)
-		status "Error 403: Forbidden. Credentials lack permission to create zones."
-		exit 1
-		;;
-	404)
-		status "Error 404: Not Found. The requested Cloudflare API endpoint could not be found."
-		status "API Detail: ${RESPONSE_BODY}"
-		exit 1
-		;;
-	429)
-		status "Error 429: Rate Limit Exceeded. Back off request frequency."
-		exit 1
-		;;
-	5*)
-		status "Error ${HTTP_CODE}: Cloudflare API or Upstream Server Exception."
-		status "API Detail: ${RESPONSE_BODY}"
-		exit 1
-		;;
 	*)
-		status "Error ${HTTP_CODE:-UNKNOWN}: Unexpected response from Cloudflare API."
-		status "API Detail: ${RESPONSE_BODY}"
+		error_reason="$("${PRINTF}" '%s\n' "${RESPONSE_BODY}" | "${JQ}" -r '[.errors[]? | if .code then "[\(.code)] \(.message)" else .message end] | join("; ")' 2>/dev/null || true)"
+		[ -z "${error_reason}" ] && error_reason="${RESPONSE_BODY}"
+		status "Error ${HTTP_CODE:-UNKNOWN}: ${error_reason:-Cloudflare zone creation failed for ${zone_name}}"
 		exit 1
 		;;
 esac
+
