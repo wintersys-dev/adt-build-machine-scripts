@@ -106,11 +106,11 @@ RESPONSE_BODY="${RESPONSE%HTTP_STATUS:*}"
 # Evaluate HTTP status code and emit response JSON on success
 case "${HTTP_CODE}" in
 	200|201)
-		printf '%s\n' "${RESPONSE_BODY}" | "${JQ}" '.data // .'
+		${PRINTF} '%s\n' "${RESPONSE_BODY}" | "${JQ}" '.data // .'
 		exit 0
 		;;
 	*)
-		error_reason="$(printf '%s\n' "${RESPONSE_BODY}" | "${JQ}" -r '[.errors[]? | if .field then "\(.field): \(.reason)" else .reason end] | join("; ")' 2>/dev/null || true)"
+		error_reason="$("${PRINTF}" '%s\n' "${RESPONSE_BODY}" | "${JQ}" -r '[.errors[]? | if .field then "\(.field): \(.reason)" else .reason end] | join("; ")' 2>/dev/null || true)"
 		[ -z "${error_reason}" ] && error_reason="${RESPONSE_BODY}"
 		status "Error ${HTTP_CODE}: ${error_reason:-Linode DNS operation failed}"
 		exit 1
