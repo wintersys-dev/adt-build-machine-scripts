@@ -3,6 +3,9 @@ Monday morning
 test sendemail and ssmtp on all the different machine types using mailjet
 run this script to find any direct invocations of programs such as /usr/bin/curl instead of ${CURL}
 
+
+
+
 sendemail -f "verified-sender@yourdomain.com" \
   -t "recipient@example.com" \
   -u "Test Subject" \
