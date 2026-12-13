@@ -130,7 +130,7 @@ fi
 # Dispatch the email via /usr/bin/sendemail
 current_date="$(${DATE})"
 
-if ! "${SENDEMAIL}" -o tls=auto -o "message-content-type=${msg_format}" -f "${FROM_ADDRESS}" -t "${TO_ADDRESS}" -s "${mailhub}" -xu "${USERNAME}" -xp "${PASSWORD}" -u "${subject} ${current_date}" -m "${message}"
+if ! "${SENDEMAIL}" -o tls=yes -o "message-content-type=${msg_format}" -f "${FROM_ADDRESS}" -t "${TO_ADDRESS}" -s "${mailhub}" -xu "${USERNAME}" -xp "${PASSWORD}" -u "${subject} ${current_date}" -m "${message}"
 then
 	status "Error: Failed to send email via ${SENDEMAIL_}"
 	exit 1
