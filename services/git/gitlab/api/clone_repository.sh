@@ -128,10 +128,6 @@ then
 fi
 
 case "${HTTP_CODE}" in
-	000)
-		status "Error 000: Connection failed or timed out while reaching gitlab.com."
-		exit 1
-		;;
 	200)
 		"${MKDIR}" -p "${destination_directory}"
 		set +e
@@ -145,33 +141,15 @@ case "${HTTP_CODE}" in
 			exit 1
 		fi
 
-		"${ECHO}" "${destination_directory}"
+		"${PRINTF}" '%s\n' "${destination_directory}"
 		exit 0
 		;;
-	401)
-		status "Error 401: Unauthorized. Your APPLICATION_REPOSITORY_TOKEN is invalid or has expired."
-		exit 1
-		;;
-	403)
-		status "Error 403: Forbidden. Token lacks read permissions for ${repository_ownername}/${repository_name}."
-		exit 1
-		;;
-	404)
-		status "Error 404: Not Found. Project ${repository_ownername}/${repository_name} or branch '${branch}' does not exist."
-		exit 1
-		;;
-	429)
-		status "Error 429: Rate Limit Exceeded. Back off request frequency."
-		exit 1
-		;;
-	5*)
-		status "Error ${HTTP_CODE}: GitLab Gateway or Remote Server Exception."
-		exit 1
-		;;
 	*)
-		status "Error ${HTTP_CODE}: Remote endpoint refused connection or threw an unexpected code."
+		error_reason="$("${JQ}" -r '.message // .error // empty' "${tmp_archive}" 2>/dev/null || true)"
+		status "Error ${HTTP_CODE:-UNKNOWN}: ${error_reason:-Failed to download archive for ${repository_ownername}/${repository_name} (branch '${branch}') from GitLab}"
 		exit 1
 		;;
 esac
+
 
 exit 0
