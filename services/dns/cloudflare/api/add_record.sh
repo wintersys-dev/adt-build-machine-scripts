@@ -72,7 +72,7 @@ fi
 
 # Strip any accidental whitespace/newlines from zone_id to prevent curl URL syntax errors
 set +e
-zone_id="$(printf '%s' "${1}" | "${TR}" -d '[:space:]')"
+zone_id="$("${PRINTF}" '%s' "${1}" | "${TR}" -d '[:space:]')"
 set -e
 json_payload="${2}"
 
