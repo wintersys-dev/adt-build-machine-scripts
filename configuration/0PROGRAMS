@@ -1,0 +1,227 @@
+adt-autoscaler-scripts/services/datastore/PerformInitialiseDatastoreSettings.sh:154: [printf] -> primary_host="$(printf '%s' "${S3_HOST_BASE}" | "${AWK}" -F'|' '{print $1}')"
+adt-autoscaler-scripts/services/dbaas/AdjustDBaaSFirewall.sh:148: [printf] -> escaped_ip="$(printf '%s' "${existing_ip}" | "${SED}" -e 's/[\\.*^$[\]/]/\\&/g')"
+adt-autoscaler-scripts/services/dbaas/AdjustDBaaSFirewall.sh:228: [printf] -> printf '%s\n' ${ip_addresses} > "${ip_list_file}"
+adt-autoscaler-scripts/services/dns/cloudflare/api/add_record.sh:66: [printf] -> zone_id="$(printf '%s' "${1}" | "${TR}" -d '[:space:]')"
+adt-autoscaler-scripts/services/dns/cloudflare/api/add_record.sh:93: [printf] -> RESPONSE="$(printf 'Authorization: Bearer %s\n' "${api_token}" | "${CURL}" -H @- -sS -w "\nHTTP_STATUS:%{http_code}" -X POST "${API_URL}" -H "Content-Type: application/json" --data "${json_payload}" 2>&1)"
+adt-autoscaler-scripts/services/dns/cloudflare/api/add_record.sh:96: [printf] -> RESPONSE="$(printf 'X-Auth-Email: %s\nX-Auth-Key: %s\n' "${DNS_USERNAME}" "${DNS_SECURITY_KEY}" | "${CURL}" -H @- -sS -w "\nHTTP_STATUS:%{http_code}" -X POST "${API_URL}" -H "Content-Type: application/json" --data "${json_payload}" 2>&1)"
+adt-autoscaler-scripts/services/dns/cloudflare/api/delete_record.sh:66: [printf] -> zone_id="$(printf '%s' "${1}" | "${TR}" -d '[:space:]')"
+adt-autoscaler-scripts/services/dns/cloudflare/api/delete_record.sh:67: [printf] -> record_id="$(printf '%s' "${2}" | "${TR}" -d '[:space:]')"
+adt-autoscaler-scripts/services/dns/cloudflare/api/delete_record.sh:93: [printf] -> RESPONSE="$(printf 'Authorization: Bearer %s\n' "${api_token}" | "${CURL}" -H @- -sS -w "\nHTTP_STATUS:%{http_code}" -X DELETE "${API_URL}" -H "Content-Type: application/json" 2>&1)"
+adt-autoscaler-scripts/services/dns/cloudflare/api/delete_record.sh:96: [printf] -> RESPONSE="$(printf 'X-Auth-Email: %s\nX-Auth-Key: %s\n' "${DNS_USERNAME}" "${DNS_SECURITY_KEY}" | "${CURL}" -H @- -sS -w "\nHTTP_STATUS:%{http_code}" -X DELETE "${API_URL}" -H "Content-Type: application/json" 2>&1)"
+adt-autoscaler-scripts/services/dns/cloudflare/api/get_ip_addresses.sh:67: [printf] -> website_url="$(printf '%s' "${1}" | "${TR}" -d '[:space:]')"
+adt-autoscaler-scripts/services/dns/cloudflare/api/get_ip_addresses.sh:86: [printf] -> zone_name="$(printf '%s\n' "${website_url}" | "${CUT}" -d'.' -f2-)"
+adt-autoscaler-scripts/services/dns/cloudflare/api/get_ip_addresses.sh:93: [printf] -> zone_id="$(printf '%s' "${zone_id}" | "${TR}" -d '[:space:]')"
+adt-autoscaler-scripts/services/dns/cloudflare/api/get_ip_addresses.sh:108: [printf] -> RESPONSE="$(printf 'Authorization: Bearer %s\n' "${api_token}" | "${CURL}" -H @- -sS -G --data-urlencode "type=A" --data-urlencode "name=${website_url}" -w "\nHTTP_STATUS:%{http_code}" "${API_URL}" -H "Content-Type: application/json" 2>&1)"
+adt-autoscaler-scripts/services/dns/cloudflare/api/get_ip_addresses.sh:111: [printf] -> RESPONSE="$(printf 'X-Auth-Email: %s\nX-Auth-Key: %s\n' "${DNS_USERNAME}" "${DNS_SECURITY_KEY}" | "${CURL}" -H @- -sS -G --data-urlencode "type=A" --data-urlencode "name=${website_url}" -w "\nHTTP_STATUS:%{http_code}" "${API_URL}" -H "Content-Type: application/json" 2>&1)"
+adt-autoscaler-scripts/services/dns/cloudflare/api/get_record_id.sh:68: [printf] -> website_url="$(printf '%s' "${1}" | "${TR}" -d '[:space:]')"
+adt-autoscaler-scripts/services/dns/cloudflare/api/get_record_id.sh:69: [printf] -> ip="$(printf '%s' "${2}" | "${TR}" -d '[:space:]')"
+adt-autoscaler-scripts/services/dns/cloudflare/api/get_record_id.sh:88: [printf] -> zone_name="$(printf '%s\n' "${website_url}" | "${CUT}" -d'.' -f2-)"
+adt-autoscaler-scripts/services/dns/cloudflare/api/get_record_id.sh:95: [printf] -> zone_id="$(printf '%s' "${zone_id}" | "${TR}" -d '[:space:]')"
+adt-autoscaler-scripts/services/dns/cloudflare/api/get_record_id.sh:110: [printf] -> RESPONSE="$(printf 'Authorization: Bearer %s\n' "${api_token}" | "${CURL}" -H @- -sS -G --data-urlencode "type=A" --data-urlencode "name=${website_url}" --data-urlencode "content=${ip}" -w "\nHTTP_STATUS:%{http_code}" "${API_URL}" -H "Content-Type: application/json" 2>&1)"
+adt-autoscaler-scripts/services/dns/cloudflare/api/get_record_id.sh:113: [printf] -> RESPONSE="$(printf 'X-Auth-Email: %s\nX-Auth-Key: %s\n' "${DNS_USERNAME}" "${DNS_SECURITY_KEY}" | "${CURL}" -H @- -sS -G --data-urlencode "type=A" --data-urlencode "name=${website_url}" --data-urlencode "content=${ip}" -w "\nHTTP_STATUS:%{http_code}" "${API_URL}" -H "Content-Type: application/json" 2>&1)"
+adt-autoscaler-scripts/services/dns/cloudflare/api/get_zone_id.sh:65: [printf] -> zone_name="$(printf '%s' "${1}" | "${TR}" -d '[:space:]')"
+adt-autoscaler-scripts/services/dns/cloudflare/api/get_zone_id.sh:91: [printf] -> RESPONSE="$(printf 'Authorization: Bearer %s\n' "${api_token}" | "${CURL}" -H @- -sS -G --data-urlencode "name=${zone_name}" -w "\nHTTP_STATUS:%{http_code}" "${API_URL}" -H "Content-Type: application/json" 2>&1)"
+adt-autoscaler-scripts/services/dns/cloudflare/api/get_zone_id.sh:94: [printf] -> RESPONSE="$(printf 'X-Auth-Email: %s\nX-Auth-Key: %s\n' "${DNS_USERNAME}" "${DNS_SECURITY_KEY}" | "${CURL}" -H @- -sS -G --data-urlencode "name=${zone_name}" -w "\nHTTP_STATUS:%{http_code}" "${API_URL}" -H "Content-Type: application/json" 2>&1)"
+
+
+
+adt-autoscaler-scripts/services/security/firewall/SetupFirewall.sh:127: [printf] -> vpc_prefix="$(printf '%s\n' "${VPC_IP_RANGE}" | "${AWK}" -F'.' '{print $1 "." $2 "." $3 "."}')"
+adt-autoscaler-scripts/services/security/firewall/iptables/AllowCustomPorts.sh:83: [printf] -> limit="$(printf '%s\n' "${firewall_style}" | "${AWK}" -F':' '{print $3}')"
+adt-autoscaler-scripts/services/security/firewall/iptables/AllowCustomPorts.sh:84: [printf] -> limit_burst="$(printf '%s\n' "${firewall_style}" | "${AWK}" -F':' '{print $4}')"
+adt-autoscaler-scripts/services/security/firewall/iptables/AllowCustomPorts.sh:157: [printf] -> port="$(printf '%s\n' "${port_token}" | "${AWK}" -F'|' '{print $1}')"
+adt-autoscaler-scripts/services/security/firewall/iptables/AllowCustomPorts.sh:158: [printf] -> ip_address="$(printf '%s\n' "${port_token}" | "${AWK}" -F'|' '{print $4}')"
+adt-autoscaler-scripts/services/security/firewall/iptables/AllowCustomPorts.sh:159: [printf] -> if [ "$(printf '%s\n' "${port_token}" | "${AWK}" -F'|' '{print $6}')" = "DELETE" ]
+adt-autoscaler-scripts/services/security/firewall/ufw/AllowCustomPorts.sh:147: [printf] -> port="$(printf '%s\n' "${port_token}" | "${AWK}" -F'|' '{print $1}')"
+adt-autoscaler-scripts/services/security/firewall/ufw/AllowCustomPorts.sh:148: [printf] -> ip_address="$(printf '%s\n' "${port_token}" | "${AWK}" -F'|' '{print $4}')"
+adt-autoscaler-scripts/services/security/firewall/ufw/AllowCustomPorts.sh:149: [printf] -> if [ "$(printf '%s\n' "${port_token}" | "${AWK}" -F'|' '{print $6}')" = "DELETE" ]
+adt-autoscaler-scripts/services/security/firewall/ufw/InitialiseFirewall.sh:101: [printf] -> ip_addresses="$(printf '%s\n' "${ufw_status}" | "${GREP}" "^443" | "${GREP}" -Fv "${vpc_prefix}" | "${GREP}" -oE "\b([0-9]{1,3}\.){3}[0-9]{1,3}\b")"
+adt-autoscaler-scripts/services/security/firewall/ufw/InitialiseFirewall.sh:103: [printf] -> ip_addresses="$(printf '%s\n' "${ufw_status}" | "${GREP}" "^443" | "${GREP}" -oE "\b([0-9]{1,3}\.){3}[0-9]{1,3}\b")"
+adt-autoscaler-scripts/services/server/GetOperatingSystemVersion.sh:103: [printf] -> do_version="$(printf '%s\n' "${BUILDOS_VERSION}" | "${SED}" 's/\./-/g')"
+adt-autoscaler-scripts/services/server/GetOperatingSystemVersion.sh:138: [printf] -> os_name="$(printf '%s\n' "${get_os_name_script}" | "${AWK}" '{for (i=1; i<=NF; i++) $i=toupper(substr($i,1,1)) tolower(substr($i,2)); print}')"
+adt-autoscaler-scripts/services/server/ListServerIDs.sh:116: [printf] -> filtered_result="$(printf '%s\n' "${result}" | "${GREP}" -v 'Error' || true)"
+adt-autoscaler-scripts/services/server/linode/GetServerName.sh:135: [printf] -> output="$(printf '%s\n' "${response}" | "${JQ}" -r --arg ip "${server_ip}" '.[] | select((.ipv4 // [])[] == $ip) | .label' | "${HEAD}" -n 1)"
+adt-autoscaler-scripts/services/server/linode/GetServerPrivateIPAddressByPublicIPAddress.sh:135: [printf] -> output="$(printf '%s\n' "${response}" | "${JQ}" -r --arg ip "${server_ip}" '.[] | select((.nat_1_1 // "") == $ip) | .address' | "${HEAD}" -n 1)"
+adt-autoscaler-scripts/services/server/linode/GetServerPrivateIPAddresses.sh:128: [printf] -> output="$(printf '%s\n' "${response}" | "${JQ}" -r '(.ipv4.vpc // [])[] | .address')"
+adt-autoscaler-scripts/services/server/linode/IsInstanceRunning.sh:125: [printf] -> output="$(printf '%s\n' "${response}" | "${JQ}" -r --arg search "${server_type}" '.[] | select((.label // "") | contains($search)) | .status' | "${HEAD}" -n 1)"
+adt-autoscaler-scripts/services/server/linode/ListServerIDs.sh:125: [printf] -> output="$(printf '%s\n' "${response}" | "${JQ}" -r --arg search "${server_type}" '.[] | select((.label // "") | contains($search)) | .id')"
+adt-autoscaler-scripts/services/server/linode/NumberOfServers.sh:125: [printf] -> output="$(printf '%s\n' "${response}" | "${JQ}" -r --arg search "${server_type}" '[.[] | select((.label // "") | contains($search))] | length')"
+adt-autoscaler-scripts/services/server/linode/ProvisionServer.sh:160: [printf] -> vpc_id="$(printf '%s\n' "${response_vpc}" | "${JQ}" -r --arg lbl "${VPC_NAME}" '.[] | select((.label // "") == $lbl) | .id' | "${HEAD}" -n 1)"
+adt-autoscaler-scripts/services/server/linode/ProvisionServer.sh:187: [printf] -> vpc_id="$(printf '%s\n' "${response_create_vpc}" | "${JQ}" -r '.id // empty' | "${HEAD}" -n 1)"
+adt-autoscaler-scripts/services/server/linode/ProvisionServer.sh:198: [printf] -> vpc_id="$(printf '%s\n' "${response_vpc_refresh}" | "${JQ}" -r --arg lbl "${VPC_NAME}" '.[] | select((.label // "") == $lbl) | .id' | "${HEAD}" -n 1)"
+adt-autoscaler-scripts/services/server/linode/ProvisionServer.sh:223: [printf] -> subnet_id="$(printf '%s\n' "${response_subnet}" | "${JQ}" -r --arg lbl "adt-subnet" '.[] | select((.label // "") == $lbl) | .id' | "${HEAD}" -n 1)"
+adt-autoscaler-scripts/services/server/linode/ProvisionServer.sh:239: [printf] -> response_instance="$(printf '%s\n' "${parameter_payload}" | "${create_instance_script}")"
+adt-autoscaler-scripts/services/server/linode/api/create_instance.sh:189: [printf] -> RESPONSE="$(printf 'Authorization: Bearer %s\n' "${TOKEN}" | "${CURL}" -H @- -s --connect-timeout 15 --max-time 60 -X POST "https://api.linode.com/v4/linode/instances" -H "Content-Type: application/json" -d "${instance_payload}" -w "\nHTTP_STATUS:%{http_code}")"
+adt-autoscaler-scripts/services/server/linode/api/create_instance.sh:192: [printf] -> HTTP_CODE="$(printf '%s\n' "${RESPONSE}" | "${GREP}" "HTTP_STATUS:" | "${CUT}" -d':' -f2)"
+adt-autoscaler-scripts/services/server/linode/api/create_instance.sh:193: [printf] -> RESPONSE_BODY="$(printf '%s\n' "${RESPONSE}" | "${SED}" '/HTTP_STATUS:/d')"
+adt-autoscaler-scripts/services/server/linode/api/create_vpc.sh:101: [printf] -> RESPONSE="$(printf 'Authorization: Bearer %s\n' "${TOKEN}" | "${CURL}" -H @- -s --connect-timeout 15 --max-time 60 -X POST "https://api.linode.com/v4/vpcs" -H "Content-Type: application/json" -d "${vpc_payload}" -w "\nHTTP_STATUS:%{http_code}")"
+adt-autoscaler-scripts/services/server/linode/api/delete_instance.sh:101: [printf] -> RESPONSE="$(printf 'Authorization: Bearer %s\n' "${TOKEN}" | "${CURL}" -H @- -s --connect-timeout 15 --max-time 60 -X DELETE "https://api.linode.com/v4/linode/instances/${server_id}" -w "\nHTTP_STATUS:%{http_code}")"
+adt-autoscaler-scripts/services/server/linode/api/get_instance_ips.sh:101: [printf] -> RESPONSE="$(printf 'Authorization: Bearer %s\n' "${TOKEN}" | "${CURL}" -H @- -s --connect-timeout 15 --max-time 60 "https://api.linode.com/v4/linode/instances/${server_id}/ips" -w "\nHTTP_STATUS:%{http_code}")"
+adt-autoscaler-scripts/services/server/linode/api/get_instance_status.sh:96: [curl] -> "${ECHO}" "Error: Required binaries (curl or jq) missing or not executable." >&2
+adt-autoscaler-scripts/services/server/linode/api/get_instance_status.sh:101: [printf] -> RESPONSE="$(printf 'Authorization: Bearer %s\n' "${TOKEN}" | "${CURL}" -H @- -s --connect-timeout 15 --max-time 60 "https://api.linode.com/v4/linode/instances/${server_id}" -w "\nHTTP_STATUS:%{http_code}")"
+
+
+
+adt-autoscaler-scripts/services/server/linode/api/get_vpc_ips.sh:90: [curl] -> "${ECHO}" "Error: Required binaries (curl or jq) missing or not executable." >&2
+adt-autoscaler-scripts/services/server/linode/api/get_vpc_ips.sh:104: [printf] -> RESPONSE="$(printf 'Authorization: Bearer %s\n' "${TOKEN}" | "${CURL}" -H @- -s --connect-timeout 15 --max-time 60 -H "X-Filter: ${x_filter_header}" "https://api.linode.com/v4/vpcs/ips" -w "\nHTTP_STATUS:%{http_code}")"
+adt-autoscaler-scripts/services/server/linode/api/list_instances.sh:90: [curl] -> "${ECHO}" "Error: Required binaries (curl or jq) missing or not executable." >&2
+adt-autoscaler-scripts/services/server/linode/api/list_instances.sh:104: [printf] -> RESPONSE="$(printf 'Authorization: Bearer %s\n' "${TOKEN}" | "${CURL}" -H @- -s --connect-timeout 15 --max-time 60 -H "X-Filter: ${x_filter_header}" "https://api.linode.com/v4/linode/instances" -w "\nHTTP_STATUS:%{http_code}")"
+adt-autoscaler-scripts/services/server/linode/api/list_subnets.sh:96: [curl] -> "${ECHO}" "Error: Required binaries (curl or jq) missing or not executable." >&2
+adt-autoscaler-scripts/services/server/linode/api/list_subnets.sh:101: [printf] -> RESPONSE="$(printf 'Authorization: Bearer %s\n' "${TOKEN}" | "${CURL}" -H @- -s --connect-timeout 15 --max-time 60 "https://api.linode.com/v4/vpcs/${vpc_id}/subnets" -w "\nHTTP_STATUS:%{http_code}")"
+adt-autoscaler-scripts/services/server/linode/api/list_vpcs.sh:90: [curl] -> "${ECHO}" "Error: Required binaries (curl or jq) missing or not executable." >&2
+adt-autoscaler-scripts/services/server/linode/api/list_vpcs.sh:104: [printf] -> RESPONSE="$(printf 'Authorization: Bearer %s\n' "${TOKEN}" | "${CURL}" -H @- -s --connect-timeout 15 --max-time 60 -H "X-Filter: ${x_filter_header}" "https://api.linode.com/v4/vpcs" -w "\nHTTP_STATUS:%{http_code}")"
+adt-autoscaler-scripts/services/server/linode/api/shutdown_instance.sh:101: [printf] -> RESPONSE="$(printf 'Authorization: Bearer %s\n' "${TOKEN}" | "${CURL}" -H @- -s --connect-timeout 15 --max-time 60 -X POST "https://api.linode.com/v4/linode/instances/${server_id}/shutdown" -w "\nHTTP_STATUS:%{http_code}")"
+adt-autoscaler-scripts/services/server/linode/cli/create_vpc.sh:107: [printf] -> vpc_label="$(printf '%s\n' "${vpc_payload}" | "${JQ}" -r '.label // empty')"
+adt-autoscaler-scripts/services/server/linode/cli/create_vpc.sh:108: [printf] -> vpc_region="$(printf '%s\n' "${vpc_payload}" | "${JQ}" -r '.region // empty')"
+adt-autoscaler-scripts/services/server/linode/cli/create_vpc.sh:109: [printf] -> sub_label="$(printf '%s\n' "${vpc_payload}" | "${JQ}" -r '.subnets[0].label // "adt-subnet"')"
+adt-autoscaler-scripts/services/server/linode/cli/create_vpc.sh:110: [printf] -> sub_ipv4="$(printf '%s\n' "${vpc_payload}" | "${JQ}" -r '.subnets[0].ipv4 // empty')"
+adt-autoscaler-scripts/services/server/linode/cli/get_instance_ips.sh:119: [printf] -> printf '%s\n' "${raw_ips}" | "${JQ}" '.[]'
+adt-autoscaler-scripts/utilities/processing/GetIP.sh:47: [grep] -> "${NMCLI}" -p device show | grep "IP4\.ADDRESS\[1\]" | "${AWK}" '{print $NF}' | "${GREP}" "^${private_ip_anchor}\." | "${SED}" "s,/.*,," | "${TAIL}" -1
+adt-build-machine-scripts/ExpeditedAgileDeploymentToolkit.sh:27: [dirname] -> script_dir="$(CDPATH= cd -P -- "$(dirname -- "$0")" && pwd -P)"
+adt-build-machine-scripts/ExpeditedAgileDeploymentToolkit.sh:27: [pwd] -> script_dir="$(CDPATH= cd -P -- "$(dirname -- "$0")" && pwd -P)"
+adt-build-machine-scripts/ExpeditedAgileDeploymentToolkit.sh:28: [pwd] -> current_dir="$(pwd -P)"
+adt-build-machine-scripts/ExpeditedAgileDeploymentToolkit.sh:32: [pwd] -> BUILD_HOME="$(pwd)"
+adt-build-machine-scripts/HardcoreADTWrapper.sh:44: [dirname] -> script_dir="$(CDPATH= cd -P -- "$(dirname -- "$0")" && pwd -P))"
+adt-build-machine-scripts/HardcoreADTWrapper.sh:44: [pwd] -> script_dir="$(CDPATH= cd -P -- "$(dirname -- "$0")" && pwd -P))"
+adt-build-machine-scripts/HardcoreADTWrapper.sh:45: [pwd] -> current_dir="$(pwd -P)"
+adt-build-machine-scripts/application/InterrogateApplicationType.sh:83: [printf] -> if printf '%s\n' "${webroot_db_type}" | "${GREP}" -qw -- "Maria" || printf '%s\n' "${webroot_db_type}" | "${GREP}" -qw -- "MySQL"
+adt-build-machine-scripts/application/InterrogateApplicationType.sh:143: [printf] -> if printf '%s\n' "${webroot_db_type}" | "${GREP}" -qw -- "Maria" || printf '%s\n' "${webroot_db_type}" | "${GREP}" -qw -- "MySQL"
+adt-build-machine-scripts/buildservers/BuildMachine.sh:170: [cat] -> cat << EOF > "${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/playbooks/ansible-${machine_name}.yaml"
+adt-build-machine-scripts/buildservers/BuildMachine.sh:189: [cat] -> cat ${server_ips_file}
+adt-build-machine-scripts/buildservers/ProvisionMachines.sh:73: [echo] -> echo "1234" > ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/.ansible_vault_pass
+adt-build-machine-scripts/buildservers/ProvisionMachines.sh:74: [chown] -> chown root:root ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/.ansible_vault_pass
+adt-build-machine-scripts/buildservers/ProvisionMachines.sh:75: [chmod] -> chmod 600 ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/.ansible_vault_pass
+adt-build-machine-scripts/buildservers/ProvisionMachines.sh:141: [cat] -> cat << EOF >> "${vault}"
+adt-build-machine-scripts/buildservers/ProvisionMachines.sh:162: [cat] -> cat << EOF > "${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/playbooks/ansible-vpc.yaml"
+
+
+
+adt-build-machine-scripts/helpers/api/linode/QueryEndpoint.sh:46: [printf] -> raw_output=$(printf "header = \"Authorization: Bearer %s\"\n" "${TOKEN}" | \
+adt-build-machine-scripts/helpers/api/linode/QueryEndpoint.sh:47: [curl] -> curl -m 10 -s -S -K - "https://linode.com" \
+adt-build-machine-scripts/helpers/api/linode/QueryEndpoint.sh:58: [echo] -> http_status=$(echo "$raw_output" | tail -n 1)
+adt-build-machine-scripts/helpers/api/linode/QueryEndpoint.sh:58: [tail] -> http_status=$(echo "$raw_output" | tail -n 1)
+adt-build-machine-scripts/helpers/api/linode/QueryEndpoint.sh:59: [echo] -> response_body=$(echo "$raw_output" | sed '$d')
+adt-build-machine-scripts/helpers/api/linode/QueryEndpoint.sh:59: [sed] -> response_body=$(echo "$raw_output" | sed '$d')
+adt-build-machine-scripts/helpers/api/linode/QueryEndpoint.sh:77: [jq] -> if ! echo "$response_body" | jq empty 2>/dev/null
+adt-build-machine-scripts/helpers/api/linode/QueryEndpoint.sh:83: [echo] -> echo "Success! Processing instances list..."
+adt-build-machine-scripts/helpers/backup/GenerateLocalBackups.sh:126: [sed] -> timestamp="$(${DATE} | sed 's/ //g')"
+adt-build-machine-scripts/helpers/snapshots/ObtainWholeMachineSnapshot.sh:201: [curl] -> disk_id="$(curl -s -H "Authorization: Bearer $TOKEN" "https://api.linode.com/v4/linode/instances/${machine_id}/disks" | ${JQ} -r '.data[] | select(.filesystem == "ext4").id')"
+adt-build-machine-scripts/helpers/snapshots/ObtainWholeMachineSnapshot.sh:207: [curl] -> snapshot_id="$(curl -s -X POST "https://api.linode.com/v4/images" -H 'Authorization: Bearer '$TOKEN -H 'Content-Type: application/json' -d '{"disk_id": '"${disk_id}"', "label": "'"${machine_name}"'"}' | jq -r '.id')"
+adt-build-machine-scripts/helpers/snapshots/ObtainWholeMachineSnapshot.sh:207: [jq] -> snapshot_id="$(curl -s -X POST "https://api.linode.com/v4/images" -H 'Authorization: Bearer '$TOKEN -H 'Content-Type: application/json' -d '{"disk_id": '"${disk_id}"', "label": "'"${machine_name}"'"}' | jq -r '.id')"
+adt-build-machine-scripts/helpers/snapshots/ObtainWholeMachineSnapshot.sh:211: [curl] -> while [ "$(curl -s -X GET "https://api.linode.com/v4/images/${snapshot_id}" -H 'Authorization: Bearer '"${TOKEN}" | jq -r '.status')" != "available" ]
+adt-build-machine-scripts/helpers/snapshots/ObtainWholeMachineSnapshot.sh:211: [jq] -> while [ "$(curl -s -X GET "https://api.linode.com/v4/images/${snapshot_id}" -H 'Authorization: Bearer '"${TOKEN}" | jq -r '.status')" != "available" ]
+adt-build-machine-scripts/initialisation/checkfordebugon.sh:28: [pwd] -> BUILD_HOME="${BUILD_HOME:-$(pwd)}"
+adt-build-machine-scripts/installation/InstallAnsible.sh:79: [python3] -> python_version="$(python3 --version | ${AWK} '{print $NF}' | cut -d. -f1,2)"
+adt-build-machine-scripts/installation/InstallAnsible.sh:79: [cut] -> python_version="$(python3 --version | ${AWK} '{print $NF}' | cut -d. -f1,2)"
+adt-build-machine-scripts/installation/InstallAnsible.sh:98: [python3] -> python_version="$(python3 --version | ${AWK} '{print $NF}' | cut -d. -f1,2)"
+adt-build-machine-scripts/installation/InstallAnsible.sh:98: [cut] -> python_version="$(python3 --version | ${AWK} '{print $NF}' | cut -d. -f1,2)"
+adt-build-machine-scripts/services/dns/cloudflare/api/add_record.sh:75: [printf] -> zone_id="$(printf '%s' "${1}" | "${TR}" -d '[:space:]')"
+adt-build-machine-scripts/services/dns/linode/cli/create_record.sh:83: [printf] -> $(printf '%s\n' "${json_payload}" | "${JQ}" -r 'to_entries[] | select(.value != null and .value != "") | "--\(.key)", (.value | tostring)')
+adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/digitalocean.sh:56: [echo] -> fulldomain="$(echo "$1" | _lower_case)"
+adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/digitalocean.sh:92: [echo] -> fulldomain="$(echo "$1" | _lower_case)"
+adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/linode.sh:45: [cut] -> _domain="$(${ECHO} "${full_domain}" | cut -d '.' -f 3-)"
+adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/linode.sh:46: [cut] -> _sub_domain="$(${ECHO} "${full_domain}" | cut -d'.' -f1,2)"
+adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/linode.sh:61: [curl] -> _domain_id="$(curl -H "Authorization: Bearer $TOKEN" https://api.linode.com/v4/domains | jq -r '.data[] | select(.domain | contains("'$_domain'")).id')"
+adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/linode.sh:61: [jq] -> _domain_id="$(curl -H "Authorization: Bearer $TOKEN" https://api.linode.com/v4/domains | jq -r '.data[] | select(.domain | contains("'$_domain'")).id')"
+adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/linode.sh:64: [curl] -> if [ "$(curl -s -H "Authorization: Bearer $TOKEN" "https://api.linode.com/v4/domains/${_domain_id}/records" | jq -r '.data[] | select(.type == "TXT") | .target' | "${GREP}" ${txtvalue})" != "" ]
+adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/linode.sh:64: [jq] -> if [ "$(curl -s -H "Authorization: Bearer $TOKEN" "https://api.linode.com/v4/domains/${_domain_id}/records" | jq -r '.data[] | select(.type == "TXT") | .target' | "${GREP}" ${txtvalue})" != "" ]
+adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/linode.sh:86: [cut] -> _domain="$(${ECHO} "${full_domain}" | cut -d '.' -f 3-)"
+adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/linode.sh:87: [cut] -> _sub_domain="$(${ECHO} "${full_domain}" | cut -d'.' -f1,2)"
+adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/linode.sh:89: [curl] -> _domain_id="$(curl -H "Authorization: Bearer $TOKEN" https://api.linode.com/v4/domains | jq -r '.data[] | select(.domain | contains("'$_domain'")).id')"
+adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/linode.sh:89: [jq] -> _domain_id="$(curl -H "Authorization: Bearer $TOKEN" https://api.linode.com/v4/domains | jq -r '.data[] | select(.domain | contains("'$_domain'")).id')"
+adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/linode.sh:90: [curl] -> _record_id="$(curl -s "https://api.linode.com/v4/domains/${_domain_id}/records" -H "Authorization: Bearer $TOKEN" | jq -r '.data[] | select (.name == "'${_sub_domain}'") | .id')"
+adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/linode.sh:90: [jq] -> _record_id="$(curl -s "https://api.linode.com/v4/domains/${_domain_id}/records" -H "Authorization: Bearer $TOKEN" | jq -r '.data[] | select (.name == "'${_sub_domain}'") | .id')"
+adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/linode.sh:94: [curl] -> if [ "$(curl -H "Authorization: Bearer $TOKEN" https://api.linode.com/v4/domains | jq -r '.data[] | select(.domain | contains("'$_domain'")).id')" != "" ]
+adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/linode.sh:94: [jq] -> if [ "$(curl -H "Authorization: Bearer $TOKEN" https://api.linode.com/v4/domains | jq -r '.data[] | select(.domain | contains("'$_domain'")).id')" != "" ]
+
+
+
+adt-build-machine-scripts/services/security/ssl/acme/cloudflare/ApplyOverrideAndIssue.sh:41: [printf] -> zone_name="$(printf '%s\n' "${WEBSITE_URL}" | "${CUT}" -d'.' -f2-)"
+adt-build-machine-scripts/services/security/ssl/acme/cloudflare/ApplyOverrideAndIssue.sh:53: [printf] -> account_id="$(printf '%s\n' "${DNS_SECURITY_KEY}" | "${AWK}" -F':::' '{print $1}')"
+adt-build-machine-scripts/services/security/ssl/acme/cloudflare/ApplyOverrideAndIssue.sh:54: [printf] -> api_token="$(printf '%s\n' "${DNS_SECURITY_KEY}" | "${AWK}" -F':::' '{print $2}')"
+adt-build-machine-scripts/services/security/ssl/lego/cloudflare/LoadCredentials.sh:41: [printf] -> zone_name="$(printf '%s\n' "${WEBSITE_URL}" | "${CUT}" -d'.' -f2-)"
+adt-build-machine-scripts/services/security/ssl/lego/cloudflare/LoadCredentials.sh:53: [printf] -> cloudflare_dns_api_token="$(printf '%s\n' "${DNS_SECURITY_KEY}" | "${AWK}" -F':::' '{print $2}')"
+adt-build-machine-scripts/services/security/ssl/lego/exoscale/LoadCredentials.sh:38: [printf] -> export EXOSCALE_API_KEY="$(printf '%s\n' "${DNS_SECURITY_KEY}" | "${AWK}" -F':' '{print $1}')"
+adt-build-machine-scripts/services/security/ssl/lego/exoscale/LoadCredentials.sh:39: [printf] -> export EXOSCALE_API_SECRET="$(printf '%s\n' "${DNS_SECURITY_KEY}" | "${AWK}" -F':' '{print $2}')"
+adt-build-machine-scripts/services/server/ansible/linode/main.sh:50: [python3] -> python_version="$(python3 --version | ${AWK} '{print $NF}' | cut -d. -f1,2)"
+adt-build-machine-scripts/services/server/ansible/linode/main.sh:50: [cut] -> python_version="$(python3 --version | ${AWK} '{print $NF}' | cut -d. -f1,2)"
+adt-build-machine-scripts/services/server/ansible/linode/main.sh:56: [python3] -> python3 -m venv ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/ansible-env
+adt-build-machine-scripts/services/server/ansible/linode/main.sh:98: [echo] -> echo "1234" > ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/.ansible_vault_pass
+adt-build-machine-scripts/services/server/ansible/linode/main.sh:99: [chown] -> chown root:root ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/.ansible_vault_pass
+adt-build-machine-scripts/services/server/ansible/linode/main.sh:100: [chmod] -> chmod 600 ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/.ansible_vault_pass
+adt-build-machine-scripts/services/server/ansible/linode/main.sh:107: [echo] -> echo "linode_api_key: ${linode_api_key}" > ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/.ansible_vault.yaml
+adt-build-machine-scripts/services/server/ansible/linode/main.sh:143: [cat] -> cat << EOF > "${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/ansible-vpc.yaml"
+adt-build-machine-scripts/services/server/ansible/linode/main.sh:157: [cat] -> cat << EOF > "${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/ansible-${machine_type}.yaml"
+adt-build-machine-scripts/templatedconfigurations/ValidateTemplate.sh:48: [echo] -> echo () {
+adt-build-machine-scripts/templatedconfigurations/templateoverrides/OverrideScript.sh:146: [tr] -> /usr/bin/env | /usr/bin/tr ' \t' '_' > /root/build_environment
+adt-build-machine-scripts/templatedconfigurations/templateoverrides/OverrideScriptLinode.sh:134: [tr] -> /usr/bin/env | /usr/bin/tr ' \t' '_' > /root/build_environment
+adt-database-scripts/application/db/postgres/InstallApplicationDB.sh:74: [grep] -> olduser="$(${GREP} 'u........u' ${HOME}/backups/installDB/${WEBSITE_NAME}DB.psql | "${SED}" 's/ /\n/g' | grep '^u........u$' | "${HEAD}" -1)"
+adt-database-scripts/db.sh:89: [xargs] -> "${FIND}" ${HOME} -not -path '*/\.*' -type d -print0 | xargs -0 chmod 0755 # for directories
+adt-database-scripts/db.sh:90: [xargs] -> "${FIND}" ${HOME} -not -path '*/\.*' -type f -print0 | xargs -0 chmod 0500 # for files
+adt-database-scripts/installation/InstallMariaDBClient.sh:111: [sudo] -> "${CURL}" -LsS https://downloads.mariadb.com/MariaDB/mariadb_repo_setup | sudo bash -s -- --mariadb-server-version="mariadb-${mariadb_version}" --os-type="${os_type}" --os-version="${os_version}" --arch='amd64' --skip-maxscale
+adt-database-scripts/installation/InstallMariaDBClient.sh:131: [sudo] -> "${CURL}" -LsS https://downloads.mariadb.com/MariaDB/mariadb_repo_setup | sudo bash -s -- --mariadb-server-version="mariadb-${mariadb_version}" --os-type="${os)type}" --os-version="${os_version}" --arch='amd64' --skip-maxscale
+adt-database-scripts/installation/InstallMariaDBServer.sh:116: [sudo] -> "${CURL}" -LsS https://downloads.mariadb.com/MariaDB/mariadb_repo_setup | sudo bash -s -- --mariadb-server-version="mariadb-${mariadb_version}" --os-type="${os_type}" --os-version="${os_version}" --arch='amd64' --skip-maxscale
+adt-database-scripts/installation/InstallMariaDBServer.sh:136: [sudo] -> "${CURL}" -LsS https://downloads.mariadb.com/MariaDB/mariadb_repo_setup | sudo bash -s -- --mariadb-server-version="mariadb-${mariadb_version}" --os-type="${os)type}" --os-version="${os_version}" --arch='amd64' --skip-maxscale
+
+
+
+adt-database-scripts/services/cron/SetupFirewallFromCron.sh:90: [printf] -> if ( set -C; printf '%s\n' "$$" > "${lockfile}" ) 2>/dev/null
+adt-database-scripts/services/database/selfmanaged/mariadb/InitialiseMariaDB.sh:103: [printf] -> base_db_n="$(printf '%s\n' "${DB_N}" | "${SED}" 's/_archive.*//g')"
+adt-database-scripts/services/database/selfmanaged/mysql/InitialiseMySQLDB.sh:112: [printf] -> base_db_n="$(printf '%s\n' "${DB_N}" | "${SED}" 's/_archive.*//g')"
+adt-database-scripts/services/database/selfmanaged/postgres/InitialisePostgresDB.sh:91: [printf] -> IP_MASK="$(printf '%s\n' "${IP_MASK}" | "${SED}" 's/%/0/g')"
+adt-database-scripts/services/database/selfmanaged/postgres/InitialisePostgresDB.sh:117: [printf] -> base_db_n="$(printf '%s\n' "${DB_N}" | "${SED}" 's/_archive.*//g')"
+adt-database-scripts/services/database/selfmanaged/postgres/InitialisePostgresDB.sh:154: [printf] -> DB_N_original="$(printf '%s\n' "${DB_N}" | "${SED}" 's/_archive.*//g')"
+adt-database-scripts/services/database/selfmanaged/postgres/InitialisePostgresDB.sh:157: [printf] -> DB_N="$(printf '%s\n' "${DB_N}" | "${TR}" '[:upper:]' '[:lower:]')"
+adt-database-scripts/services/database/selfmanaged/postgres/InitialisePostgresDB.sh:158: [printf] -> DB_N_original="$(printf '%s\n' "${DB_N_original}" | "${TR}" '[:upper:]' '[:lower:]')"
+adt-database-scripts/services/database/selfmanaged/postgres/InitialisePostgresDB.sh:196: [sudo] -> /usr/bin/sudo -u postgres "${PSQL}" -h 127.0.0.1  -p "${DB_PORT}" template1 < "${init_psql}"
+adt-database-scripts/services/datastore/PerformInitialiseDatastoreSettings.sh:155: [printf] -> primary_host="$(printf '%s' "${S3_HOST_BASE}" | "${AWK}" -F'|' '{print $1}')"
+adt-database-scripts/services/security/firewall/SetupFirewall.sh:127: [printf] -> vpc_prefix="$(printf '%s\n' "${VPC_IP_RANGE}" | "${AWK}" -F'.' '{print $1 "." $2 "." $3 "."}')"
+adt-database-scripts/services/security/firewall/iptables/AllowCustomPorts.sh:83: [printf] -> limit="$(printf '%s\n' "${firewall_style}" | "${AWK}" -F':' '{print $3}')"
+adt-database-scripts/services/security/firewall/iptables/AllowCustomPorts.sh:84: [printf] -> limit_burst="$(printf '%s\n' "${firewall_style}" | "${AWK}" -F':' '{print $4}')"
+adt-database-scripts/services/security/firewall/iptables/AllowCustomPorts.sh:157: [printf] -> port="$(printf '%s\n' "${port_token}" | "${AWK}" -F'|' '{print $1}')"
+adt-database-scripts/services/security/firewall/iptables/AllowCustomPorts.sh:158: [printf] -> ip_address="$(printf '%s\n' "${port_token}" | "${AWK}" -F'|' '{print $4}')"
+adt-database-scripts/services/security/firewall/iptables/AllowCustomPorts.sh:159: [printf] -> if [ "$(printf '%s\n' "${port_token}" | "${AWK}" -F'|' '{print $6}')" = "DELETE" ]
+adt-database-scripts/services/security/firewall/ufw/AllowCustomPorts.sh:147: [printf] -> port="$(printf '%s\n' "${port_token}" | "${AWK}" -F'|' '{print $1}')"
+adt-database-scripts/services/security/firewall/ufw/AllowCustomPorts.sh:148: [printf] -> ip_address="$(printf '%s\n' "${port_token}" | "${AWK}" -F'|' '{print $4}')"
+adt-database-scripts/services/security/firewall/ufw/AllowCustomPorts.sh:149: [printf] -> if [ "$(printf '%s\n' "${port_token}" | "${AWK}" -F'|' '{print $6}')" = "DELETE" ]
+adt-database-scripts/services/security/firewall/ufw/InitialiseFirewall.sh:101: [printf] -> ip_addresses="$(printf '%s\n' "${ufw_status}" | "${GREP}" "^443" | "${GREP}" -Fv "${vpc_prefix}" | "${GREP}" -oE "\b([0-9]{1,3}\.){3}[0-9]{1,3}\b")"
+adt-database-scripts/services/security/firewall/ufw/InitialiseFirewall.sh:103: [printf] -> ip_addresses="$(printf '%s\n' "${ufw_status}" | "${GREP}" "^443" | "${GREP}" -oE "\b([0-9]{1,3}\.){3}[0-9]{1,3}\b")"
+adt-database-scripts/utilities/processing/GetIP.sh:47: [grep] -> "${NMCLI}" -p device show | grep "IP4\.ADDRESS\[1\]" | "${AWK}" '{print $NF}' | "${GREP}" "^${private_ip_anchor}\." | "${SED}" "s,/.*,," | "${TAIL}" -1
+
+
+
+adt-webserver-scripts/application/backup/VerifyBackupPresent.sh:91: [rm] -> trap 'cd "${HOME}" && /bin/rm -rf "${verify_dir}"' EXIT
+adt-webserver-scripts/auth.sh:85: [xargs] -> "${FIND}" ${HOME} -not -path '*/\.*' -type d -print0 | xargs -0 chmod 0755 # for directories
+adt-webserver-scripts/auth.sh:86: [xargs] -> "${FIND}" ${HOME} -not -path '*/\.*' -type f -print0 | xargs -0 chmod 0500 # for files
+adt-webserver-scripts/installation/InstallLinodeAnsible.sh:91: [python3] -> python_version="$(python3 --version | ${AWK} '{print $NF}' | cut -d. -f1,2)"
+adt-webserver-scripts/installation/InstallLinodeAnsible.sh:91: [cut] -> python_version="$(python3 --version | ${AWK} '{print $NF}' | cut -d. -f1,2)"
+adt-webserver-scripts/installation/InstallLinodeAnsible.sh:126: [python3] -> python_version="$(python3 --version | ${AWK} '{print $NF}' | cut -d. -f1,2)"
+adt-webserver-scripts/installation/InstallLinodeAnsible.sh:126: [cut] -> python_version="$(python3 --version | ${AWK} '{print $NF}' | cut -d. -f1,2)"
+adt-webserver-scripts/installation/InstallLinodeAnsible.sh:152: [jq] -> if [ ! -x /usr/bin/ansible-playbook ] || [ "$(ANSIBLE_LOAD_CALLBACK_PLUGINS=1 ANSIBLE_STDOUT_CALLBACK=json ansible localhost -m ping | jq -r '.plays[0].tasks[0].hosts.localhost.ping')" != "pong" ]
+adt-webserver-scripts/installation/InstallMariaDBClient.sh:110: [sudo] -> "${CURL}" -LsS https://downloads.mariadb.com/MariaDB/mariadb_repo_setup | sudo bash -s -- --mariadb-server-version="mariadb-${mariadb_version}" --os-type="${os_type}" --os-version="${os_version}" --arch='amd64' --skip-maxscale
+adt-webserver-scripts/installation/InstallMariaDBClient.sh:130: [sudo] -> "${CURL}" -LsS https://downloads.mariadb.com/MariaDB/mariadb_repo_setup | sudo bash -s -- --mariadb-server-version="mariadb-${mariadb_version}" --os-type="${os_type}" --os-version="${os_version}" --arch='amd64' --skip-maxscale
+adt-webserver-scripts/installation/InstallPHPBase.sh:162: [echo] -> ${ECHO} "deb [signed-by=/etc/apt/keyrings/sury-php.gpg] https://packages.sury.org/php/ $(. /etc/os-release && /bin/echo "${VERSION_CODENAME}") main" > /etc/apt/sources.list.d/sury-php.list
+adt-webserver-scripts/installation/modsecurity/ConfigureModSecurityForApache.sh:62: [mv] -> mv crs-setup.conf.example /etc/modsecurity/crs-setup.conf
+adt-webserver-scripts/installation/modsecurity/ConfigureModSecurityForApache.sh:64: [mv] -> mv rules/ /etc/modsecurity/
+adt-webserver-scripts/installation/nginx/BuildNginxFromSource.sh:152: [ls] -> ls -l /var/www/html > /tmp/ls
+adt-webserver-scripts/rp.sh:91: [xargs] -> "${FIND}" ${HOME} -not -path '*/\.*' -type d -print0 | xargs -0 chmod 0755 # for directories
+adt-webserver-scripts/rp.sh:92: [xargs] -> "${FIND}" ${HOME} -not -path '*/\.*' -type f -print0 | xargs -0 chmod 0500 # for files
+adt-webserver-scripts/services/datastore/InitialiseDatastoreSettingsAssets.sh:156: [printf] -> primary_host="$(printf '%s' "${S3_HOST_BASE}" | "${AWK}" -F'|' '{print $1}')"
+adt-webserver-scripts/services/datastore/PerformInitialiseDatastoreSettings.sh:155: [printf] -> primary_host="$(printf '%s' "${S3_HOST_BASE}" | "${AWK}" -F'|' '{print $1}')"
+adt-webserver-scripts/services/datastore/config/ActivateConfigDatastoreHeavyweight.sh:98: [printf] -> if ( set -C; printf '%s\n' "$$" > "${pidfile}" ) 2>/dev/null
+adt-webserver-scripts/services/datastore/filesystem-deltas/drivers/delta_index_db.sh:35: [id] -> execute_ops_sql "SELECT COALESCE(MAX(id), 0) FROM adt_ops.adt_filesystem_delta_index WHERE bucket_type='${bucket_type}';" 2>/dev/null | "${TR}" -d '[:space:]'
+
+
+
+adt-webserver-scripts/services/security/basic-auth/ObtainBasicAuthCredentials.sh:140: [printf] -> escaped_user="$(printf '%s' "${username}" | "${SED}" -e 's/[\\.*^$[\]|]/\\&/g')"
+adt-webserver-scripts/services/security/firewall/SetupFirewall.sh:128: [printf] -> vpc_prefix="$(printf '%s\n' "${VPC_IP_RANGE}" | "${AWK}" -F'.' '{print $1 "." $2 "." $3 "."}')"
+adt-webserver-scripts/services/security/firewall/iptables/AllowCustomPorts.sh:83: [printf] -> limit="$(printf '%s\n' "${firewall_style}" | "${AWK}" -F':' '{print $3}')"
+adt-webserver-scripts/services/security/firewall/iptables/AllowCustomPorts.sh:84: [printf] -> limit_burst="$(printf '%s\n' "${firewall_style}" | "${AWK}" -F':' '{print $4}')"
+adt-webserver-scripts/services/security/firewall/iptables/AllowCustomPorts.sh:158: [printf] -> port="$(printf '%s\n' "${port_token}" | "${AWK}" -F'|' '{print $1}')"
+adt-webserver-scripts/services/security/firewall/iptables/AllowCustomPorts.sh:159: [printf] -> ip_address="$(printf '%s\n' "${port_token}" | "${AWK}" -F'|' '{print $4}')"
+adt-webserver-scripts/services/security/firewall/iptables/AllowCustomPorts.sh:160: [printf] -> if [ "$(printf '%s\n' "${port_token}" | "${AWK}" -F'|' '{print $6}')" = "DELETE" ]
+adt-webserver-scripts/services/security/firewall/ufw/AllowCustomPorts.sh:147: [printf] -> port="$(printf '%s\n' "${port_token}" | "${AWK}" -F'|' '{print $1}')"
+adt-webserver-scripts/services/security/firewall/ufw/AllowCustomPorts.sh:148: [printf] -> ip_address="$(printf '%s\n' "${port_token}" | "${AWK}" -F'|' '{print $4}')"
+adt-webserver-scripts/services/security/firewall/ufw/AllowCustomPorts.sh:149: [printf] -> if [ "$(printf '%s\n' "${port_token}" | "${AWK}" -F'|' '{print $6}')" = "DELETE" ]
+adt-webserver-scripts/services/security/firewall/ufw/InitialiseFirewall.sh:101: [printf] -> ip_addresses="$(printf '%s\n' "${ufw_status}" | "${GREP}" "^443" | "${GREP}" -Fv "${vpc_prefix}" | "${GREP}" -oE "\b([0-9]{1,3}\.){3}[0-9]{1,3}\b")"
+adt-webserver-scripts/services/security/firewall/ufw/InitialiseFirewall.sh:103: [printf] -> ip_addresses="$(printf '%s\n' "${ufw_status}" | "${GREP}" "^443" | "${GREP}" -oE "\b([0-9]{1,3}\.){3}[0-9]{1,3}\b")"
+adt-webserver-scripts/utilities/processing/GetIP.sh:47: [grep] -> "${NMCLI}" -p device show | grep "IP4\.ADDRESS\[1\]" | "${AWK}" '{print $NF}' | "${GREP}" "^${private_ip_anchor}\." | "${SED}" "s,/.*,," | "${TAIL}" -1
