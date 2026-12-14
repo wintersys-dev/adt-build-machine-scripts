@@ -233,7 +233,7 @@ do
 			#Is added to the DNS provider
 			if [ "${AUTHENTICATOR_TYPE}" = "wire-guard" ]
 			then
-				dns_ip="10.$(printf '%s\n' "${reverseproxy_name}" | "$AWK" -F'-' '{print $2}').0.1"
+				dns_ip="10.$("${PRINTF}" '%s\n' "${reverseproxy_name}" | "$AWK" -F'-' '{print $2}').0.1"
 			else
 				dns_ip="${ip}"
 			fi
