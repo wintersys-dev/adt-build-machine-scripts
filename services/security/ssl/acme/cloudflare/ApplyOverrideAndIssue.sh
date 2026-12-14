@@ -38,7 +38,7 @@ fi
 get_zone_id_script="${BUILD_HOME}/services/dns/GetZoneID.sh"
 create_zone_script="${BUILD_HOME}/services/dns/CreateZone.sh"
 
-zone_name="$(printf '%s\n' "${WEBSITE_URL}" | "${CUT}" -d'.' -f2-)"
+zone_name="$("${PRINTF}" '%s\n' "${WEBSITE_URL}" | "${CUT}" -d'.' -f2-)"
 set +e
 zone_id="$("${get_zone_id_script}" "${zone_name}")"
 set -e
@@ -50,8 +50,8 @@ fi
 
 case "${DNS_SECURITY_KEY}" in
 	*:::*)
-		account_id="$(printf '%s\n' "${DNS_SECURITY_KEY}" | "${AWK}" -F':::' '{print $1}')"
-		api_token="$(printf '%s\n' "${DNS_SECURITY_KEY}" | "${AWK}" -F':::' '{print $2}')"
+		account_id="$("${PRINTF}" '%s\n' "${DNS_SECURITY_KEY}" | "${AWK}" -F':::' '{print $1}')"
+		api_token="$("${PRINTF}" '%s\n' "${DNS_SECURITY_KEY}" | "${AWK}" -F':::' '{print $2}')"
 		export CF_Account_ID="${account_id}"
 		export CF_Token="${api_token}"
 		;;
