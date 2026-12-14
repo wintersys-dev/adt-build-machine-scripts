@@ -3,66 +3,6 @@ Monday morning
 test sendemail and ssmtp on all the different machine types using mailjet
 run this script to find any direct invocations of programs such as /usr/bin/curl instead of ${CURL}
 
-smtp2go
-sendemail -f "alerts@yourdomain.com" \
-  -t "recipient@example.com" \
-  -u "Server Alert" \
-  -m "Test message" \
-  -s "mail.smtp2go.com:587" \
-  -o tls=yes \
-  -xu "YOUR_SMTP2GO_USERNAME" \
-  -xp "YOUR_SMTP2GO_PASSWORD"
-
-
-root=alerts@yourdomain.com
-mailhub=mail.smtp2go.com:587
-AuthUser=YOUR_SMTP2GO_USERNAME
-AuthPass=YOUR_SMTP2GO_PASSWORD
-UseSTARTTLS=YES
-FromLineOverride=YES
-
------------------------------
-
-sendgrid
-
-sendemail -f "verified-sender@yourdomain.com" \
-  -t "recipient@example.com" \
-  -u "Test Subject" \
-  -m "Hello from Linux via SendGrid SMTP!" \
-  -s smtp.sendgrid.net:587 \
-  -o tls=yes \
-  -xu apikey \
-  -xp "YOUR_SENDGRID_API_KEY"
-
-ssmtp
-
-root=verified-sender@yourdomain.com
-mailhub=smtp.sendgrid.net:587
-AuthUser=apikey
-AuthPass=YOUR_SENDGRID_API_KEY
-UseSTARTTLS=YES
-FromLineOverride=YES
-
--------------------------
-
-elasticmail
-sendemail -f "verified-sender@yourdomain.com" \
-  -t "recipient@example.com" \
-  -u "Elastic Email Test" \
-  -m "Hello from Linux via Elastic Email SMTP!" \
-  -s smtp.elasticemail.com:587 \
-  -o tls=yes \
-  -xu "YOUR_ELASTIC_SMTP_USERNAME" \
-  -xp "YOUR_ELASTIC_SMTP_PASSWORD"
-
-
-root=verified-sender@yourdomain.com
-mailhub=smtp.elasticemail.com:587
-AuthUser=YOUR_ELASTIC_SMTP_USERNAME
-AuthPass=YOUR_ELASTIC_SMTP_PASSWORD
-UseSTARTTLS=YES
-FromLineOverride=YES
-
 python3 -c '
 import pathlib, re
 
