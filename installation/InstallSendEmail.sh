@@ -66,11 +66,11 @@ if [ "${manager}" != "" ]
 then
 	if [ "${buildos}" = "ubuntu" ]
 	then
-		eval ${install_command} sendemail ${tail_options}
+		eval ${install_command} libnet-ssleay-perl libio-socket-ssl-perl sendemail ${tail_options}
 	fi
 
 	if [ "${buildos}" = "debian" ]
 	then
-		eval ${install_command} sendemail ${tail_options}
+		eval ${install_command} libnet-ssleay-perl libio-socket-ssl-perl sendemail ${tail_options}
 	fi
 fi
