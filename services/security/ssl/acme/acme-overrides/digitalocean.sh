@@ -53,7 +53,7 @@ Author: <github@thewer.com>
 ## Usage: fulldomain txtvalue
 ## EG: "_acme-challenge.www.other.domain.com" "XKrxpRBosdq0HG9i01zxXp5CPBs"
 dns_dgon_add() {
-	fulldomain="$(echo "$1" | _lower_case)"
+	fulldomain="$("${ECHO}" "$1" | _lower_case)"
 	txtvalue=$2
 
 	_sub_domain="$(${ECHO} ${fulldomain} | ${CUT} -d '.' -f -2)"
@@ -89,7 +89,7 @@ dns_dgon_add() {
 ## Usage: fulldomain txtvalue
 ## EG: "_acme-challenge.www.other.domain.com" "XKrxpRBosdq0HG9i01zxXp5CPBs"
 dns_dgon_rm() {
-	fulldomain="$(echo "$1" | _lower_case)"
+	fulldomain="$("${ECHO}" "$1" | _lower_case)"
 	txtvalue=$2
 
 	_domain="$(${ECHO} ${fulldomain} | ${CUT} -d '.' -f 3-)"
