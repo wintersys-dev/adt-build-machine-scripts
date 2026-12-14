@@ -84,7 +84,7 @@ then
 	vpc_id=$(${ECHO} ${DATABASE_DBaaS_INSTALLATION_TYPE} | ${AWK} -F':' '{print $11}')
 
 	#See if an existing cluster is available
-	cluster_id="`${VULTR} database list -o json | ${JQ} -r '.databases[] | select (.label == "'${label}'" and .database_engine == "'${engine}'").id'`"
+	cluster_id=$("$VULTR" database list -o json | "$JQ" -r --arg lbl "${label}" --arg eng "${engine}" '.databases[] | select(.label == $lbl and .database_engine == $eng).id')
 
 	new=""
 	if [ "${cluster_id}" = "" ]
