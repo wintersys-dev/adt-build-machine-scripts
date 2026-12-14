@@ -1,4 +1,3 @@
-./adt-webserver-scripts/application/configuration/cms/wordpress/InitialiseApplicationConfiguration.sh:361:      for directory in `"${FIND}" /var/www/outside_webroot -maxdepth 1 -mindepth 1 -type d`
 ./adt-webserver-scripts/application/configuration/cms/drupal/InitialiseApplicationConfiguration.sh:337: if [ "`${GREP} "^APPLICATION_TYPE:drupal" ${HOME}/runtime/application.dat`" != "" ]
 ./adt-webserver-scripts/application/configuration/cms/drupal/InitialiseApplicationConfiguration.sh:340: elif [ "`${GREP} "^APPLICATION_TYPE:cms" ${HOME}/runtime/application.dat`" != "" ]
 ./adt-webserver-scripts/application/configuration/cms/drupal/InitialiseApplicationConfiguration.sh:527:for directory in `"${FIND}" /var/www/outside_webroot -maxdepth 1 -mindepth 1 -type d`
