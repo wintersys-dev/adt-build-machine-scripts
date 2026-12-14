@@ -1,0 +1,151 @@
+./adt-webserver-scripts/application/configuration/cms/wordpress/InitialiseApplicationConfiguration.sh:361:      for directory in `"${FIND}" /var/www/outside_webroot -maxdepth 1 -mindepth 1 -type d`
+./adt-webserver-scripts/application/configuration/cms/drupal/InitialiseApplicationConfiguration.sh:337: if [ "`${GREP} "^APPLICATION_TYPE:drupal" ${HOME}/runtime/application.dat`" != "" ]
+./adt-webserver-scripts/application/configuration/cms/drupal/InitialiseApplicationConfiguration.sh:340: elif [ "`${GREP} "^APPLICATION_TYPE:cms" ${HOME}/runtime/application.dat`" != "" ]
+./adt-webserver-scripts/application/configuration/cms/drupal/InitialiseApplicationConfiguration.sh:527:for directory in `"${FIND}" /var/www/outside_webroot -maxdepth 1 -mindepth 1 -type d`
+./adt-webserver-scripts/application/configuration/cms/joomla/InitialiseApplicationConfiguration.sh:264: APPLICATION="`"${extract_config_value_script}" 'APPLICATION'`"
+./adt-webserver-scripts/application/configuration/cms/joomla/InitialiseApplicationConfiguration.sh:265: if [ "`${CAT} /var/www/html/dba.dat`" != "`${ECHO} ${APPLICATION} | ${TR} '[:lower:]' '[:upper:]'`" ]
+./adt-webserver-scripts/application/configuration/cms/joomla/InitialiseApplicationConfiguration.sh:281:for setting in `"${GREP}" "^INDIVIDUAL_SETTING:" ${HOME}/runtime/application.dat | "${SED}" 's/^INDIVIDUAL_SETTING://g' | "${SED}" 's/:/ /g'`
+./adt-webserver-scripts/application/configuration/cms/joomla/InitialiseApplicationConfiguration.sh:283: label="`${ECHO} ${setting} | ${AWK} -F'=' '{print $1}'`"
+./adt-webserver-scripts/application/configuration/cms/joomla/InitialiseApplicationConfiguration.sh:284: value="`${ECHO} ${setting} | ${AWK} -F'=' '{print $2}'`"
+./adt-webserver-scripts/application/configuration/cms/joomla/InitialiseApplicationConfiguration.sh:286: if [ "`${GREP} ${label} ${webroot_directory}/configuration.php`" != "" ]
+./adt-webserver-scripts/application/configuration/cms/joomla/InitialiseApplicationConfiguration.sh:306:if [ "`"${check_config_value_script}" BUILDARCHIVECHOICE:virgin`" != "1" ] && [ "`"${check_config_value_script}" BUILDARCHIVECHOICE:baseline`" != "1" ]
+./adt-webserver-scripts/application/configuration/cms/joomla/InitialiseApplicationConfiguration.sh:308: if [ "`"${check_config_value_script}" PERSISTASSETSTODATASTORE:0`" != "1" ]
+./adt-webserver-scripts/application/configuration/cms/joomla/InitialiseApplicationConfiguration.sh:310:         assets_directories_to_link="`${GREP} "^ASSET_DIRECTORIES_LINKED_OUTSIDE_WEBROOT:" ${HOME}/runtime/application.dat | ${SED} 's/ASSET_DIRECTORIES_LINKED_OUTSIDE_WEBROOT://g' | "${SED}" 's/:/ /g'`"
+./adt-webserver-scripts/application/configuration/cms/joomla/InitialiseApplicationConfiguration.sh:340:directories="`${GREP} "^DIRECTORIES_LINKED_OUTSIDE_WEBROOT:" ${HOME}/runtime/application.dat | ${SED} 's/DIRECTORIES_LINKED_OUTSIDE_WEBROOT://g' | "${SED}" 's/:/ /g'`"
+./adt-webserver-scripts/application/configuration/cms/joomla/InitialiseApplicationConfiguration.sh:363:directories="`${GREP} "^DIRECTORIES_OUTSIDE_WEBROOT:" ${HOME}/runtime/application.dat | ${SED} 's/DIRECTORIES_OUTSIDE_WEBROOT://g' | "${SED}" 's/:/ /g'`"
+./adt-webserver-scripts/application/configuration/cms/joomla/InitialiseApplicationConfiguration.sh:396: for directory in `"${FIND}" /var/www/outside_webroot -maxdepth 1 -mindepth 1 -type d`
+./adt-webserver-scripts/application/configuration/cms/joomla/InitialiseApplicationConfiguration.sh:418:if [ "`"${check_config_value_script}" BUILDARCHIVECHOICE:virgin`" = "1" ]
+./adt-webserver-scripts/application/configuration/cms/joomla/InitialiseApplicationConfiguration.sh:421: for extension_url in `"${GREP}" "^EXTENSION_URL:" ${HOME}/runtime/application.dat | "${SED}" 's/^EXTENSION_URL://g'`
+./adt-webserver-scripts/ws.sh:92:"${ECHO}" 'export HOME=`/bin/cat /home/homedir.dat` && /bin/sh ${@}' > "${RUN}"
+
+
+./adt-webserver-scripts/installation/InstallMariaDBClient.sh:118:                       if [ "`"${extract_build_style_values_script}" "MARIADB" | ${AWK} -F':' '{print $NF}'`" != "cloud-init" ]
+./adt-webserver-scripts/installation/InstallMariaDBClient.sh:120:                               mariadb_version="`"${extract_build_style_values_script}" "MARIADB" | ${AWK} -F':' '{print $NF}'`"
+./adt-webserver-scripts/installation/InstallMariaDBClient.sh:137:       count="`${EXPR} ${count} + 1`"
+./adt-webserver-scripts/installation/InstallPostgresClient.sh:90:                       if [ "`"${extract_build_style_values_script}" "POSTGRES" | ${AWK} -F':' '{print $NF}'`" != "cloud-init" ]
+./adt-webserver-scripts/installation/InstallPostgresClient.sh:92:                               postgres_version="`"${extract_build_style_values_script}" "POSTGRES" | ${AWK} -F':' '{print $NF}'`"
+./adt-webserver-scripts/installation/InstallPostgresClient.sh:101:                      if [ "`"${extract_build_style_values_script}" "POSTGRES" | ${AWK} -F':' '{print $NF}'`" != "cloud-init" ]
+./adt-webserver-scripts/installation/InstallPostgresClient.sh:103:                              postgres_version="`"${extract_build_style_values_script}" "POSTGRES" | ${AWK} -F':' '{print $NF}'`"
+./adt-webserver-scripts/installation/InstallPostgresClient.sh:110:      count="`${EXPR} ${count} + 1`"
+./adt-webserver-scripts/webserver/CheckWebserverIsUp.sh:74:     if [ "`${CURL} --insecure https://localhost:443/${probe_file} 2>/dev/null | ${GREP} 'ALIVE'`" = "" ]
+./adt-webserver-scripts/webserver/CheckWebserverIsUp.sh:77:             if [ "`${CURL} --insecure https://localhost:443/${probe_file} 2>/dev/null  | ${GREP} 'ALIVE'`" != "ALIVE" ]
+./adt-webserver-scripts/webserver/CheckWebserverIsUp.sh:86:if [ "`${CURL} --insecure https://localhost:443/${probe_file} 2>/dev/null  | ${GREP} 'ALIVE'`" = "" ] && [ "${online}" = "0" ]
+./adt-webserver-scripts/webserver/CheckWebserverIsUp.sh:89:     if [ "`${CURL} --insecure https://localhost:443/${probe_file} 2>/dev/null  | ${GREP} 'ALIVE'`" != "ALIVE" ]
+./adt-webserver-scripts/webserver/CheckWebserverIsUp.sh:104:    "${ECHO}" "`${HOSTNAME}` is offline at `${DATE}`" >> ${HOME}/runtime/webserver_status_audit/webserver_status.log
+./adt-webserver-scripts/webserver/CheckWebserverIsUp.sh:109:    "${ECHO}" "`${HOSTNAME}` is online at `${DATE}`" >> ${HOME}/runtime/webserver_status_audit/webserver_status.log
+./adt-webserver-scripts/webserver/CheckWebserverIsUp.sh:114:    if [ "`"${list_from_datastore_script}" "config" "INSTALLED_SUCCESSFULLY"`" = "INSTALLED_SUCCESSFULLY" ]
+./adt-webserver-scripts/webserver/CheckWebserverIsUp.sh:116:            private_ip="`"${get_ip_script}"`"
+./adt-webserver-scripts/webserver/CheckWebserverIsUp.sh:118:            if [ "`"${list_from_datastore_script}" "config" "beenonline/*" | ${GREP} ${private_ip}`" != "" ]
+./adt-database-scripts/application/db/maria/EnforceEngineType.sh:45:        if ! "${connect_to_my_sqldb_script}" "SET SESSION sql_mode=''; SET SESSION sql_require_primary_key=0; ALTER TABLE \`${table}\` ENGINE = INNODB;" "no" "no" 2>/dev/null
+./adt-database-scripts/application/db/maria/EnforceEngineType.sh:48:                if ! "${connect_to_my_sqldb_script}" "SET SESSION sql_mode=''; ALTER TABLE \`${table}\` ADD COLUMN \`adt_pk_id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY FIRST, ENGINE = INNODB;" "no" "no"
+./adt-database-scripts/application/db/mysql/EnforceEngineType.sh:43:        if ! "${connect_to_my_sqldb_script}" "SET SESSION sql_mode=''; SET SESSION sql_require_primary_key=0; ALTER TABLE \`${table}\` ENGINE = INNODB;" "no" "no" 2>/dev/null
+./adt-database-scripts/application/db/mysql/EnforceEngineType.sh:46:                if ! "${connect_to_my_sqldb_script}" "SET SESSION sql_mode=''; ALTER TABLE \`${table}\` ADD COLUMN \`adt_pk_id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY FIRST, ENGINE = INNODB;" "no" "no"
+./adt-database-scripts/installation/InstallMariaDBClient.sh:119:                        if [ "`"${extract_build_style_values_script}" "MARIADB" | ${AWK} -F':' '{print $NF}'`" != "cloud-init" ]
+./adt-database-scripts/installation/InstallMariaDBClient.sh:121:                                mariadb_version="`"${extract_build_style_values_script}" "MARIADB" | ${AWK} -F':' '{print $NF}'`"
+./adt-database-scripts/installation/InstallMariaDBClient.sh:147:        count="`${EXPR} ${count} + 1`"
+./adt-database-scripts/installation/InstallMariaDBServer.sh:124:                        if [ "`"${extract_build_style_values_script}" "MARIADB" | ${AWK} -F':' '{print $NF}'`" != "cloud-init" ]
+./adt-database-scripts/installation/InstallMariaDBServer.sh:126:                                mariadb_version="`"${extract_build_style_values_script}" "MARIADB" | ${AWK} -F':' '{print $NF}'`"
+./adt-database-scripts/installation/InstallMariaDBServer.sh:152:        count="`${EXPR} ${count} + 1`"
+./adt-database-scripts/db.sh:94:"${ECHO}" 'export HOME=`/bin/cat /home/homedir.dat` && /bin/sh ${@}' > "${RUN}"
+./adt-database-scripts/services/database/BackupDatabase.sh:173:                         "${ECHO}" "DROP TABLE IF EXISTS \`zzzz\`;"
+./adt-database-scripts/services/database/BackupDatabase.sh:214:                         "${ECHO}" "DROP TABLE IF EXISTS \`zzzz\`;"
+./adt-database-scripts/services/database/BackupDatabase.sh:215:                         "${ECHO}" "CREATE TABLE \`zzzz\` ( \`idxx\` int(10) unsigned NOT NULL, PRIMARY KEY (\`idxx\`) ) Engine=INNODB CHARSET=utf8mb4;"
+
+
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:74:if [ "`"${list_from_datastore_script}" "config" "INSTALLED_SUCCESSFULLY"`" = "" ]
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:81:start=`"${DATE}" +%s`
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:83:SIZE="`"${extract_config_value_script}" 'WSSERVERTYPE'`"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:84:REGION="`"${extract_config_value_script}" 'REGION'`"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:85:ALGORITHM="`"${extract_config_value_script}" 'ALGORITHM'`"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:86:CLOUDHOST="`"${extract_config_value_script}" 'CLOUDHOST'`"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:87:BUILD_IDENTIFIER="`"${extract_config_value_script}" 'BUILDIDENTIFIER'`"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:88:SERVER_USER="`"${extract_config_value_script}" 'SERVERUSER'`"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:89:SERVER_USER_PASSWORD="`"${extract_config_value_script}" 'SERVERUSERPASSWORD'`"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:90:SSH_PORT="`"${extract_config_value_script}" 'SSHPORT'`"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:91:NO_REVERSE_PROXIES="`"${extract_config_value_script}" 'NOREVERSEPROXIES'`"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:98:rnd="`${ECHO} ${SERVER_USER} | ${FOLD} -w 4 | ${HEAD} -n 1`"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:99:rnd="${rnd}-`${OPENSSL} rand -base64 32 | ${TR} -cd 'a-zA-Z0-9' | "${CUT}" -b 1-4`"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:101:autoscalerip="`"${get_public_ip_script}"`"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:102:autoscaler_name="`"${get_server_name_script}" ${autoscalerip}`"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:103:autoscaler_no="`${ECHO} ${autoscaler_name} | ${AWK} -F'-' '{print $2}'`"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:111:log_file="webserver_out_`${DATE} | ${SED} 's/ //g'`"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:112:err_file="webserver_err_`${DATE} | ${SED} 's/ //g'`"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:132:      count="`${EXPR} ${count} + 1`"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:138:      "${ECHO}" "${0} `${DATE}`: Failed to build webserver with name ${webserver_name} - this is most likely an issue with your provider (${CLOUDHOST}) check their status page" >> ${HOME}/logs/${logdir}/MonitoringWebserverBuildLog.log
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:142:"${ECHO}" "${0} `${DATE}`: Interrogating for webserver instance being available....if this goes on forever there is a problem"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:144:while [ "`"${is_instance_running_script}" ${webserver_name}`" != "running" ]
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:152:"${ECHO}" "${0} `${DATE}`: Attempting to get ip address of webserver ${webserver_name} "
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:160:      "${ECHO}" "${0} `${DATE}`: Attempting to get ip address of webserver ${webserver_name} "
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:161:      ip="`"${get_server_public_ip_addresses_script}" ${webserver_name}`"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:162:      private_ip="`"${get_server_private_ip_addresses_script}" ${webserver_name}`"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:163:      count="`${EXPR} ${count} + 1`"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:188:"${ECHO}" "${0} `${DATE}`: I am now going to attempt several times to see if the webserver ${server_instance_name} has completed its build process"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:189:"${ECHO}" "${0} `${DATE}`: This will may take as many as 100 attempts depending on how long the webserver takes to build"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:191:while [ "${count}" -lt "171" ] && [ "`${SSH} -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS} ${SERVER_USER}@${private_ip} "/usr/bin/test -f /home/${SERVER_USER}/runtime/WEBSERVER_READY && "${ECHO}" 'WEBSERVER_READY'"`" = "" ]
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:194:      "${ECHO}" "${0} `${DATE}`: Checking if I consider the webserver with ip address (${private_ip}) to have completed its build process this is attempt ${count}"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:195:      count="`${EXPR} ${count} + 1`"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:200:      "${ECHO}" "${0} `${DATE}`: A webserver has failed to build after being given a good go at succeeding"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:201:      "${ECHO}" "${0} `${DATE}`: webserver with ip address: ${ip} is being destroyed"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:210:if [ "`"${extract_config_value_script}" 'DATABASEINSTALLATIONTYPE'`" = "DBaaS" ]
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:219:      "${ECHO}" "${0} `${DATE}`: testing for application language installation on new webserver, this may take a few attempts this is attempt ${count}"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:220:      application_language_installed="`${SSH} -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS} ${SERVER_USER}@${private_ip} "/usr/bin/test -f "${install_application_language_script}" && "${ECHO}" 'APPLICATION_LANGUAGE'"`"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:222:      count1="`${EXPR} ${count1} + 1`"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:229:      "${ECHO}" "${0} `${DATE}`: testing for application configuration installation on new webserver, this is attempt ${count}"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:231:      application_configuration_installed="`${SSH} -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS} ${SERVER_USER}@${private_ip} "/usr/bin/test -f /home/${SERVER_USER}/runtime/INITIAL_CONFIG_SET && "${ECHO}" 'INITIAL_CONFIG_SET'"`"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:233:      count1="`${EXPR} ${count1} + 1`"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:241:headfile="`"${select_head_file_script}"`"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:242:"${ECHO}" "${0} `${DATE}`: Have set the headfile for curl command to be ${headfile}"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:243:"${ECHO}" "${0} `${DATE}`: the full URL I am checking for is: https://${private_ip}:443/${headfile}"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:244:"${ECHO}" "${0} `${DATE}`: I expect this to take several attempts before the website is considered fully online"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:248:      "${ECHO}" "${0} `${DATE}`: Peforming online checks using curl (attempt ${count}) for newly built webserver with ip address ${ip} and private ip address ${private_ip}"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:252:              if [ "`${CURL} -s -I --max-time 60 --insecure https://${private_ip}:443/${headfile} | ${GREP} -E 'HTTP.*200|HTTP.*301|HTTP.*302|HTTP.*303|200 OK|302 Found|301 Moved Permanently'`" = "" ]
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:254:                      "${ECHO}" "${0} `${DATE}`: Expecting ${private_ip} to be online, but can't reach it with curl yet....restarting webserver"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:268:      while [ "${count}" -lt "12" ] && [ "`"${double_check_config_script}" ${private_ip}`" = "not ok" ]
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:271:              count="`${EXPR} ${count} + 1`"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:287:      "${ECHO}" "${0} `${DATE}`: webserver with ip address: ${ip} failed its online check"
+./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:288:      "${ECHO}" "${0} `${DATE}`: webserver with ip address: ${ip} is being destroyed"
+./adt-autoscaler-scripts/autoscaler/PerformScaling.sh:158:"${ECHO}" "${0} `${DATE}`: I found the total number of webservers that need to be running based on the current scaling policy on this autoscaler to be: ${no_needed_here}" >> ${HOME}/logs/${logdir}/ScalingEventsLog.log
+./adt-autoscaler-scripts/autoscaler/PerformScaling.sh:168:      "${ECHO}" "${0} `${DATE}`: A scaling cycle has been initiated, additional new scaling events will not be processed until this scaling cycle is complete" >> ${HOME}/logs/${logdir}/ScalingEventsLog.log
+./adt-autoscaler-scripts/autoscaler/PerformScaling.sh:173:      while [ "${loop}" -le "`${EXPR} ${no_needed_here} - 1`" ]
+./adt-autoscaler-scripts/autoscaler/PerformScaling.sh:175:              loop="`${EXPR} ${loop} + 1`"
+./adt-autoscaler-scripts/autoscaler/PerformScaling.sh:181:      "${ECHO}" "${0} `${DATE}`: This autoscaler is now waiting for the new webservers to build and will continue after they have all completed" >> ${HOME}/logs/${logdir}/ScalingEventsLog.log
+./adt-autoscaler-scripts/autoscaler/PerformScaling.sh:182:      "${ECHO}" "${0} `${DATE}`: Action will be taken if any webserver that we are building doesn't complete in a maximum time of 30 minutes" >> ${HOME}/logs/${logdir}/ScalingEventsLog.log
+./adt-autoscaler-scripts/as.sh:86:"${ECHO}" 'export HOME=`/bin/cat /home/homedir.dat` && /bin/sh ${@}' > "${RUN}"
+
+
+./adt-build-machine-scripts/buildservers/BuildWebserver.sh:307:                 while [ "`"${number_of_servers_script}" "ws-${REGION}-${BUILD_IDENTIFIER}" 2>/dev/null`" != "0" ]
+./adt-build-machine-scripts/buildservers/BuildWebserver.sh:313:                 status "A webserver (${webserver_name}) has built correctly (`${DATE}`) and is accepting connections"
+./adt-build-machine-scripts/buildservers/BuildWebserverAnsible.sh:250:          while [ "`"${number_of_servers_script}" "ws-${REGION}-${BUILD_IDENTIFIER}" ${CLOUDHOST} 2>/dev/null`" != "0" ]
+./adt-build-machine-scripts/buildservers/BuildWebserverAnsible.sh:256:          status "A webserver (${webserver_name}) has built correctly (`${DATE}`) and is accepting connections"
+./adt-build-machine-scripts/buildservers/BuildDatabase.sh:221:          IP_MASK="`${ECHO} ${DBIP_PRIVATE} | ${GREP} -oE '[0-9]{1,3}\.[0-9]{1,3}' | "${HEAD}" -1`"
+./adt-build-machine-scripts/buildservers/BuildDatabase.sh:239:          status "This is the current time for your reference `${DATE}`"
+./adt-build-machine-scripts/buildservers/BuildDatabase.sh:247:                  count="`${EXPR} ${count} + 1`"
+./adt-build-machine-scripts/buildservers/BuildReverseProxy.sh:236:                              dns_ip="10.`${ECHO} ${reverseproxy_name} | ${AWK} -F'-' '{print $2}'`.0.1"
+./adt-build-machine-scripts/buildservers/PerformStandardBuildChain.sh:129:                      tally="`${EXPR} ${tally} + 1`"
+./adt-build-machine-scripts/buildservers/PerformStandardBuildChain.sh:137:                      tally="`${EXPR} ${tally} + 1`"
+./adt-build-machine-scripts/buildservers/PerformStandardBuildChain.sh:152:                      tally="`${EXPR} ${tally} + 1`"
+./adt-build-machine-scripts/buildservers/PerformStandardBuildChain.sh:163:                      tally="`${EXPR} ${tally} + 1`"
+./adt-build-machine-scripts/buildservers/PerformStandardBuildChain.sh:173:                      tally="`${EXPR} ${tally} + 1`"
+./adt-build-machine-scripts/buildservers/PerformStandardBuildChain.sh:190:                      tally="`${EXPR} ${tally} + 1`"
+./adt-build-machine-scripts/buildservers/PerformStandardBuildChain.sh:202:                      tally="`${EXPR} ${tally} + 1`"
+./adt-build-machine-scripts/buildservers/PerformStandardBuildChain.sh:220:                      tally="`${EXPR} ${tally} + 1`"
+./adt-build-machine-scripts/buildservers/PerformStandardBuildChain.sh:236:                      tally="`${EXPR} ${tally} + 1`"
+./adt-build-machine-scripts/buildservers/PerformStandardBuildChain.sh:248:                      tally="`${EXPR} ${tally} + 1`"
+./adt-build-machine-scripts/buildservers/PerformStandardBuildChain.sh:260:                      tally="`${EXPR} ${tally} + 1`"
+./adt-build-machine-scripts/initialisation/digitalocean/InitialiseDatabaseService.sh:109:                       if [ "`"${is_hardcore_build_script}"`" != "1" ]
+
+
+./adt-build-machine-scripts/initialisation/vultr/InitialiseDatabaseService.sh:75:       database_type="`${ECHO} ${DATABASE_DBaaS_INSTALLATION_TYPE} | ${AWK} -F':' '{print $1}'`"
+./adt-build-machine-scripts/initialisation/vultr/InitialiseDatabaseService.sh:76:       label="`${ECHO} ${DATABASE_DBaaS_INSTALLATION_TYPE} | ${AWK} -F':' '{print $10}'`"
+./adt-build-machine-scripts/initialisation/vultr/InitialiseDatabaseService.sh:77:       engine="`${ECHO} ${DATABASE_DBaaS_INSTALLATION_TYPE} | ${AWK} -F':' '{print $3}'`"
+./adt-build-machine-scripts/initialisation/vultr/InitialiseDatabaseService.sh:78:       engine_version="`${ECHO} ${DATABASE_DBaaS_INSTALLATION_TYPE} | ${AWK} -F':' '{print $4}'`"
+./adt-build-machine-scripts/initialisation/vultr/InitialiseDatabaseService.sh:79:       db_region="`${ECHO} ${DATABASE_DBaaS_INSTALLATION_TYPE} | ${AWK} -F':' '{print $5}'`"
+./adt-build-machine-scripts/initialisation/vultr/InitialiseDatabaseService.sh:80:       machine_type="`${ECHO} ${DATABASE_DBaaS_INSTALLATION_TYPE} | ${AWK} -F':' '{print $6}'`"
+./adt-build-machine-scripts/initialisation/vultr/InitialiseDatabaseService.sh:81:       db_name="`${ECHO} ${DATABASE_DBaaS_INSTALLATION_TYPE} | ${AWK} -F':' '{print $7}'`"
+./adt-build-machine-scripts/initialisation/vultr/InitialiseDatabaseService.sh:82:       db_username="`${ECHO} ${DATABASE_DBaaS_INSTALLATION_TYPE} | ${AWK} -F':' '{print $8}'`"
+./adt-build-machine-scripts/initialisation/vultr/InitialiseDatabaseService.sh:83:       db_password="`${ECHO} ${DATABASE_DBaaS_INSTALLATION_TYPE} | ${AWK} -F':' '{print $9}'`"
+./adt-build-machine-scripts/initialisation/vultr/InitialiseDatabaseService.sh:84:       vpc_id="`${ECHO} ${DATABASE_DBaaS_INSTALLATION_TYPE} | ${AWK} -F':' '{print $11}'`"
+./adt-build-machine-scripts/initialisation/vultr/InitialiseDatabaseService.sh:87:       cluster_id="`${VULTR} database list -o json | ${JQ} -r '.databases[] | select (.label == "'${label}'" and .database_engine == "'${engine}'").id'`"
+./adt-build-machine-scripts/initialisation/vultr/InitialiseDatabaseService.sh:98:                       if [ "`"${is_hardcore_build_script}"`" != "1" ]
+./adt-build-machine-scripts/processing/PreProcessingMessages.sh:118:            if [ "`"${is_hardcore_build_script}"`" != "1" ]
+./adt-build-machine-scripts/processing/PreProcessingMessages.sh:132:                                    DB_NAME="`${ECHO} "${DB_NAME}" | ${TR} '[:upper:]' '[:lower:]'`
