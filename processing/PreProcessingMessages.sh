@@ -129,7 +129,7 @@ then
 				if [ -f ${BUILD_HOME}/LOWER ]
 				then
 					"${RM}" ${BUILD_HOME}/LOWER
-					DB_NAME=$(printf '%s\n' "${DB_NAME}" | "$TR" '[:upper:]' '[:lower:]')
+					DB_NAME=$("${PRINTF}" '%s\n' "${DB_NAME}" | "$TR" '[:upper:]' '[:lower:]')
 				fi
 			fi
 
