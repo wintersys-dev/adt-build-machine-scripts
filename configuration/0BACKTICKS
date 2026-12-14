@@ -1,36 +1,3 @@
-Mon
-./adt-webserver-scripts/installation/InstallMariaDBClient.sh:118:                       if [ "`"${extract_build_style_values_script}" "MARIADB" | ${AWK} -F':' '{print $NF}'`" != "cloud-init" ]
-./adt-webserver-scripts/installation/InstallMariaDBClient.sh:120:                               mariadb_version="`"${extract_build_style_values_script}" "MARIADB" | ${AWK} -F':' '{print $NF}'`"
-./adt-webserver-scripts/installation/InstallMariaDBClient.sh:137:       count="`${EXPR} ${count} + 1`"
-./adt-webserver-scripts/installation/InstallPostgresClient.sh:90:                       if [ "`"${extract_build_style_values_script}" "POSTGRES" | ${AWK} -F':' '{print $NF}'`" != "cloud-init" ]
-./adt-webserver-scripts/installation/InstallPostgresClient.sh:92:                               postgres_version="`"${extract_build_style_values_script}" "POSTGRES" | ${AWK} -F':' '{print $NF}'`"
-./adt-webserver-scripts/installation/InstallPostgresClient.sh:101:                      if [ "`"${extract_build_style_values_script}" "POSTGRES" | ${AWK} -F':' '{print $NF}'`" != "cloud-init" ]
-./adt-webserver-scripts/installation/InstallPostgresClient.sh:103:                              postgres_version="`"${extract_build_style_values_script}" "POSTGRES" | ${AWK} -F':' '{print $NF}'`"
-./adt-webserver-scripts/installation/InstallPostgresClient.sh:110:      count="`${EXPR} ${count} + 1`"
-./adt-webserver-scripts/webserver/CheckWebserverIsUp.sh:74:     if [ "`${CURL} --insecure https://localhost:443/${probe_file} 2>/dev/null | ${GREP} 'ALIVE'`" = "" ]
-./adt-webserver-scripts/webserver/CheckWebserverIsUp.sh:77:             if [ "`${CURL} --insecure https://localhost:443/${probe_file} 2>/dev/null  | ${GREP} 'ALIVE'`" != "ALIVE" ]
-./adt-webserver-scripts/webserver/CheckWebserverIsUp.sh:86:if [ "`${CURL} --insecure https://localhost:443/${probe_file} 2>/dev/null  | ${GREP} 'ALIVE'`" = "" ] && [ "${online}" = "0" ]
-./adt-webserver-scripts/webserver/CheckWebserverIsUp.sh:89:     if [ "`${CURL} --insecure https://localhost:443/${probe_file} 2>/dev/null  | ${GREP} 'ALIVE'`" != "ALIVE" ]
-./adt-webserver-scripts/webserver/CheckWebserverIsUp.sh:104:    "${ECHO}" "`${HOSTNAME}` is offline at `${DATE}`" >> ${HOME}/runtime/webserver_status_audit/webserver_status.log
-./adt-webserver-scripts/webserver/CheckWebserverIsUp.sh:109:    "${ECHO}" "`${HOSTNAME}` is online at `${DATE}`" >> ${HOME}/runtime/webserver_status_audit/webserver_status.log
-./adt-webserver-scripts/webserver/CheckWebserverIsUp.sh:114:    if [ "`"${list_from_datastore_script}" "config" "INSTALLED_SUCCESSFULLY"`" = "INSTALLED_SUCCESSFULLY" ]
-./adt-webserver-scripts/webserver/CheckWebserverIsUp.sh:116:            private_ip="`"${get_ip_script}"`"
-./adt-webserver-scripts/webserver/CheckWebserverIsUp.sh:118:            if [ "`"${list_from_datastore_script}" "config" "beenonline/*" | ${GREP} ${private_ip}`" != "" ]
-./adt-database-scripts/application/db/maria/EnforceEngineType.sh:45:        if ! "${connect_to_my_sqldb_script}" "SET SESSION sql_mode=''; SET SESSION sql_require_primary_key=0; ALTER TABLE \`${table}\` ENGINE = INNODB;" "no" "no" 2>/dev/null
-./adt-database-scripts/application/db/maria/EnforceEngineType.sh:48:                if ! "${connect_to_my_sqldb_script}" "SET SESSION sql_mode=''; ALTER TABLE \`${table}\` ADD COLUMN \`adt_pk_id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY FIRST, ENGINE = INNODB;" "no" "no"
-./adt-database-scripts/application/db/mysql/EnforceEngineType.sh:43:        if ! "${connect_to_my_sqldb_script}" "SET SESSION sql_mode=''; SET SESSION sql_require_primary_key=0; ALTER TABLE \`${table}\` ENGINE = INNODB;" "no" "no" 2>/dev/null
-./adt-database-scripts/application/db/mysql/EnforceEngineType.sh:46:                if ! "${connect_to_my_sqldb_script}" "SET SESSION sql_mode=''; ALTER TABLE \`${table}\` ADD COLUMN \`adt_pk_id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY FIRST, ENGINE = INNODB;" "no" "no"
-./adt-database-scripts/installation/InstallMariaDBClient.sh:119:                        if [ "`"${extract_build_style_values_script}" "MARIADB" | ${AWK} -F':' '{print $NF}'`" != "cloud-init" ]
-./adt-database-scripts/installation/InstallMariaDBClient.sh:121:                                mariadb_version="`"${extract_build_style_values_script}" "MARIADB" | ${AWK} -F':' '{print $NF}'`"
-./adt-database-scripts/installation/InstallMariaDBClient.sh:147:        count="`${EXPR} ${count} + 1`"
-./adt-database-scripts/installation/InstallMariaDBServer.sh:124:                        if [ "`"${extract_build_style_values_script}" "MARIADB" | ${AWK} -F':' '{print $NF}'`" != "cloud-init" ]
-./adt-database-scripts/installation/InstallMariaDBServer.sh:126:                                mariadb_version="`"${extract_build_style_values_script}" "MARIADB" | ${AWK} -F':' '{print $NF}'`"
-./adt-database-scripts/installation/InstallMariaDBServer.sh:152:        count="`${EXPR} ${count} + 1`"
-./adt-database-scripts/db.sh:94:"${ECHO}" 'export HOME=`/bin/cat /home/homedir.dat` && /bin/sh ${@}' > "${RUN}"
-./adt-database-scripts/services/database/BackupDatabase.sh:173:                         "${ECHO}" "DROP TABLE IF EXISTS \`zzzz\`;"
-./adt-database-scripts/services/database/BackupDatabase.sh:214:                         "${ECHO}" "DROP TABLE IF EXISTS \`zzzz\`;"
-./adt-database-scripts/services/database/BackupDatabase.sh:215:                         "${ECHO}" "CREATE TABLE \`zzzz\` ( \`idxx\` int(10) unsigned NOT NULL, PRIMARY KEY (\`idxx\`) ) Engine=INNODB CHARSET=utf8mb4;"
-
 Tue
 ./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:74:if [ "`"${list_from_datastore_script}" "config" "INSTALLED_SUCCESSFULLY"`" = "" ]
 ./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:81:start=`"${DATE}" +%s`
