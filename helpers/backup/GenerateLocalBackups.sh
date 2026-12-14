@@ -123,7 +123,7 @@ backup_database_script="/home/${SERVER_USERNAME}/services/git/utilities/BackupDa
 
 "${SSH_KEYGEN}" -f "${HOME}/.ssh/known_hosts" -R [${WEB_IP}]:${SSH_PORT} 2>/dev/null
 
-timestamp="$(${DATE} | sed 's/ //g')"
+timestamp="$(${DATE} | ${SED} 's/ //g')"
 
 if [ ! -d ${BUILD_HOME}/localbackups/${timestamp} ]
 then
