@@ -1,39 +1,4 @@
-adt-build-machine-scripts/ExpeditedAgileDeploymentToolkit.sh:27: [dirname] -> script_dir="$(CDPATH= cd -P -- "$(dirname -- "$0")" && pwd -P)"
-adt-build-machine-scripts/ExpeditedAgileDeploymentToolkit.sh:27: [pwd] -> script_dir="$(CDPATH= cd -P -- "$(dirname -- "$0")" && pwd -P)"
-adt-build-machine-scripts/ExpeditedAgileDeploymentToolkit.sh:28: [pwd] -> current_dir="$(pwd -P)"
-adt-build-machine-scripts/ExpeditedAgileDeploymentToolkit.sh:32: [pwd] -> BUILD_HOME="$(pwd)"
-adt-build-machine-scripts/HardcoreADTWrapper.sh:44: [dirname] -> script_dir="$(CDPATH= cd -P -- "$(dirname -- "$0")" && pwd -P))"
-adt-build-machine-scripts/HardcoreADTWrapper.sh:44: [pwd] -> script_dir="$(CDPATH= cd -P -- "$(dirname -- "$0")" && pwd -P))"
-adt-build-machine-scripts/HardcoreADTWrapper.sh:45: [pwd] -> current_dir="$(pwd -P)"
-adt-build-machine-scripts/application/InterrogateApplicationType.sh:83: [printf] -> if printf '%s\n' "${webroot_db_type}" | "${GREP}" -qw -- "Maria" || printf '%s\n' "${webroot_db_type}" | "${GREP}" -qw -- "MySQL"
-adt-build-machine-scripts/application/InterrogateApplicationType.sh:143: [printf] -> if printf '%s\n' "${webroot_db_type}" | "${GREP}" -qw -- "Maria" || printf '%s\n' "${webroot_db_type}" | "${GREP}" -qw -- "MySQL"
-adt-build-machine-scripts/buildservers/BuildMachine.sh:170: [cat] -> cat << EOF > "${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/playbooks/ansible-${machine_name}.yaml"
-adt-build-machine-scripts/buildservers/BuildMachine.sh:189: [cat] -> cat ${server_ips_file}
-adt-build-machine-scripts/buildservers/ProvisionMachines.sh:73: [echo] -> echo "1234" > ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/.ansible_vault_pass
-adt-build-machine-scripts/buildservers/ProvisionMachines.sh:74: [chown] -> chown root:root ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/.ansible_vault_pass
-adt-build-machine-scripts/buildservers/ProvisionMachines.sh:75: [chmod] -> chmod 600 ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/.ansible_vault_pass
-adt-build-machine-scripts/buildservers/ProvisionMachines.sh:141: [cat] -> cat << EOF >> "${vault}"
-adt-build-machine-scripts/buildservers/ProvisionMachines.sh:162: [cat] -> cat << EOF > "${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/playbooks/ansible-vpc.yaml"
-adt-build-machine-scripts/helpers/api/linode/QueryEndpoint.sh:46: [printf] -> raw_output=$(printf "header = \"Authorization: Bearer %s\"\n" "${TOKEN}" | \
-adt-build-machine-scripts/helpers/api/linode/QueryEndpoint.sh:47: [curl] -> curl -m 10 -s -S -K - "https://linode.com" \
-adt-build-machine-scripts/helpers/api/linode/QueryEndpoint.sh:58: [echo] -> http_status=$(echo "$raw_output" | tail -n 1)
-adt-build-machine-scripts/helpers/api/linode/QueryEndpoint.sh:58: [tail] -> http_status=$(echo "$raw_output" | tail -n 1)
-adt-build-machine-scripts/helpers/api/linode/QueryEndpoint.sh:59: [echo] -> response_body=$(echo "$raw_output" | sed '$d')
-adt-build-machine-scripts/helpers/api/linode/QueryEndpoint.sh:59: [sed] -> response_body=$(echo "$raw_output" | sed '$d')
-adt-build-machine-scripts/helpers/api/linode/QueryEndpoint.sh:77: [jq] -> if ! echo "$response_body" | jq empty 2>/dev/null
-adt-build-machine-scripts/helpers/api/linode/QueryEndpoint.sh:83: [echo] -> echo "Success! Processing instances list..."
-adt-build-machine-scripts/helpers/backup/GenerateLocalBackups.sh:126: [sed] -> timestamp="$(${DATE} | sed 's/ //g')"
-adt-build-machine-scripts/helpers/snapshots/ObtainWholeMachineSnapshot.sh:201: [curl] -> disk_id="$(curl -s -H "Authorization: Bearer $TOKEN" "https://api.linode.com/v4/linode/instances/${machine_id}/disks" | ${JQ} -r '.data[] | select(.filesystem == "ext4").id')"
-adt-build-machine-scripts/helpers/snapshots/ObtainWholeMachineSnapshot.sh:207: [curl] -> snapshot_id="$(curl -s -X POST "https://api.linode.com/v4/images" -H 'Authorization: Bearer '$TOKEN -H 'Content-Type: application/json' -d '{"disk_id": '"${disk_id}"', "label": "'"${machine_name}"'"}' | jq -r '.id')"
-adt-build-machine-scripts/helpers/snapshots/ObtainWholeMachineSnapshot.sh:207: [jq] -> snapshot_id="$(curl -s -X POST "https://api.linode.com/v4/images" -H 'Authorization: Bearer '$TOKEN -H 'Content-Type: application/json' -d '{"disk_id": '"${disk_id}"', "label": "'"${machine_name}"'"}' | jq -r '.id')"
-adt-build-machine-scripts/helpers/snapshots/ObtainWholeMachineSnapshot.sh:211: [curl] -> while [ "$(curl -s -X GET "https://api.linode.com/v4/images/${snapshot_id}" -H 'Authorization: Bearer '"${TOKEN}" | jq -r '.status')" != "available" ]
-adt-build-machine-scripts/helpers/snapshots/ObtainWholeMachineSnapshot.sh:211: [jq] -> while [ "$(curl -s -X GET "https://api.linode.com/v4/images/${snapshot_id}" -H 'Authorization: Bearer '"${TOKEN}" | jq -r '.status')" != "available" ]
-adt-build-machine-scripts/initialisation/checkfordebugon.sh:28: [pwd] -> BUILD_HOME="${BUILD_HOME:-$(pwd)}"
-adt-build-machine-scripts/installation/InstallAnsible.sh:79: [python3] -> python_version="$(python3 --version | ${AWK} '{print $NF}' | cut -d. -f1,2)"
-adt-build-machine-scripts/installation/InstallAnsible.sh:79: [cut] -> python_version="$(python3 --version | ${AWK} '{print $NF}' | cut -d. -f1,2)"
-adt-build-machine-scripts/installation/InstallAnsible.sh:98: [python3] -> python_version="$(python3 --version | ${AWK} '{print $NF}' | cut -d. -f1,2)"
-adt-build-machine-scripts/installation/InstallAnsible.sh:98: [cut] -> python_version="$(python3 --version | ${AWK} '{print $NF}' | cut -d. -f1,2)"
-adt-build-machine-scripts/services/dns/cloudflare/api/add_record.sh:75: [printf] -> zone_id="$(printf '%s' "${1}" | "${TR}" -d '[:space:]')"
+
 adt-build-machine-scripts/services/dns/linode/cli/create_record.sh:83: [printf] -> $(printf '%s\n' "${json_payload}" | "${JQ}" -r 'to_entries[] | select(.value != null and .value != "") | "--\(.key)", (.value | tostring)')
 adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/digitalocean.sh:56: [echo] -> fulldomain="$(echo "$1" | _lower_case)"
 adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/digitalocean.sh:92: [echo] -> fulldomain="$(echo "$1" | _lower_case)"
