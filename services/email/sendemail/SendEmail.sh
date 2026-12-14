@@ -105,14 +105,22 @@ fi
 # Map configured provider ID to its SMTP relay endpoint
 case "${EMAIL_PROVIDER}" in
 	1)
-		mailhub="smtp-pulse.com:2525"
+		smtp_server="smtp-pulse.com:2525"
 		;;
 	2)
-		mailhub="in-v3.mailjet.com:587"
+		smtp_server="in-v3.mailjet.com:587"
 		;;
 	3)
-		mailhub="email-smtp.eu-west-1.amazonaws.com:587"
+		smtp_server="email-smtp.eu-west-1.amazonaws.com:587"
 		;;
+	4)
+		smtp_server="mail.smtp2go.com:587"
+		;;
+	5)
+		smtp_server="smtp.sendgrid.net:587"
+		;;
+	6)
+		smtp_server="smtp.elasticemail.com:587"
 	*)
 		status "Error: Unsupported SYSTEM_EMAIL_PROVIDER value (${EMAIL_PROVIDER})."
 		exit 1
@@ -130,7 +138,7 @@ fi
 # Dispatch the email via /usr/bin/sendemail
 current_date="$(${DATE})"
 
-if ! "${SENDEMAIL}" -o tls=yes -o "message-content-type=${msg_format}" -f "${FROM_ADDRESS}" -t "${TO_ADDRESS}" -s "${mailhub}" -xu "${USERNAME}" -xp "${PASSWORD}" -u "${subject} ${current_date}" -m "${message}"
+if ! "${SENDEMAIL}" -o tls=yes -o "message-content-type=${msg_format}" -f "${FROM_ADDRESS}" -t "${TO_ADDRESS}" -s "${smtp_server}" -xu "${USERNAME}" -xp "${PASSWORD}" -u "${subject} ${current_date}" -m "${message}"
 then
 	status "Error: Failed to send email via ${SENDEMAIL_}"
 	exit 1
