@@ -80,10 +80,10 @@ then
 
 	webroot_db_type=$("${get_file_contents_from_repository_script}" "${APPLICATION_BASELINE_SOURCECODE_REPOSITORY}" "dbe.dat")
 
-	if printf '%s\n' "${webroot_db_type}" | "${GREP}" -qw -- "Maria" || printf '%s\n' "${webroot_db_type}" | "${GREP}" -qw -- "MySQL"
+	if ${PRINTF} '%s\n' "${webroot_db_type}" | "${GREP}" -qw -- "Maria" || printf '%s\n' "${webroot_db_type}" | "${GREP}" -qw -- "MySQL"
 	then
 		webroot_db_type="mysql"
-	elif printf '%s\n' "${webroot_db_type}" | "${GREP}" -qw -- "Postgres"
+	elif ${PRINTF} '%s\n' "${webroot_db_type}" | "${GREP}" -qw -- "Postgres"
 	then
 		webroot_db_type="postgres"
 	else
