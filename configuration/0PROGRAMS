@@ -1,41 +1,4 @@
 
-adt-build-machine-scripts/services/dns/linode/cli/create_record.sh:83: [printf] -> $(printf '%s\n' "${json_payload}" | "${JQ}" -r 'to_entries[] | select(.value != null and .value != "") | "--\(.key)", (.value | tostring)')
-adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/digitalocean.sh:56: [echo] -> fulldomain="$(echo "$1" | _lower_case)"
-adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/digitalocean.sh:92: [echo] -> fulldomain="$(echo "$1" | _lower_case)"
-adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/linode.sh:45: [cut] -> _domain="$(${ECHO} "${full_domain}" | cut -d '.' -f 3-)"
-adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/linode.sh:46: [cut] -> _sub_domain="$(${ECHO} "${full_domain}" | cut -d'.' -f1,2)"
-adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/linode.sh:61: [curl] -> _domain_id="$(curl -H "Authorization: Bearer $TOKEN" https://api.linode.com/v4/domains | jq -r '.data[] | select(.domain | contains("'$_domain'")).id')"
-adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/linode.sh:61: [jq] -> _domain_id="$(curl -H "Authorization: Bearer $TOKEN" https://api.linode.com/v4/domains | jq -r '.data[] | select(.domain | contains("'$_domain'")).id')"
-adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/linode.sh:64: [curl] -> if [ "$(curl -s -H "Authorization: Bearer $TOKEN" "https://api.linode.com/v4/domains/${_domain_id}/records" | jq -r '.data[] | select(.type == "TXT") | .target' | "${GREP}" ${txtvalue})" != "" ]
-adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/linode.sh:64: [jq] -> if [ "$(curl -s -H "Authorization: Bearer $TOKEN" "https://api.linode.com/v4/domains/${_domain_id}/records" | jq -r '.data[] | select(.type == "TXT") | .target' | "${GREP}" ${txtvalue})" != "" ]
-adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/linode.sh:86: [cut] -> _domain="$(${ECHO} "${full_domain}" | cut -d '.' -f 3-)"
-adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/linode.sh:87: [cut] -> _sub_domain="$(${ECHO} "${full_domain}" | cut -d'.' -f1,2)"
-adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/linode.sh:89: [curl] -> _domain_id="$(curl -H "Authorization: Bearer $TOKEN" https://api.linode.com/v4/domains | jq -r '.data[] | select(.domain | contains("'$_domain'")).id')"
-adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/linode.sh:89: [jq] -> _domain_id="$(curl -H "Authorization: Bearer $TOKEN" https://api.linode.com/v4/domains | jq -r '.data[] | select(.domain | contains("'$_domain'")).id')"
-adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/linode.sh:90: [curl] -> _record_id="$(curl -s "https://api.linode.com/v4/domains/${_domain_id}/records" -H "Authorization: Bearer $TOKEN" | jq -r '.data[] | select (.name == "'${_sub_domain}'") | .id')"
-adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/linode.sh:90: [jq] -> _record_id="$(curl -s "https://api.linode.com/v4/domains/${_domain_id}/records" -H "Authorization: Bearer $TOKEN" | jq -r '.data[] | select (.name == "'${_sub_domain}'") | .id')"
-adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/linode.sh:94: [curl] -> if [ "$(curl -H "Authorization: Bearer $TOKEN" https://api.linode.com/v4/domains | jq -r '.data[] | select(.domain | contains("'$_domain'")).id')" != "" ]
-adt-build-machine-scripts/services/security/ssl/acme/acme-overrides/linode.sh:94: [jq] -> if [ "$(curl -H "Authorization: Bearer $TOKEN" https://api.linode.com/v4/domains | jq -r '.data[] | select(.domain | contains("'$_domain'")).id')" != "" ]
-adt-build-machine-scripts/services/security/ssl/acme/cloudflare/ApplyOverrideAndIssue.sh:41: [printf] -> zone_name="$(printf '%s\n' "${WEBSITE_URL}" | "${CUT}" -d'.' -f2-)"
-adt-build-machine-scripts/services/security/ssl/acme/cloudflare/ApplyOverrideAndIssue.sh:53: [printf] -> account_id="$(printf '%s\n' "${DNS_SECURITY_KEY}" | "${AWK}" -F':::' '{print $1}')"
-adt-build-machine-scripts/services/security/ssl/acme/cloudflare/ApplyOverrideAndIssue.sh:54: [printf] -> api_token="$(printf '%s\n' "${DNS_SECURITY_KEY}" | "${AWK}" -F':::' '{print $2}')"
-adt-build-machine-scripts/services/security/ssl/lego/cloudflare/LoadCredentials.sh:41: [printf] -> zone_name="$(printf '%s\n' "${WEBSITE_URL}" | "${CUT}" -d'.' -f2-)"
-adt-build-machine-scripts/services/security/ssl/lego/cloudflare/LoadCredentials.sh:53: [printf] -> cloudflare_dns_api_token="$(printf '%s\n' "${DNS_SECURITY_KEY}" | "${AWK}" -F':::' '{print $2}')"
-adt-build-machine-scripts/services/security/ssl/lego/exoscale/LoadCredentials.sh:38: [printf] -> export EXOSCALE_API_KEY="$(printf '%s\n' "${DNS_SECURITY_KEY}" | "${AWK}" -F':' '{print $1}')"
-adt-build-machine-scripts/services/security/ssl/lego/exoscale/LoadCredentials.sh:39: [printf] -> export EXOSCALE_API_SECRET="$(printf '%s\n' "${DNS_SECURITY_KEY}" | "${AWK}" -F':' '{print $2}')"
-adt-build-machine-scripts/services/server/ansible/linode/main.sh:50: [python3] -> python_version="$(python3 --version | ${AWK} '{print $NF}' | cut -d. -f1,2)"
-adt-build-machine-scripts/services/server/ansible/linode/main.sh:50: [cut] -> python_version="$(python3 --version | ${AWK} '{print $NF}' | cut -d. -f1,2)"
-adt-build-machine-scripts/services/server/ansible/linode/main.sh:56: [python3] -> python3 -m venv ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/ansible-env
-adt-build-machine-scripts/services/server/ansible/linode/main.sh:98: [echo] -> echo "1234" > ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/.ansible_vault_pass
-adt-build-machine-scripts/services/server/ansible/linode/main.sh:99: [chown] -> chown root:root ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/.ansible_vault_pass
-adt-build-machine-scripts/services/server/ansible/linode/main.sh:100: [chmod] -> chmod 600 ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/.ansible_vault_pass
-adt-build-machine-scripts/services/server/ansible/linode/main.sh:107: [echo] -> echo "linode_api_key: ${linode_api_key}" > ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/.ansible_vault.yaml
-adt-build-machine-scripts/services/server/ansible/linode/main.sh:143: [cat] -> cat << EOF > "${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/ansible-vpc.yaml"
-adt-build-machine-scripts/services/server/ansible/linode/main.sh:157: [cat] -> cat << EOF > "${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/ansible-${machine_type}.yaml"
-adt-build-machine-scripts/templatedconfigurations/ValidateTemplate.sh:48: [echo] -> echo () {
-adt-build-machine-scripts/templatedconfigurations/templateoverrides/OverrideScript.sh:146: [tr] -> /usr/bin/env | /usr/bin/tr ' \t' '_' > /root/build_environment
-adt-build-machine-scripts/templatedconfigurations/templateoverrides/OverrideScriptLinode.sh:134: [tr] -> /usr/bin/env | /usr/bin/tr ' \t' '_' > /root/build_environment
-
 
 adt-database-scripts/application/db/postgres/InstallApplicationDB.sh:74: [grep] -> olduser="$(${GREP} 'u........u' ${HOME}/backups/installDB/${WEBSITE_NAME}DB.psql | "${SED}" 's/ /\n/g' | grep '^u........u$' | "${HEAD}" -1)"
 adt-database-scripts/db.sh:89: [xargs] -> "${FIND}" ${HOME} -not -path '*/\.*' -type d -print0 | xargs -0 chmod 0755 # for directories
