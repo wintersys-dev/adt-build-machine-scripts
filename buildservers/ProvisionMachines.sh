@@ -70,9 +70,9 @@ fi
 
 pip install --upgrade -r ${BUILD_HOME}/runtime/ansible-env/requirements.txt
 
-echo "1234" > ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/.ansible_vault_pass
-chown root:root ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/.ansible_vault_pass
-chmod 600 ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/.ansible_vault_pass
+${ECHO} "1234" > ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/.ansible_vault_pass
+${CHOWN} root:root ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/.ansible_vault_pass
+${CHMOD} 600 ${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/.ansible_vault_pass
 
 python_version="$(${BUILD_HOME}/runtime/ansible-env/bin/python --version)"
 
@@ -111,12 +111,12 @@ then
 	if [ "$(${ECHO}  ${DNS_SECURITY_KEY} | ${GREP} ':::')" != "" ]
 	then
 		dns_security_token="$(${ECHO} ${DNS_SECURITY_KEY} | ${AWK} -F':::' '{print $NF}')"
-		cat << EOF > "${vault}"
+		${CAT} << EOF > "${vault}"
 cloudflare_api_token: ${dns_security_token}
 EOF
 cloudflare_access="1"
 else
-	cat << EOF > "${vault}"
+	${CAT} << EOF > "${vault}"
 cloudflare_global_api_key: "${DNS_SECURITY_KEY}"
 EOF
 cloudflare_access="1"
@@ -128,17 +128,17 @@ then
 	if [ "$(${ECHO}  ${AUTH_DNS_SECURITY_KEY} | ${GREP} ':::')" != "" ]
 	then
 		dns_security_token="$(${ECHO} ${AUTH_DNS_SECURITY_KEY} | ${AWK} -F':::' '{print $NF}')"
-		cat << EOF > "${vault}"
+		${CAT} << EOF > "${vault}"
 cloudflare_api_token: ${dns_security_token}
 EOF
 else
-	cat << EOF > "${vault}"
+	${CAT} << EOF > "${vault}"
 cloudflare_global_api_key: "${AUTH_DNS_SECURITY_KEY}"
 EOF
 	fi
 fi
 
-cat << EOF >> "${vault}"
+${CAT} << EOF >> "${vault}"
 linode_api_token: ${TOKEN}
 cloudflare_email: "${AUTH_DNS_USERNAME}"
 cloudflare_zone_id: "${zone_id}"
