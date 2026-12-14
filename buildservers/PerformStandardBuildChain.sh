@@ -126,7 +126,7 @@ then
 		tally="0"
 		while [ "${tally}" -lt "${NO_AUTOSCALERS}" ]
 		do
-			tally="`${EXPR} ${tally} + 1`"
+			tally=$((tally + 1))
 			"${build_autoscaler_script}" ${tally}
 		done
 	elif [ "${NO_AUTOSCALERS}" -ne "0" ] && [ "${IN_PARALLEL}" = "1" ]
@@ -134,7 +134,7 @@ then
 		tally="0"
 		while [ "${NO_AUTOSCALERS}" -le "5" ] && [ "${tally}" -lt "${NO_AUTOSCALERS}" ]
 		do
-			tally="`${EXPR} ${tally} + 1`"
+			tally=$((tally + 1))
 			"${build_autoscaler_script}" ${tally} &
 			pids="${pids} $!"
 			"${SLEEP}" 10
@@ -149,7 +149,7 @@ then
 		tally="0"
 		while [ "${tally}" -lt "${NO_AUTHENTICATORS}" ]
 		do
-			tally="`${EXPR} ${tally} + 1`"
+			tally=$((tally + 1))
 			"${build_authenticator_script}" ${tally}
 			"${SLEEP}" 10
 		done
@@ -160,7 +160,7 @@ then
 		tally="0"
 		while [ "${tally}" -lt "${NO_REVERSE_PROXIES}" ]
 		do
-			tally="`${EXPR} ${tally} + 1`"
+			tally=$((tally + 1))
 			"${build_reverse_proxy_script}" ${tally}
 		done
 	fi
@@ -170,7 +170,7 @@ then
 		tally="0"
 		while [ "${tally}" -lt "${NO_WEBSERVERS}" ]
 		do
-			tally="`${EXPR} ${tally} + 1`"
+			tally=$((tally + 1))
 			"${build_webserver_script}" ${tally}
 		done
 	fi
@@ -187,7 +187,7 @@ then
 		tally="0"
 		while [ "${NO_REVERSE_PROXIES}" -le "5" ] && [ "${tally}" -lt "${NO_REVERSE_PROXIES}" ]
 		do
-			tally="`${EXPR} ${tally} + 1`"
+			tally=$((tally + 1))
 			"${build_reverse_proxy_script}" ${tally} &
 			pids="${pids} $!"
 			"${SLEEP}" 10
@@ -199,7 +199,7 @@ then
 		tally="0"
 		while [ "${tally}" -lt "${NO_WEBSERVERS}" ]
 		do
-			tally="`${EXPR} ${tally} + 1`"
+			tally=$((tally + 1))
 			"${build_webserver_script}" ${tally} &
 			pids="${pids} $!"
 			"${SLEEP}" 10
@@ -217,7 +217,7 @@ then
 		tally="0"
 		while [ "${tally}" -lt "${NO_AUTHENTICATORS}" ]
 		do
-			tally="`${EXPR} ${tally} + 1`"
+			tally=$((tally + 1))
 			"${build_authenticator_script}" ${tally} &
 			pids="${pids} $!"
 			"${SLEEP}" 10
@@ -233,7 +233,7 @@ then
 		tally="0"
 		while [ "${tally}" -lt "${NO_AUTHENTICATORS}" ]
 		do
-			tally="`${EXPR} ${tally} + 1`"
+			tally=$((tally + 1))
 			"${build_authenticator_script}" ${tally} &
 			pids="${pids} $!"
 			"${SLEEP}" 10
@@ -245,7 +245,7 @@ then
 		tally="0"
 		while [ "${tally}" -lt "${NO_REVERSE_PROXIES}" ]
 		do
-			tally="`${EXPR} ${tally} + 1`"
+			tally=$((tally + 1))
 			"${build_reverse_proxy_script}" ${tally} &
 			pids="${pids} $!"
 			"${SLEEP}" 10
@@ -257,7 +257,7 @@ then
 		tally="0"
 		while [ "${tally}" -lt "${NO_WEBSERVERS}" ]
 		do
-			tally="`${EXPR} ${tally} + 1`"
+			tally=$((tally + 1))
 			"${build_webserver_script}" ${tally} &
 			pids="${pids} $!"
 			"${SLEEP}" 10
