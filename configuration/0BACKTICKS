@@ -1,3 +1,4 @@
+Mon
 ./adt-webserver-scripts/installation/InstallMariaDBClient.sh:118:                       if [ "`"${extract_build_style_values_script}" "MARIADB" | ${AWK} -F':' '{print $NF}'`" != "cloud-init" ]
 ./adt-webserver-scripts/installation/InstallMariaDBClient.sh:120:                               mariadb_version="`"${extract_build_style_values_script}" "MARIADB" | ${AWK} -F':' '{print $NF}'`"
 ./adt-webserver-scripts/installation/InstallMariaDBClient.sh:137:       count="`${EXPR} ${count} + 1`"
@@ -30,7 +31,7 @@
 ./adt-database-scripts/services/database/BackupDatabase.sh:214:                         "${ECHO}" "DROP TABLE IF EXISTS \`zzzz\`;"
 ./adt-database-scripts/services/database/BackupDatabase.sh:215:                         "${ECHO}" "CREATE TABLE \`zzzz\` ( \`idxx\` int(10) unsigned NOT NULL, PRIMARY KEY (\`idxx\`) ) Engine=INNODB CHARSET=utf8mb4;"
 
-
+Tue
 ./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:74:if [ "`"${list_from_datastore_script}" "config" "INSTALLED_SUCCESSFULLY"`" = "" ]
 ./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:81:start=`"${DATE}" +%s`
 ./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:83:SIZE="`"${extract_config_value_script}" 'WSSERVERTYPE'`"
@@ -62,6 +63,8 @@
 ./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:189:"${ECHO}" "${0} `${DATE}`: This will may take as many as 100 attempts depending on how long the webserver takes to build"
 ./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:191:while [ "${count}" -lt "171" ] && [ "`${SSH} -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS} ${SERVER_USER}@${private_ip} "/usr/bin/test -f /home/${SERVER_USER}/runtime/WEBSERVER_READY && "${ECHO}" 'WEBSERVER_READY'"`" = "" ]
 ./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:194:      "${ECHO}" "${0} `${DATE}`: Checking if I consider the webserver with ip address (${private_ip}) to have completed its build process this is attempt ${count}"
+
+
 ./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:195:      count="`${EXPR} ${count} + 1`"
 ./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:200:      "${ECHO}" "${0} `${DATE}`: A webserver has failed to build after being given a good go at succeeding"
 ./adt-autoscaler-scripts/autoscaler/BuildWebserver.sh:201:      "${ECHO}" "${0} `${DATE}`: webserver with ip address: ${ip} is being destroyed"
@@ -91,6 +94,8 @@
 ./adt-autoscaler-scripts/autoscaler/PerformScaling.sh:182:      "${ECHO}" "${0} `${DATE}`: Action will be taken if any webserver that we are building doesn't complete in a maximum time of 30 minutes" >> ${HOME}/logs/${logdir}/ScalingEventsLog.log
 ./adt-autoscaler-scripts/as.sh:86:"${ECHO}" 'export HOME=`/bin/cat /home/homedir.dat` && /bin/sh ${@}' > "${RUN}"
 
+
+Wed 
 
 ./adt-build-machine-scripts/buildservers/BuildWebserver.sh:307:                 while [ "`"${number_of_servers_script}" "ws-${REGION}-${BUILD_IDENTIFIER}" 2>/dev/null`" != "0" ]
 ./adt-build-machine-scripts/buildservers/BuildWebserver.sh:313:                 status "A webserver (${webserver_name}) has built correctly (`${DATE}`) and is accepting connections"
