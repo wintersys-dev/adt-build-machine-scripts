@@ -115,7 +115,7 @@ then
 
 	if [ "${DB_NAME}" != "" ]
 	then
-		if [ "`"${is_hardcore_build_script}"`" != "1" ]
+		if [ "$("$is_hardcore_build_script")" != "1" ]		
 		then
 			/bin/bash -c "[[ '${DB_NAME}' =~ [A-Z] ]] && "${TOUCH}" ${BUILD_HOME}/LOWER && "${ECHO}" 'I know this is your worst nightmare, but, please read carefully. I have detected that you have some upper case letters in the databse name for your postgres database. By default postgres sets the database names to lower case and so chances are, this is what your postgres has done. Please review this to see if it is the case, but I thought I would give you a chance to change your database name to all lower case.' && "${ECHO}" && "${ECHO}" 'Your database name is currently set to: ${DB_NAME}.' && "${ECHO}" 'enter (Y|y) and I will set the characters  of your database name all to lower case for you...' && "${ECHO}" 'Press <enter> to leave as it is '"
 
@@ -129,7 +129,7 @@ then
 				if [ -f ${BUILD_HOME}/LOWER ]
 				then
 					"${RM}" ${BUILD_HOME}/LOWER
-					DB_NAME="`${ECHO} "${DB_NAME}" | ${TR} '[:upper:]' '[:lower:]'`"
+					DB_NAME=$(printf '%s\n' "${DB_NAME}" | "$TR" '[:upper:]' '[:lower:]')
 				fi
 			fi
 
