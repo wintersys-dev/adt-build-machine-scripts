@@ -1,0 +1,38 @@
+Using callbacks (such as webhooks, cfn-signal, or curl requests to a provisioning server) from cloud-init scripts is a common pattern, but it introduces significant reliability, security, and timing issues if not handled carefully.
+Because cloud-init runs asynchronously during boot and executes with root privileges, relying on outbound HTTP callbacks can cause deployments to hang or silently fail.
+
+1. Timing and Race Conditions
+
+• Premature firing: cloud-init runs in distinct stages (init, config, final). If a callback is placed in bootcmd instead of runcmd, it will fire before packages are installed or users are created, tricking your orchestrator into thinking the instance is ready.
+• Network readiness: Early-stage scripts may attempt to send a callback before DNS resolution, NAT gateways, or routing tables are fully initialised, causing the request to fail immediately.
+• Reboot interruptions: If your script installs kernel updates and triggers a reboot mid-way, a callback placed at the end of runcmd might never execute, or it might execute twice if the script isn't idempotent.
+
+2. Silent Failures and Lack of Retries
+
+• Fire-and-forget: Standard curl or wget commands in runcmd do not retry on transient network blips or 5xx server errors unless explicitly scripted (e.g., curl --retry 5 --retry-delay 10).
+• Misleading exit codes: By default, curl exits with 0 even if the receiving server returns a 400 or 500 error (unless you pass the -f / --fail flag).
+• False positives: If a command before your callback fails, runcmd will continue executing subsequent lines by default unless you explicitly set set -e at the top of your script. This means your server might receive a "Success" callback for a broken instance.
+
+3. Security and Credential Exposure
+
+• Metadata scraping: Because user-data (where cloud-init scripts live) is stored in plain text on the instance's metadata service (IMDS) and on the local filesystem (/var/lib/cloud/instance/), any secret token or pre-signed URL used to authenticate the callback can be read by any process or user on the machine.
+• Man-in-the-Middle / Spoofing: Without proper authentication (like short-lived tokens or IAM-signed requests), an attacker who discovers your callback endpoint could spoof completion signals or flood your orchestrator.
+• Firewall blocks: Strict egress rules (air-gapped VPCs or proxy-only environments) often block outbound HTTP/S traffic, causing the callback to time out and stall your deployment pipeline.
+
+4. Orchestrator Bottlenecks ("Thundering Herd")
+
+• DDoS-ing your own endpoint: If you spin up an auto-scaling group of 500 instances simultaneously, they will all finish booting around the same time and hammer your callback endpoint at once, potentially crashing the receiving service or hitting API rate limits.
+
+Better Alternatives to Custom Callbacks
+
+Depending on your cloud provider and setup, consider replacing raw HTTP callbacks with native mechanisms:
+
+Approach	How it works	Best for
+Cloud-Native Signalling	Use tools like AWS cfn-signal or Azure Custom Script Extension status reporting.	Native IaC templates (CloudFormation, ARM) that natively pause and wait for instance readiness.
+Pull-Based / Agent Check-in	Install a configuration management agent (SSM, Ansible Pull, Chef) that registers with a central server.	Ongoing fleet management where you need continuous state reporting, not just a one-off boot signal.
+Health Check Polling	Let your load balancer or orchestrator poll an endpoint (like /health) on the new instance instead of having the instance call out.	Web servers and APIs behind a load balancer or target group.
+
+If you let me know:
+• Your cloud provider (AWS, Azure, GCP, OpenStack, etc.)
+• Your orchestration tool (Terraform, CloudFormation, custom API, etc.)
+I can suggest the most reliable pattern or write a hardened callback snippet for your setup.
