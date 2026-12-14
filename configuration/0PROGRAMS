@@ -161,9 +161,6 @@ adt-database-scripts/installation/InstallMariaDBClient.sh:111: [sudo] -> "${CURL
 adt-database-scripts/installation/InstallMariaDBClient.sh:131: [sudo] -> "${CURL}" -LsS https://downloads.mariadb.com/MariaDB/mariadb_repo_setup | sudo bash -s -- --mariadb-server-version="mariadb-${mariadb_version}" --os-type="${os)type}" --os-version="${os_version}" --arch='amd64' --skip-maxscale
 adt-database-scripts/installation/InstallMariaDBServer.sh:116: [sudo] -> "${CURL}" -LsS https://downloads.mariadb.com/MariaDB/mariadb_repo_setup | sudo bash -s -- --mariadb-server-version="mariadb-${mariadb_version}" --os-type="${os_type}" --os-version="${os_version}" --arch='amd64' --skip-maxscale
 adt-database-scripts/installation/InstallMariaDBServer.sh:136: [sudo] -> "${CURL}" -LsS https://downloads.mariadb.com/MariaDB/mariadb_repo_setup | sudo bash -s -- --mariadb-server-version="mariadb-${mariadb_version}" --os-type="${os)type}" --os-version="${os_version}" --arch='amd64' --skip-maxscale
-
-
-
 adt-database-scripts/services/cron/SetupFirewallFromCron.sh:90: [printf] -> if ( set -C; printf '%s\n' "$$" > "${lockfile}" ) 2>/dev/null
 adt-database-scripts/services/database/selfmanaged/mariadb/InitialiseMariaDB.sh:103: [printf] -> base_db_n="$(printf '%s\n' "${DB_N}" | "${SED}" 's/_archive.*//g')"
 adt-database-scripts/services/database/selfmanaged/mysql/InitialiseMySQLDB.sh:112: [printf] -> base_db_n="$(printf '%s\n' "${DB_N}" | "${SED}" 's/_archive.*//g')"
@@ -209,9 +206,6 @@ adt-webserver-scripts/services/datastore/InitialiseDatastoreSettingsAssets.sh:15
 adt-webserver-scripts/services/datastore/PerformInitialiseDatastoreSettings.sh:155: [printf] -> primary_host="$(printf '%s' "${S3_HOST_BASE}" | "${AWK}" -F'|' '{print $1}')"
 adt-webserver-scripts/services/datastore/config/ActivateConfigDatastoreHeavyweight.sh:98: [printf] -> if ( set -C; printf '%s\n' "$$" > "${pidfile}" ) 2>/dev/null
 adt-webserver-scripts/services/datastore/filesystem-deltas/drivers/delta_index_db.sh:35: [id] -> execute_ops_sql "SELECT COALESCE(MAX(id), 0) FROM adt_ops.adt_filesystem_delta_index WHERE bucket_type='${bucket_type}';" 2>/dev/null | "${TR}" -d '[:space:]'
-
-
-
 adt-webserver-scripts/services/security/basic-auth/ObtainBasicAuthCredentials.sh:140: [printf] -> escaped_user="$(printf '%s' "${username}" | "${SED}" -e 's/[\\.*^$[\]|]/\\&/g')"
 adt-webserver-scripts/services/security/firewall/SetupFirewall.sh:128: [printf] -> vpc_prefix="$(printf '%s\n' "${VPC_IP_RANGE}" | "${AWK}" -F'.' '{print $1 "." $2 "." $3 "."}')"
 adt-webserver-scripts/services/security/firewall/iptables/AllowCustomPorts.sh:83: [printf] -> limit="$(printf '%s\n' "${firewall_style}" | "${AWK}" -F':' '{print $3}')"
