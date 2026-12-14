@@ -304,13 +304,13 @@ do
 			status "Probing for the termination of the failed webserver machine so that a new one can be built"
 			status "If this goes on forever, please investigate"
 			#Wait until we are sure that the webserver is destroyed because of a faulty build
-			while [ "`"${number_of_servers_script}" "ws-${REGION}-${BUILD_IDENTIFIER}" 2>/dev/null`" != "0" ]
+			while [ "$("$number_of_servers_script" "ws-${REGION}-${BUILD_IDENTIFIER}" 2>/dev/null)" != "0" ]
 			do
 				"${SLEEP}" 30
 			done
 		else
 			#Happy days if we are here. we believe a build has been successful
-			status "A webserver (${webserver_name}) has built correctly (`${DATE}`) and is accepting connections"
+			status "A webserver (${webserver_name}) has built correctly ($("${DATE}")) and is accepting connections"
 		fi
 	else
 		#Am appropriate webserver seems to be already running for this reason
