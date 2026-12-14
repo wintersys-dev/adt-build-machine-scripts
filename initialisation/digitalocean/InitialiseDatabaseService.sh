@@ -106,7 +106,7 @@ then
 			status "Do want me to set DB_INSTALL_MODE to '1' so that the build will continue (Y|y) otherwise I will have to exit"
 			response="Y"
 
-			if [ "`"${is_hardcore_build_script}"`" != "1" ]
+			if [ "$("$is_hardcore_build_script")" != "1" ]
 			then
 				read response
 			fi
