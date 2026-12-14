@@ -167,7 +167,7 @@ fi
 
 ready_file="/home/${SERVER_USER}/runtime/$(${ECHO} ${machine_label} | ${TR} '[:lower:]' '[:upper:]')_READY"
 
-cat << EOF > "${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/playbooks/ansible-${machine_name}.yaml"
+${CAT} << EOF > "${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/playbooks/ansible-${machine_name}.yaml"
 server_name: ${machine_name}
 region: ${REGION}
 server_size: "${SERVER_TYPE}"
@@ -186,7 +186,7 @@ EOF
 ansible-playbook --vault-password-file ${vault_password_file} -i ${inventory} ${BUILD_HOME}/services/server/ansible/linode/create_linode.yaml -e "@${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/playbooks/ansible-${machine_name}.yaml" 2>&1
 
 "${ECHO}" "Server IP Addresses for machine ${machine_name} are available"
-cat ${server_ips_file}
+${CAT} ${server_ips_file}
 
 if ( [ "${machine_type}" = "adt-authenticator" ] && [ "${NO_AUTHENTICATORS}" != "0" ] ) || ( [ "${machine_type}" = "adt-webserver" ] && [ "${NO_REVERSE_PROXIES}" = "0" ] ) || ( [ "${machine_type}" = "adt-reverseproxy" ] && [ "${NO_REVERSE_PROXIES}" != "0" ] )
 then
