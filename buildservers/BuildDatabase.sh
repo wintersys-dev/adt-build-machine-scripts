@@ -236,7 +236,7 @@ do
 #		fi
 
 		status "Waiting for the database machine ${database_name} to complete its build. If you are waiting on this for more than 10 minutes, something is likely wrong"
-		status "This is the current time for your reference `${DATE}`"
+		status "This is the current time for your reference $("${DATE}")"
 
 		#Check that the database is built and ready for action
 		finished="0"
