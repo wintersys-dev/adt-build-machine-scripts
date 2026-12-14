@@ -42,8 +42,8 @@ dns_linode_v4_add() {
 	full_domain=$1
 	txtvalue=$2
 
-	_domain="$(${ECHO} "${full_domain}" | cut -d '.' -f 3-)"
-	_sub_domain="$(${ECHO} "${full_domain}" | cut -d'.' -f1,2)"
+	_domain="$(${ECHO} "${full_domain}" | ${CUT} -d '.' -f 3-)"
+	_sub_domain="$(${ECHO} "${full_domain}" | ${CUT} -d'.' -f1,2)"
 
 	_debug _sub_domain "$_sub_domain"
 	_debug _domain "$_domain"
@@ -58,10 +58,10 @@ dns_linode_v4_add() {
 
 	TOKEN="$("${get_variable_value_script}" TOKEN)"
 
-	_domain_id="$(curl -H "Authorization: Bearer $TOKEN" https://api.linode.com/v4/domains | jq -r '.data[] | select(.domain | contains("'$_domain'")).id')"
-	curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{ "type": "TXT", "name": "'"${_sub_domain}"'", "target": "'${txtvalue}'", "ttl_sec": 60 }' https://api.linode.com/v4/domains/${_domain_id}/records
+	_domain_id="$(${CURL} -H "Authorization: Bearer $TOKEN" https://api.linode.com/v4/domains | ${JQ} -r '.data[] | select(.domain | contains("'$_domain'")).id')"
+	${CURL} -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{ "type": "TXT", "name": "'"${_sub_domain}"'", "target": "'${txtvalue}'", "ttl_sec": 60 }' https://api.linode.com/v4/domains/${_domain_id}/records
 
-	if [ "$(curl -s -H "Authorization: Bearer $TOKEN" "https://api.linode.com/v4/domains/${_domain_id}/records" | jq -r '.data[] | select(.type == "TXT") | .target' | "${GREP}" ${txtvalue})" != "" ]
+	if [ "$(${CURL} -s -H "Authorization: Bearer $TOKEN" "https://api.linode.com/v4/domains/${_domain_id}/records" | ${JQ} -r '.data[] | select(.type == "TXT") | .target' | "${GREP}" ${txtvalue})" != "" ]
 	then
 		_info "Added, OK"
 		return 0
@@ -83,15 +83,15 @@ dns_linode_v4_rm() {
 
 	TOKEN="$("${get_variable_value_script}" TOKEN)"
 
-	_domain="$(${ECHO} "${full_domain}" | cut -d '.' -f 3-)"
-	_sub_domain="$(${ECHO} "${full_domain}" | cut -d'.' -f1,2)"
+	_domain="$(${ECHO} "${full_domain}" | ${CUT} -d '.' -f 3-)"
+	_sub_domain="$(${ECHO} "${full_domain}" | ${CUT} -d'.' -f1,2)"
 
-	_domain_id="$(curl -H "Authorization: Bearer $TOKEN" https://api.linode.com/v4/domains | jq -r '.data[] | select(.domain | contains("'$_domain'")).id')"
-	_record_id="$(curl -s "https://api.linode.com/v4/domains/${_domain_id}/records" -H "Authorization: Bearer $TOKEN" | jq -r '.data[] | select (.name == "'${_sub_domain}'") | .id')"
+	_domain_id="$(${CURL} -H "Authorization: Bearer $TOKEN" https://api.linode.com/v4/domains | ${JQ} -r '.data[] | select(.domain | contains("'$_domain'")).id')"
+	_record_id="$(${CURL} -s "https://api.linode.com/v4/domains/${_domain_id}/records" -H "Authorization: Bearer $TOKEN" | ${JQ} -r '.data[] | select (.name == "'${_sub_domain}'") | .id')"
 
-	curl -s -X DELETE -H "Authorization: Bearer $TOKEN"  "https://api.linode.com/v4/domains/${_domain_id}/records/${_record_id}"
+	${CURL} -s -X DELETE -H "Authorization: Bearer $TOKEN"  "https://api.linode.com/v4/domains/${_domain_id}/records/${_record_id}"
 
-	if [ "$(curl -H "Authorization: Bearer $TOKEN" https://api.linode.com/v4/domains | jq -r '.data[] | select(.domain | contains("'$_domain'")).id')" != "" ]
+	if [ "$(${CURL} -H "Authorization: Bearer $TOKEN" https://api.linode.com/v4/domains | ${JQ} -r '.data[] | select(.domain | contains("'$_domain'")).id')" != "" ]
 	then
 		_info "Removed, OK"
 		return 0
