@@ -244,7 +244,7 @@ do
 		count="0"
 		while [ "${alive}" != "DATABASE_READY" ] && [ "${count}" -lt "300" ]
 		do
-			count="`${EXPR} ${count} + 1`"
+			count=$((count + 1))
 			"${SLEEP}" 2
 			if ${SSH} -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS} "${SERVER_USER}@${db_active_ip}" "/usr/bin/test -f /home/${SERVER_USER}/runtime/DATABASE_READY"
 			then
