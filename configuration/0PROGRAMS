@@ -1,40 +1,4 @@
 
-Tue
-adt-autoscaler-scripts/services/security/firewall/SetupFirewall.sh:127: [printf] -> vpc_prefix="$(printf '%s\n' "${VPC_IP_RANGE}" | "${AWK}" -F'.' '{print $1 "." $2 "." $3 "."}')"
-adt-autoscaler-scripts/services/security/firewall/iptables/AllowCustomPorts.sh:83: [printf] -> limit="$(printf '%s\n' "${firewall_style}" | "${AWK}" -F':' '{print $3}')"
-adt-autoscaler-scripts/services/security/firewall/iptables/AllowCustomPorts.sh:84: [printf] -> limit_burst="$(printf '%s\n' "${firewall_style}" | "${AWK}" -F':' '{print $4}')"
-adt-autoscaler-scripts/services/security/firewall/iptables/AllowCustomPorts.sh:157: [printf] -> port="$(printf '%s\n' "${port_token}" | "${AWK}" -F'|' '{print $1}')"
-adt-autoscaler-scripts/services/security/firewall/iptables/AllowCustomPorts.sh:158: [printf] -> ip_address="$(printf '%s\n' "${port_token}" | "${AWK}" -F'|' '{print $4}')"
-adt-autoscaler-scripts/services/security/firewall/iptables/AllowCustomPorts.sh:159: [printf] -> if [ "$(printf '%s\n' "${port_token}" | "${AWK}" -F'|' '{print $6}')" = "DELETE" ]
-adt-autoscaler-scripts/services/security/firewall/ufw/AllowCustomPorts.sh:147: [printf] -> port="$(printf '%s\n' "${port_token}" | "${AWK}" -F'|' '{print $1}')"
-adt-autoscaler-scripts/services/security/firewall/ufw/AllowCustomPorts.sh:148: [printf] -> ip_address="$(printf '%s\n' "${port_token}" | "${AWK}" -F'|' '{print $4}')"
-adt-autoscaler-scripts/services/security/firewall/ufw/AllowCustomPorts.sh:149: [printf] -> if [ "$(printf '%s\n' "${port_token}" | "${AWK}" -F'|' '{print $6}')" = "DELETE" ]
-adt-autoscaler-scripts/services/security/firewall/ufw/InitialiseFirewall.sh:101: [printf] -> ip_addresses="$(printf '%s\n' "${ufw_status}" | "${GREP}" "^443" | "${GREP}" -Fv "${vpc_prefix}" | "${GREP}" -oE "\b([0-9]{1,3}\.){3}[0-9]{1,3}\b")"
-adt-autoscaler-scripts/services/security/firewall/ufw/InitialiseFirewall.sh:103: [printf] -> ip_addresses="$(printf '%s\n' "${ufw_status}" | "${GREP}" "^443" | "${GREP}" -oE "\b([0-9]{1,3}\.){3}[0-9]{1,3}\b")"
-adt-autoscaler-scripts/services/server/GetOperatingSystemVersion.sh:103: [printf] -> do_version="$(printf '%s\n' "${BUILDOS_VERSION}" | "${SED}" 's/\./-/g')"
-adt-autoscaler-scripts/services/server/GetOperatingSystemVersion.sh:138: [printf] -> os_name="$(printf '%s\n' "${get_os_name_script}" | "${AWK}" '{for (i=1; i<=NF; i++) $i=toupper(substr($i,1,1)) tolower(substr($i,2)); print}')"
-adt-autoscaler-scripts/services/server/ListServerIDs.sh:116: [printf] -> filtered_result="$(printf '%s\n' "${result}" | "${GREP}" -v 'Error' || true)"
-adt-autoscaler-scripts/services/server/linode/GetServerName.sh:135: [printf] -> output="$(printf '%s\n' "${response}" | "${JQ}" -r --arg ip "${server_ip}" '.[] | select((.ipv4 // [])[] == $ip) | .label' | "${HEAD}" -n 1)"
-adt-autoscaler-scripts/services/server/linode/GetServerPrivateIPAddressByPublicIPAddress.sh:135: [printf] -> output="$(printf '%s\n' "${response}" | "${JQ}" -r --arg ip "${server_ip}" '.[] | select((.nat_1_1 // "") == $ip) | .address' | "${HEAD}" -n 1)"
-adt-autoscaler-scripts/services/server/linode/GetServerPrivateIPAddresses.sh:128: [printf] -> output="$(printf '%s\n' "${response}" | "${JQ}" -r '(.ipv4.vpc // [])[] | .address')"
-adt-autoscaler-scripts/services/server/linode/IsInstanceRunning.sh:125: [printf] -> output="$(printf '%s\n' "${response}" | "${JQ}" -r --arg search "${server_type}" '.[] | select((.label // "") | contains($search)) | .status' | "${HEAD}" -n 1)"
-adt-autoscaler-scripts/services/server/linode/ListServerIDs.sh:125: [printf] -> output="$(printf '%s\n' "${response}" | "${JQ}" -r --arg search "${server_type}" '.[] | select((.label // "") | contains($search)) | .id')"
-adt-autoscaler-scripts/services/server/linode/NumberOfServers.sh:125: [printf] -> output="$(printf '%s\n' "${response}" | "${JQ}" -r --arg search "${server_type}" '[.[] | select((.label // "") | contains($search))] | length')"
-adt-autoscaler-scripts/services/server/linode/ProvisionServer.sh:160: [printf] -> vpc_id="$(printf '%s\n' "${response_vpc}" | "${JQ}" -r --arg lbl "${VPC_NAME}" '.[] | select((.label // "") == $lbl) | .id' | "${HEAD}" -n 1)"
-adt-autoscaler-scripts/services/server/linode/ProvisionServer.sh:187: [printf] -> vpc_id="$(printf '%s\n' "${response_create_vpc}" | "${JQ}" -r '.id // empty' | "${HEAD}" -n 1)"
-adt-autoscaler-scripts/services/server/linode/ProvisionServer.sh:198: [printf] -> vpc_id="$(printf '%s\n' "${response_vpc_refresh}" | "${JQ}" -r --arg lbl "${VPC_NAME}" '.[] | select((.label // "") == $lbl) | .id' | "${HEAD}" -n 1)"
-adt-autoscaler-scripts/services/server/linode/ProvisionServer.sh:223: [printf] -> subnet_id="$(printf '%s\n' "${response_subnet}" | "${JQ}" -r --arg lbl "adt-subnet" '.[] | select((.label // "") == $lbl) | .id' | "${HEAD}" -n 1)"
-adt-autoscaler-scripts/services/server/linode/ProvisionServer.sh:239: [printf] -> response_instance="$(printf '%s\n' "${parameter_payload}" | "${create_instance_script}")"
-adt-autoscaler-scripts/services/server/linode/api/create_instance.sh:189: [printf] -> RESPONSE="$(printf 'Authorization: Bearer %s\n' "${TOKEN}" | "${CURL}" -H @- -s --connect-timeout 15 --max-time 60 -X POST "https://api.linode.com/v4/linode/instances" -H "Content-Type: application/json" -d "${instance_payload}" -w "\nHTTP_STATUS:%{http_code}")"
-adt-autoscaler-scripts/services/server/linode/api/create_instance.sh:192: [printf] -> HTTP_CODE="$(printf '%s\n' "${RESPONSE}" | "${GREP}" "HTTP_STATUS:" | "${CUT}" -d':' -f2)"
-adt-autoscaler-scripts/services/server/linode/api/create_instance.sh:193: [printf] -> RESPONSE_BODY="$(printf '%s\n' "${RESPONSE}" | "${SED}" '/HTTP_STATUS:/d')"
-adt-autoscaler-scripts/services/server/linode/api/create_vpc.sh:101: [printf] -> RESPONSE="$(printf 'Authorization: Bearer %s\n' "${TOKEN}" | "${CURL}" -H @- -s --connect-timeout 15 --max-time 60 -X POST "https://api.linode.com/v4/vpcs" -H "Content-Type: application/json" -d "${vpc_payload}" -w "\nHTTP_STATUS:%{http_code}")"
-adt-autoscaler-scripts/services/server/linode/api/delete_instance.sh:101: [printf] -> RESPONSE="$(printf 'Authorization: Bearer %s\n' "${TOKEN}" | "${CURL}" -H @- -s --connect-timeout 15 --max-time 60 -X DELETE "https://api.linode.com/v4/linode/instances/${server_id}" -w "\nHTTP_STATUS:%{http_code}")"
-adt-autoscaler-scripts/services/server/linode/api/get_instance_ips.sh:101: [printf] -> RESPONSE="$(printf 'Authorization: Bearer %s\n' "${TOKEN}" | "${CURL}" -H @- -s --connect-timeout 15 --max-time 60 "https://api.linode.com/v4/linode/instances/${server_id}/ips" -w "\nHTTP_STATUS:%{http_code}")"
-adt-autoscaler-scripts/services/server/linode/api/get_instance_status.sh:96: [curl] -> "${ECHO}" "Error: Required binaries (curl or jq) missing or not executable." >&2
-adt-autoscaler-scripts/services/server/linode/api/get_instance_status.sh:101: [printf] -> RESPONSE="$(printf 'Authorization: Bearer %s\n' "${TOKEN}" | "${CURL}" -H @- -s --connect-timeout 15 --max-time 60 "https://api.linode.com/v4/linode/instances/${server_id}" -w "\nHTTP_STATUS:%{http_code}")"
-
-
 
 adt-autoscaler-scripts/services/server/linode/api/get_vpc_ips.sh:90: [curl] -> "${ECHO}" "Error: Required binaries (curl or jq) missing or not executable." >&2
 adt-autoscaler-scripts/services/server/linode/api/get_vpc_ips.sh:104: [printf] -> RESPONSE="$(printf 'Authorization: Bearer %s\n' "${TOKEN}" | "${CURL}" -H @- -s --connect-timeout 15 --max-time 60 -H "X-Filter: ${x_filter_header}" "https://api.linode.com/v4/vpcs/ips" -w "\nHTTP_STATUS:%{http_code}")"
