@@ -80,7 +80,7 @@ while IFS= read -r line
 do
 	[ -n "${line}" ] && set -- "$@" "${line}"
 done <<EOF
-$(printf '%s\n' "${json_payload}" | "${JQ}" -r 'to_entries[] | select(.value != null and .value != "") | "--\(.key)", (.value | tostring)')
+$("${PRINTF}" '%s\n' "${json_payload}" | "${JQ}" -r 'to_entries[] | select(.value != null and .value != "") | "--\(.key)", (.value | tostring)')
 EOF
 
 # Retrieve the cloud provider authentication token from the active deployment context
