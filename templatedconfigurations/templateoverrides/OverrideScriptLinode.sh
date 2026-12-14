@@ -131,7 +131,7 @@ then
 	unset DATABASE_DBAAS_INSTALLATION_TYPE
 fi
 
-/usr/bin/env | /usr/bin/tr ' \t' '_' > /root/build_environment
+${ENV} | ${TR} ' \t' '_' > /root/build_environment
 
 #Set up anything that we would like to set for the code editors we are using
 "${initialise_editor_script}"
