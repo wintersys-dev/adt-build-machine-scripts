@@ -1,3 +1,4 @@
+MON
 adt-autoscaler-scripts/services/datastore/PerformInitialiseDatastoreSettings.sh:154: [printf] -> primary_host="$(printf '%s' "${S3_HOST_BASE}" | "${AWK}" -F'|' '{print $1}')"
 adt-autoscaler-scripts/services/dbaas/AdjustDBaaSFirewall.sh:148: [printf] -> escaped_ip="$(printf '%s' "${existing_ip}" | "${SED}" -e 's/[\\.*^$[\]/]/\\&/g')"
 adt-autoscaler-scripts/services/dbaas/AdjustDBaaSFirewall.sh:228: [printf] -> printf '%s\n' ${ip_addresses} > "${ip_list_file}"
@@ -24,7 +25,7 @@ adt-autoscaler-scripts/services/dns/cloudflare/api/get_zone_id.sh:91: [printf] -
 adt-autoscaler-scripts/services/dns/cloudflare/api/get_zone_id.sh:94: [printf] -> RESPONSE="$(printf 'X-Auth-Email: %s\nX-Auth-Key: %s\n' "${DNS_USERNAME}" "${DNS_SECURITY_KEY}" | "${CURL}" -H @- -sS -G --data-urlencode "name=${zone_name}" -w "\nHTTP_STATUS:%{http_code}" "${API_URL}" -H "Content-Type: application/json" 2>&1)"
 
 
-
+Tue
 adt-autoscaler-scripts/services/security/firewall/SetupFirewall.sh:127: [printf] -> vpc_prefix="$(printf '%s\n' "${VPC_IP_RANGE}" | "${AWK}" -F'.' '{print $1 "." $2 "." $3 "."}')"
 adt-autoscaler-scripts/services/security/firewall/iptables/AllowCustomPorts.sh:83: [printf] -> limit="$(printf '%s\n' "${firewall_style}" | "${AWK}" -F':' '{print $3}')"
 adt-autoscaler-scripts/services/security/firewall/iptables/AllowCustomPorts.sh:84: [printf] -> limit_burst="$(printf '%s\n' "${firewall_style}" | "${AWK}" -F':' '{print $4}')"
@@ -93,8 +94,7 @@ adt-build-machine-scripts/buildservers/ProvisionMachines.sh:75: [chmod] -> chmod
 adt-build-machine-scripts/buildservers/ProvisionMachines.sh:141: [cat] -> cat << EOF >> "${vault}"
 adt-build-machine-scripts/buildservers/ProvisionMachines.sh:162: [cat] -> cat << EOF > "${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/playbooks/ansible-vpc.yaml"
 
-
-
+Wed
 adt-build-machine-scripts/helpers/api/linode/QueryEndpoint.sh:46: [printf] -> raw_output=$(printf "header = \"Authorization: Bearer %s\"\n" "${TOKEN}" | \
 adt-build-machine-scripts/helpers/api/linode/QueryEndpoint.sh:47: [curl] -> curl -m 10 -s -S -K - "https://linode.com" \
 adt-build-machine-scripts/helpers/api/linode/QueryEndpoint.sh:58: [echo] -> http_status=$(echo "$raw_output" | tail -n 1)
@@ -185,7 +185,7 @@ adt-database-scripts/services/security/firewall/ufw/InitialiseFirewall.sh:103: [
 adt-database-scripts/utilities/processing/GetIP.sh:47: [grep] -> "${NMCLI}" -p device show | grep "IP4\.ADDRESS\[1\]" | "${AWK}" '{print $NF}' | "${GREP}" "^${private_ip_anchor}\." | "${SED}" "s,/.*,," | "${TAIL}" -1
 
 
-
+Thurs
 adt-webserver-scripts/application/backup/VerifyBackupPresent.sh:91: [rm] -> trap 'cd "${HOME}" && /bin/rm -rf "${verify_dir}"' EXIT
 adt-webserver-scripts/auth.sh:85: [xargs] -> "${FIND}" ${HOME} -not -path '*/\.*' -type d -print0 | xargs -0 chmod 0755 # for directories
 adt-webserver-scripts/auth.sh:86: [xargs] -> "${FIND}" ${HOME} -not -path '*/\.*' -type f -print0 | xargs -0 chmod 0500 # for files
