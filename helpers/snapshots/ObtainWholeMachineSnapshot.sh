@@ -196,7 +196,7 @@ if [ "${CLOUDHOST}" = "linode" ]
 then
 	TOKEN="$("${get_variable_value_script}" TOKEN)"
 
-	machine_name="$(curl -s -H "Authorization: Bearer ${TOKEN}" "https://api.linode.com/v4/linode/instances" |  ${JQ} -r --argjson machine_id "${machine_id}" '.data[] | select(.id == $machine_id).label')"
+	machine_name="$("${CURL}" -s -H "Authorization: Bearer ${TOKEN}" "https://api.linode.com/v4/linode/instances" |  ${JQ} -r --argjson machine_id "${machine_id}" '.data[] | select(.id == $machine_id).label')"
 
 	disk_id="$("${CURL}" -s -H "Authorization: Bearer $TOKEN" "https://api.linode.com/v4/linode/instances/${machine_id}/disks" | ${JQ} -r '.data[] | select(.filesystem == "ext4").id')"
 
