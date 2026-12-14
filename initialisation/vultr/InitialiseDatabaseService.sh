@@ -72,16 +72,16 @@ fi
 if [ "$(${ECHO} ${DATABASE_DBaaS_INSTALLATION_TYPE} | ${GREP} DBAAS)" != "" ]
 then
 	#extract the database's configuration detaila from DATABASE_DBaaS_INSTALLATION_TYPE
-	database_type="`${ECHO} ${DATABASE_DBaaS_INSTALLATION_TYPE} | ${AWK} -F':' '{print $1}'`"
-	label="`${ECHO} ${DATABASE_DBaaS_INSTALLATION_TYPE} | ${AWK} -F':' '{print $10}'`"
-	engine="`${ECHO} ${DATABASE_DBaaS_INSTALLATION_TYPE} | ${AWK} -F':' '{print $3}'`"
-	engine_version="`${ECHO} ${DATABASE_DBaaS_INSTALLATION_TYPE} | ${AWK} -F':' '{print $4}'`"
-	db_region="`${ECHO} ${DATABASE_DBaaS_INSTALLATION_TYPE} | ${AWK} -F':' '{print $5}'`"
-	machine_type="`${ECHO} ${DATABASE_DBaaS_INSTALLATION_TYPE} | ${AWK} -F':' '{print $6}'`"
-	db_name="`${ECHO} ${DATABASE_DBaaS_INSTALLATION_TYPE} | ${AWK} -F':' '{print $7}'`"
-	db_username="`${ECHO} ${DATABASE_DBaaS_INSTALLATION_TYPE} | ${AWK} -F':' '{print $8}'`"
-	db_password="`${ECHO} ${DATABASE_DBaaS_INSTALLATION_TYPE} | ${AWK} -F':' '{print $9}'`"
-	vpc_id="`${ECHO} ${DATABASE_DBaaS_INSTALLATION_TYPE} | ${AWK} -F':' '{print $11}'`"
+	database_type=$(${ECHO} ${DATABASE_DBaaS_INSTALLATION_TYPE} | ${AWK} -F':' '{print $1}')
+	label=$(${ECHO} ${DATABASE_DBaaS_INSTALLATION_TYPE} | ${AWK} -F':' '{print $10}')
+	engine=$(${ECHO} ${DATABASE_DBaaS_INSTALLATION_TYPE} | ${AWK} -F':' '{print $3}')
+	engine_version=$(${ECHO} ${DATABASE_DBaaS_INSTALLATION_TYPE} | ${AWK} -F':' '{print $4}')
+	db_region=$(${ECHO} ${DATABASE_DBaaS_INSTALLATION_TYPE} | ${AWK} -F':' '{print $5}')
+	machine_type=$(${ECHO} ${DATABASE_DBaaS_INSTALLATION_TYPE} | ${AWK} -F':' '{print $6}')
+	db_name=$(${ECHO} ${DATABASE_DBaaS_INSTALLATION_TYPE} | ${AWK} -F':' '{print $7}')
+	db_username=$(${ECHO} ${DATABASE_DBaaS_INSTALLATION_TYPE} | ${AWK} -F':' '{print $8}')
+	db_password=$(${ECHO} ${DATABASE_DBaaS_INSTALLATION_TYPE} | ${AWK} -F':' '{print $9}')
+	vpc_id=$(${ECHO} ${DATABASE_DBaaS_INSTALLATION_TYPE} | ${AWK} -F':' '{print $11}')
 
 	#See if an existing cluster is available
 	cluster_id="`${VULTR} database list -o json | ${JQ} -r '.databases[] | select (.label == "'${label}'" and .database_engine == "'${engine}'").id'`"
