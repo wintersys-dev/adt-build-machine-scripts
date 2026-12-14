@@ -198,17 +198,17 @@ then
 
 	machine_name="$(curl -s -H "Authorization: Bearer ${TOKEN}" "https://api.linode.com/v4/linode/instances" |  ${JQ} -r --argjson machine_id "${machine_id}" '.data[] | select(.id == $machine_id).label')"
 
-	disk_id="$(curl -s -H "Authorization: Bearer $TOKEN" "https://api.linode.com/v4/linode/instances/${machine_id}/disks" | ${JQ} -r '.data[] | select(.filesystem == "ext4").id')"
+	disk_id="$("${CURL}" -s -H "Authorization: Bearer $TOKEN" "https://api.linode.com/v4/linode/instances/${machine_id}/disks" | ${JQ} -r '.data[] | select(.filesystem == "ext4").id')"
 
 	"${ECHO}" "##############################################################################################"
 	"${ECHO}" "################MAKING A SNAPSHOT OF MACHINE: ${machine_label} #####################"
 	"${ECHO}" "##############################################################################################"
 
-	snapshot_id="$(curl -s -X POST "https://api.linode.com/v4/images" -H 'Authorization: Bearer '$TOKEN -H 'Content-Type: application/json' -d '{"disk_id": '"${disk_id}"', "label": "'"${machine_name}"'"}' | jq -r '.id')"
+	snapshot_id="$("${CURL}" -s -X POST "https://api.linode.com/v4/images" -H 'Authorization: Bearer '$TOKEN -H 'Content-Type: application/json' -d '{"disk_id": '"${disk_id}"', "label": "'"${machine_name}"'"}' | "${JQ}" -r '.id')"
 
 	"${ECHO}" "Waiting for snapshot to attain 'available' status"
 
-	while [ "$(curl -s -X GET "https://api.linode.com/v4/images/${snapshot_id}" -H 'Authorization: Bearer '"${TOKEN}" | jq -r '.status')" != "available" ]
+	while [ "$("${CURL}" -s -X GET "https://api.linode.com/v4/images/${snapshot_id}" -H 'Authorization: Bearer '"${TOKEN}" | "${JQ}" -r '.status')" != "available" ]
 	do
 		"${SLEEP}" 10
 	done
