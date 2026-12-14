@@ -333,10 +333,15 @@ At the moment, there are three SMTP email service providers. Enter the number va
 
 Enter "1" - Sendpulse (www.sendpulse.com). 
 
-Enter "2" - Mailjet. 
+Enter "2" - Mailjet (mailjet.com).
 
-Enter "3" - AWS SES. 
+Enter "3" - AWS SES (amazonaws.com). 
 
+Enter "4" - Smtp2go (smtp2go.com).
+
+Enter "5" - Sendgrid (sendgrid.net).
+
+Enter "6" - Elastic Email (elasticemail.com).
 
 -----
 
