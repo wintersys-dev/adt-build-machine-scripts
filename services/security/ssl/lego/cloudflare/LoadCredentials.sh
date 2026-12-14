@@ -38,7 +38,7 @@ fi
 get_zone_id_script="${BUILD_HOME}/services/dns/GetZoneID.sh"
 create_zone_script="${BUILD_HOME}/services/dns/CreateZone.sh"
 
-zone_name="$(printf '%s\n' "${WEBSITE_URL}" | "${CUT}" -d'.' -f2-)"
+zone_name="$("${PRINTF}" '%s\n' "${WEBSITE_URL}" | "${CUT}" -d'.' -f2-)"
 set +e
 zone_id="$("${get_zone_id_script}" "${zone_name}")"
 set -e
@@ -50,7 +50,7 @@ fi
 
 case "${DNS_SECURITY_KEY}" in
 	*:::*)
-		cloudflare_dns_api_token="$(printf '%s\n' "${DNS_SECURITY_KEY}" | "${AWK}" -F':::' '{print $2}')"
+		cloudflare_dns_api_token="$("${PRINTF}" '%s\n' "${DNS_SECURITY_KEY}" | "${AWK}" -F':::' '{print $2}')"
 		export CLOUDFLARE_DNS_API_TOKEN="${cloudflare_dns_api_token}"
 		;;
 	*)
