@@ -133,6 +133,15 @@ then
 		3)
 			mailhub="email-smtp.eu-west-1.amazonaws.com:587"
 			;;
+		4)
+			mailhub="mail.smtp2go.com:587"
+			;;
+		5)
+			mailhub="smtp.sendgrid.net:587"
+			;;
+		6)
+			mailhub="smtp.elasticemail.com:587"
+			;;
 		*)
 			status "Error: Unsupported SYSTEM_EMAIL_PROVIDER value (${EMAIL_PROVIDER})."
 			exit 1
