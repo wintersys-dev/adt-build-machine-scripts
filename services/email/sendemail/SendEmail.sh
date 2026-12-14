@@ -121,6 +121,7 @@ case "${EMAIL_PROVIDER}" in
 		;;
 	6)
 		smtp_server="smtp.elasticemail.com:587"
+		;;
 	*)
 		status "Error: Unsupported SYSTEM_EMAIL_PROVIDER value (${EMAIL_PROVIDER})."
 		exit 1
