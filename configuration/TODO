@@ -1,62 +1,4 @@
-Monday morning
-
-test sendemail and ssmtp on all the different machine types using mailjet
-run this script to find any direct invocations of programs such as /usr/bin/curl instead of ${CURL}
-
-python3 -c '
-import pathlib, re
-
-cmds = (
-    "awk", "base64", "basename", "cat", "chmod", "chown", "cmp", "cp",
-    "curl", "cut", "date", "df", "diff", "dirname", "dpkg", "du", "echo",
-    "egrep", "expr", "fgrep", "find", "flock", "grep", "gzip", "head",
-    "hostname", "id", "install", "jq", "kill", "ln", "ls", "make",
-    "md5sum", "mkdir", "mktemp", "mount", "mv", "openssl", "perl", "php",
-    "printf", "ps", "pwd", "python3", "rm", "rmdir", "rsync", "sed",
-    "sha1sum", "sha256sum", "sha512sum", "sleep", "sort", "ssh", "stat",
-    "sudo", "systemctl", "tail", "tar", "tee", "touch", "tr", "truncate",
-    "umount", "uniq", "unlink", "unzip", "wc", "wget", "xargs", "yes"
-)
-
-pattern = re.compile(
-    r"(?:^|[;&|(`]\s*|&&\s*|\|\|\s*)(?:/usr/local/s?bin/|/usr/s?bin/|/s?bin/)?("
-    + "|".join(cmds)
-    + r")(?=\s|$|[;&|)`])"
-)
-
-for p in sorted(pathlib.Path(".").rglob("*.sh")):
-    if ".git" in p.parts or p.name == "Environment.sh":
-        continue
-    for lineno, line in enumerate(p.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
-        stripped = line.lstrip()
-        if not stripped or stripped.startswith("#"):
-            continue
-        code = re.sub(r"\s+#.*$", "", line)
-        for m in pattern.finditer(code):
-            print(f"{p}:{lineno}: [{m.group(1)}] -> {line.strip()}")
-'
-
-
-Realign this across all scripts 
-
-#:              Parameters:
-#:              $1         [Optional] Multi-region rclone flag passed through to PerformInitialiseDatastoreSettings.sh
-#:              Environment:
-#:              HOME       Resolved automatically from /home/homedir.dat if unset
-#:              Dependencies:
-#:              - /home/homedir.dat
-#:              - ${HOME}/utilities/config/ExtractConfigValue.sh
-#:              - ${HOME}/services/datastore/PerformInitialiseDatastoreSettings.sh
-#:              - External binaries: cat, echo, grep, cut, tr, wc
-#:              Exit Codes:
-
-run this to get all scripts with backticks in them
-
-find . -path '*/.git' -prune -o -type f -name '*.sh' -exec grep -rnE '^[^#]*`[^`]+`' {} +
-
-
-------------------------------------------------------
-Monday Evening/Tuesday
+Tuesday
 
 run all the tests again and use ubuntu for the servers
 deploy mariadb self managed baseline
@@ -66,7 +8,7 @@ git  (all three providers) (github api cli gitlab api cli bitbucket api cli)
 firewalls - test linode api and cli (in theory the autoscaler doesnt need to do anything with firewalls because it uses gateways via the init webservers)
 servers autoscaler api and cli build machine api and cli
 dns - cloudflare and linode cli and api and both types of cloudflare security tokens
-retest the deltas scripts on multiple webroots.
+retest the deltas scripts on multiple webroots (db and s3).
 
 
 
