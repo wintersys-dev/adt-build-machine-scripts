@@ -1,23 +1,3 @@
-./adt-webserver-scripts/application/configuration/cms/drupal/InitialiseApplicationConfiguration.sh:337: if [ "`${GREP} "^APPLICATION_TYPE:drupal" ${HOME}/runtime/application.dat`" != "" ]
-./adt-webserver-scripts/application/configuration/cms/drupal/InitialiseApplicationConfiguration.sh:340: elif [ "`${GREP} "^APPLICATION_TYPE:cms" ${HOME}/runtime/application.dat`" != "" ]
-./adt-webserver-scripts/application/configuration/cms/drupal/InitialiseApplicationConfiguration.sh:527:for directory in `"${FIND}" /var/www/outside_webroot -maxdepth 1 -mindepth 1 -type d`
-./adt-webserver-scripts/application/configuration/cms/joomla/InitialiseApplicationConfiguration.sh:264: APPLICATION="`"${extract_config_value_script}" 'APPLICATION'`"
-./adt-webserver-scripts/application/configuration/cms/joomla/InitialiseApplicationConfiguration.sh:265: if [ "`${CAT} /var/www/html/dba.dat`" != "`${ECHO} ${APPLICATION} | ${TR} '[:lower:]' '[:upper:]'`" ]
-./adt-webserver-scripts/application/configuration/cms/joomla/InitialiseApplicationConfiguration.sh:281:for setting in `"${GREP}" "^INDIVIDUAL_SETTING:" ${HOME}/runtime/application.dat | "${SED}" 's/^INDIVIDUAL_SETTING://g' | "${SED}" 's/:/ /g'`
-./adt-webserver-scripts/application/configuration/cms/joomla/InitialiseApplicationConfiguration.sh:283: label="`${ECHO} ${setting} | ${AWK} -F'=' '{print $1}'`"
-./adt-webserver-scripts/application/configuration/cms/joomla/InitialiseApplicationConfiguration.sh:284: value="`${ECHO} ${setting} | ${AWK} -F'=' '{print $2}'`"
-./adt-webserver-scripts/application/configuration/cms/joomla/InitialiseApplicationConfiguration.sh:286: if [ "`${GREP} ${label} ${webroot_directory}/configuration.php`" != "" ]
-./adt-webserver-scripts/application/configuration/cms/joomla/InitialiseApplicationConfiguration.sh:306:if [ "`"${check_config_value_script}" BUILDARCHIVECHOICE:virgin`" != "1" ] && [ "`"${check_config_value_script}" BUILDARCHIVECHOICE:baseline`" != "1" ]
-./adt-webserver-scripts/application/configuration/cms/joomla/InitialiseApplicationConfiguration.sh:308: if [ "`"${check_config_value_script}" PERSISTASSETSTODATASTORE:0`" != "1" ]
-./adt-webserver-scripts/application/configuration/cms/joomla/InitialiseApplicationConfiguration.sh:310:         assets_directories_to_link="`${GREP} "^ASSET_DIRECTORIES_LINKED_OUTSIDE_WEBROOT:" ${HOME}/runtime/application.dat | ${SED} 's/ASSET_DIRECTORIES_LINKED_OUTSIDE_WEBROOT://g' | "${SED}" 's/:/ /g'`"
-./adt-webserver-scripts/application/configuration/cms/joomla/InitialiseApplicationConfiguration.sh:340:directories="`${GREP} "^DIRECTORIES_LINKED_OUTSIDE_WEBROOT:" ${HOME}/runtime/application.dat | ${SED} 's/DIRECTORIES_LINKED_OUTSIDE_WEBROOT://g' | "${SED}" 's/:/ /g'`"
-./adt-webserver-scripts/application/configuration/cms/joomla/InitialiseApplicationConfiguration.sh:363:directories="`${GREP} "^DIRECTORIES_OUTSIDE_WEBROOT:" ${HOME}/runtime/application.dat | ${SED} 's/DIRECTORIES_OUTSIDE_WEBROOT://g' | "${SED}" 's/:/ /g'`"
-./adt-webserver-scripts/application/configuration/cms/joomla/InitialiseApplicationConfiguration.sh:396: for directory in `"${FIND}" /var/www/outside_webroot -maxdepth 1 -mindepth 1 -type d`
-./adt-webserver-scripts/application/configuration/cms/joomla/InitialiseApplicationConfiguration.sh:418:if [ "`"${check_config_value_script}" BUILDARCHIVECHOICE:virgin`" = "1" ]
-./adt-webserver-scripts/application/configuration/cms/joomla/InitialiseApplicationConfiguration.sh:421: for extension_url in `"${GREP}" "^EXTENSION_URL:" ${HOME}/runtime/application.dat | "${SED}" 's/^EXTENSION_URL://g'`
-./adt-webserver-scripts/ws.sh:92:"${ECHO}" 'export HOME=`/bin/cat /home/homedir.dat` && /bin/sh ${@}' > "${RUN}"
-
-
 ./adt-webserver-scripts/installation/InstallMariaDBClient.sh:118:                       if [ "`"${extract_build_style_values_script}" "MARIADB" | ${AWK} -F':' '{print $NF}'`" != "cloud-init" ]
 ./adt-webserver-scripts/installation/InstallMariaDBClient.sh:120:                               mariadb_version="`"${extract_build_style_values_script}" "MARIADB" | ${AWK} -F':' '{print $NF}'`"
 ./adt-webserver-scripts/installation/InstallMariaDBClient.sh:137:       count="`${EXPR} ${count} + 1`"
