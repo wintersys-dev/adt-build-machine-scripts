@@ -247,11 +247,11 @@ fi
 exec 1>>"${out_file}"
 exec 2>>"${err_file}"
 
-status "The main output log file is located at ${out_file}"
-status "The main error log file is located at ${err_file}"
-status "The custom status log file is located at ${status_file}"
-status "To refer to the logs you can run the script "${log_script}""
-status "Press <enter> to acknowledge"
+#status "The main output log file is located at ${out_file}"
+#status "The main error log file is located at ${err_file}"
+#status "The custom status log file is located at ${status_file}"
+#status "To refer to the logs you can run the script "${log_script}""
+#status "Press <enter> to acknowledge"
 
 "${initialise_long_lasting_connection_script}"
 "${install_core_software_script}" 
@@ -260,13 +260,15 @@ status "Press <enter> to acknowledge"
 "${initialise_private_networking_script}" "${CLOUDHOST}"
 "${initialise_compatibility_checks_script}"
 
-if [ "$("${is_hardcore_build_script}")" != "1" ]
-then
-	"${select_cloudhost_script}" "${BUILDOS}"
-else
-	"${install_cloudhost_tools_script}" "${CLOUDHOST}" "${BUILDOS}"
-	"${ECHO}" "${CLOUDHOST}" > "${BUILD_HOME}/runtime/ACTIVE_CLOUDHOST"
-fi
+#if [ "$("${is_hardcore_build_script}")" != "1" ]
+#then#
+#	"${select_cloudhost_script}" "${BUILDOS}"
+#else#
+#	"${install_cloudhost_tools_script}" "${CLOUDHOST}" "${BUILDOS}"#
+#	"${ECHO}" "${CLOUDHOST}" > "${BUILD_HOME}/runtime/ACTIVE_CLOUDHOST"
+#fi
+
+"${ECHO}" "${CLOUDHOST}" > "${BUILD_HOME}/runtime/ACTIVE_CLOUDHOST"
 
 if [ "$("${is_hardcore_build_script}")" != "1" ] || [ -f /root/PARAMETER ]
 then
