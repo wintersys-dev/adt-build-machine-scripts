@@ -89,13 +89,11 @@ if [ ! -f /root/DATASTORETOOL_INSTALLED ] &&  [ "${buildos}" = "ubuntu" ]
 then
         status "Installing/Updating Datastore tools"
         "${install_datastore_tools_script}" "ubuntu"
-        ${BUILD_HOME}/initialisation/InitialiseDatastoreConfig.sh
         "${TOUCH}" /root/DATASTORETOOL_INSTALLED
 elif [ ! -f /root/DATASTORETOOL_INSTALLED ] && [ "${buildos}" = "debian" ]
 then
         status "Installing/Updating Datastore tools"
         "${install_datastore_tools_script}" "debian"
-        ${BUILD_HOME}/initialisation/InitialiseDatastoreConfig.sh
         "${TOUCH}" /root/DATASTORETOOL_INSTALLED
 fi
 
@@ -108,15 +106,7 @@ then
 
         upgrade_log="/root/logs/upgrade_out-$(${DATE} | ${SED} 's/ //g')"
 
-        if [ "$("${is_hardcore_build_script}")" != "1" ]
-        then
-                status "##################################################################################################"
-                status "I am about to make software changes on this machine. If you are OK with that, please press <enter>"
-                status "##################################################################################################"
-                read x
-        fi
-
-        ${BUILD_HOME}/installation/INSTALL_PACKAGES.sh --bucket "software-cache" >>${upgrade_log} 2>&1
+        ${BUILD_HOME}/installation/install.sh >>${upgrade_log} 2>&1
 
         "${TOUCH}" /root/UPDATEDSOFTWARE
 fi
