@@ -40,7 +40,8 @@ then
         fi
 
         upgrade_log="/root/logs/upgrade_out-$(${DATE} | ${SED} 's/ //g')"
-        "${ECHO}" "INSTALLING BASE SOFTWARE" >>${upgrade_log} 2>&1
+        "${ECHO}" "INSTALLING BASE SOFTWARE, status of the upgrade process is located at ${upgrade_log}" 
+        "${ECHO}" "THIS WILL TAKE A FEW MINUTES, PLEASE WAIT"
         "${YES}" | "${DPKG}" --configure -a
         DEBIAN_FRONTEND=noninteractive "${APT_GET}" -o DPkg::Lock::Timeout=-1 install -y -qq apt-utils >>${upgrade_log} 2>&1
         DEBIAN_FRONTEND=noninteractive "${APT_GET}" -o DPkg::Lock::Timeout=-1 install -y -qq nala >>${upgrade_log} 2>&1
