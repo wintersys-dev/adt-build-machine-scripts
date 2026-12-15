@@ -129,7 +129,7 @@ else
 
     # Complete installation from downloaded archives
     # shellcheck disable=SC2086
-    DEBIAN_FRONTEND=noninteractive ${NALA} install -y --no-download --no-install-recommends ${PACKAGES}
+    DEBIAN_FRONTEND=noninteractive ${NALA} install -y --download-only --no-install-recommends ${PACKAGES}
 fi
 
 ${RM} -rf "${TMP_CACHE_DIR}"
