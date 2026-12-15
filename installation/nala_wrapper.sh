@@ -66,8 +66,8 @@ TMP_CACHE="/tmp/nala-cache-$$"
 CACHE_HIT=0
 IS_INSTALL=0
 
-DS_OPS="${HOME}/services/datastore/operations"
-[ ! -d "${DS_OPS}" ] && DS_OPS="${HOME}/providerscripts/datastore"
+DS_OPS="${BUILD_HOME}/services/datastore/operations"
+[ ! -d "${DS_OPS}" ] && DS_OPS="${BUILD_HOME}/providerscripts/datastore"
 
 has_apt_lists() {
         for f in "${APT_LISTS}"/*_Packages "${APT_LISTS}"/*_Packages.lz4 "${APT_LISTS}"/*_Packages.gz
