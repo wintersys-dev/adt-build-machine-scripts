@@ -23,12 +23,6 @@
 ############################################################################
 set -e
 
-
-if [ "${1}" != "" ]
-then
-	buildos="${1}"
-fi
-
 BUILD_HOME="$(cat /home/buildhome.dat)"
 [ -r "${BUILD_HOME}/helpers/services/Environment.sh" ] && . "${BUILD_HOME}/helpers/services/Environment.sh"
 
@@ -38,55 +32,7 @@ then
 	exit 0
 fi
 
-manager=""
-options=""
-tail_options=""
-if [ "$(${GREP} "^PACKAGEMANAGER:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $NF}')" = "apt" ]
+if [ ! -f /etc/fail2ban/jail.d/jail.local ]
 then
-	manager="${APT}"
-	options="-o DPkg::Lock::Timeout=-1 -o Dpkg::Use-Pty=0 -qq -y"
-elif [ "$(${GREP} "^PACKAGEMANAGER:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $NF}')" = "apt-get" ]
-then
-	manager="${APT_GET}"
-	options="-o DPkg::Lock::Timeout=-1 -o Dpkg::Use-Pty=0 -qq -y"
-elif [ "$(${GREP} "^PACKAGEMANAGER:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $NF}')" = "nala" ]
-then
-	manager="${NALA}"
-	tail_options="-y"
-elif [ "$(${GREP} "^PACKAGEMANAGER:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $NF}')" = "aptitude" ]
-then
-	manager="${APTITUDE}"
-	options="-y -o Dpkg::Options::='--force-confdef' -o Dpkg::Options::='--force-confold'"
-fi
-
-export DEBIAN_FRONTEND=noninteractive
-install_command="${manager} ${options} install "
-
-if [ "${manager}" != "" ]
-then
-	if [ "${buildos}" = "ubuntu" ]
-	then
-		if [ "$(${GREP} "^FAIL2BAN:*" ${BUILD_HOME}/configuration/software.dat | ${GREP} active)" != "" ]
-		then
-			eval ${install_command} fail2ban ${tail_options}
-
-			if [ ! -f /etc/fail2ban/jail.d/jail.local ]
-			then
-				"${CP}" ${BUILD_HOME}/services/security/firewall/config/fail2ban.conf  /etc/fail2ban/jail.d/jail.local
-			fi
-		fi
-	fi
-
-	if [ "${buildos}" = "debian" ]
-	then
-		if [ "$(${GREP} "^FAIL2BAN:*" ${BUILD_HOME}/configuration/software.dat | ${GREP} active)" != "" ]
-		then
-			eval ${install_command} fail2ban ${tail_options}
-
-			if [ ! -f /etc/fail2ban/jail.d/jail.local ]
-			then
-				"${CP}" ${BUILD_HOME}/services/security/firewall/config/fail2ban.conf  /etc/fail2ban/jail.d/jail.local
-			fi
-		fi
-	fi
+	"${CP}" ${BUILD_HOME}/services/security/firewall/config/fail2ban.conf  /etc/fail2ban/jail.d/jail.local
 fi
