@@ -23,12 +23,6 @@
 ############################################################################
 set -e
 
-
-if [ "${1}" != "" ]
-then
-	buildos="${1}"
-fi
-
 BUILD_HOME="$(cat /home/buildhome.dat)"
 [ -r "${BUILD_HOME}/helpers/services/Environment.sh" ] && . "${BUILD_HOME}/helpers/services/Environment.sh"
 
@@ -39,9 +33,5 @@ then
 fi
 
 version="$(${CURL} -L https://api.github.com/repos/go-acme/lego/releases/latest | ${JQ} -r '.name')"
-if [ -f /usr/bin/lego ]
-then
-	"${RM}" "${LEGO}"
-fi
 "${WGET}" -c https://github.com/xenolf/lego/releases/download/${version}/lego_${version}_linux_amd64.tar.gz -O- | "${TAR}" -xz -C /usr/bin
 	
