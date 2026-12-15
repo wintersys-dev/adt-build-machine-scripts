@@ -38,69 +38,10 @@ then
 	exit 0
 fi
 
-manager=""
-options=""
-tail_options=""
-if [ "$(${GREP} "^PACKAGEMANAGER:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $NF}')" = "apt" ]
+version="$(${CURL} -L https://api.github.com/repos/go-acme/lego/releases/latest | ${JQ} -r '.name')"
+if [ -f /usr/bin/lego ]
 then
-	manager="${APT}"
-	options="-o DPkg::Lock::Timeout=-1 -o Dpkg::Use-Pty=0 -qq -y"
-elif [ "$(${GREP} "^PACKAGEMANAGER:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $NF}')" = "apt-get" ]
-then
-	manager="${APT_GET}"
-	options="-o DPkg::Lock::Timeout=-1 -o Dpkg::Use-Pty=0 -qq -y"
-elif [ "$(${GREP} "^PACKAGEMANAGER:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $NF}')" = "nala" ]
-then
-	manager="${NALA}"
-	tail_options="-y"
-elif [ "$(${GREP} "^PACKAGEMANAGER:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $NF}')" = "aptitude" ]
-then
-	manager="${APTITUDE}"
-	options="-y -o Dpkg::Options::='--force-confdef' -o Dpkg::Options::='--force-confold'"
+	"${RM}" "${LEGO}"
 fi
-
-export DEBIAN_FRONTEND=noninteractive
-install_command="${manager} ${options} install "
-
-if [ "${manager}" != "" ]
-then
-	if [ "${buildos}" = "ubuntu" ]
-	then
-		if [ "$(${GREP} "^SSLCERTCLIENT:*" ${BUILD_HOME}/configuration/software.dat | ${GREP} SSLCERTCLIENT:lego:binary)" != "" ]
-		then
-			eval ${install_command} jq ${tail_options}
-			version="$(${CURL} -L https://api.github.com/repos/go-acme/lego/releases/latest | ${JQ} -r '.name')"
-			if [ -f /usr/bin/lego ]
-			then
-				"${RM}" "${LEGO}"
-			fi
-			"${WGET}" -c https://github.com/xenolf/lego/releases/download/${version}/lego_${version}_linux_amd64.tar.gz -O- | "${TAR}" -xz -C /usr/bin
-		elif [ "$(${GREP} "^SSLCERTCLIENT:*" ${BUILD_HOME}/configuration/software.dat | ${GREP} SSLCERTCLIENT:lego:snap)" != "" ]
-		then
-			eval ${install_command} snapd ${tail_options}
-			snap="$(${WHEREIS} snap | ${AWK} -F':' '{print $NF}' | "${AWK}" '{print $1}')"
-			${snap} install lego
-			"${LN}" -s /snap/bin/lego "${LEGO}"
-		fi
-	fi
-
-	if [ "${buildos}" = "debian" ]
-	then
-		if [ "$(${GREP} "^SSLCERTCLIENT:*" ${BUILD_HOME}/configuration/software.dat | ${GREP} SSLCERTCLIENT:lego:binary)" != "" ]
-		then
-			eval ${install_command} jq ${tail_options}
-			version="$(${CURL} -L https://api.github.com/repos/go-acme/lego/releases/latest | ${JQ} -r '.name')"
-			if [ -f /usr/bin/lego ]
-			then
-				"${RM}" "${LEGO}"
-			fi
-			"${WGET}" -c https://github.com/xenolf/lego/releases/download/${version}/lego_${version}_linux_amd64.tar.gz -O- | "${TAR}" -xz -C /usr/bin
-		elif [ "$(${GREP} "^SSLCERTCLIENT:*" ${BUILD_HOME}/configuration/software.dat | ${GREP} SSLCERTCLIENT:lego:snap)" != "" ]
-		then
-			eval ${install_command} snapd ${tail_options}
-			snap="$(${WHEREIS} snap | ${AWK} -F':' '{print $NF}' | "${AWK}" '{print $1}')"
-			${snap} install lego
-			"${LN}" -s /snap/bin/lego "${LEGO}"
-		fi
-	fi
-fi
+"${WGET}" -c https://github.com/xenolf/lego/releases/download/${version}/lego_${version}_linux_amd64.tar.gz -O- | "${TAR}" -xz -C /usr/bin
+	
