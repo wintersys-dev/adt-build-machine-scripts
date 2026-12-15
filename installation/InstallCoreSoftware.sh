@@ -21,6 +21,7 @@
 # You should have received a copy of the GNU General Public License
 # along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ############################################################################
+#set -x
 set -e
 
 BUILD_HOME="$(cat /home/buildhome.dat)"
@@ -88,11 +89,13 @@ if [ ! -f /root/DATASTORETOOL_INSTALLED ] &&  [ "${buildos}" = "ubuntu" ]
 then
         status "Installing/Updating Datastore tools"
         "${install_datastore_tools_script}" "ubuntu"
+        ${BUILD_HOME}/initialisation/InitialiseDatastoreConfig.sh
         "${TOUCH}" /root/DATASTORETOOL_INSTALLED
 elif [ ! -f /root/DATASTORETOOL_INSTALLED ] && [ "${buildos}" = "debian" ]
 then
         status "Installing/Updating Datastore tools"
         "${install_datastore_tools_script}" "debian"
+        ${BUILD_HOME}/initialisation/InitialiseDatastoreConfig.sh
         "${TOUCH}" /root/DATASTORETOOL_INSTALLED
 fi
 
@@ -113,7 +116,7 @@ then
                 read x
         fi
 
-        ${BUILD_HOME}/installation/INSTALL_PACKAGES.sh --bucket software-cache >>${upgrade_log} 2>&1
+        ${BUILD_HOME}/installation/INSTALL_PACKAGES.sh --bucket "software-cache" >>${upgrade_log} 2>&1
 
-    "${TOUCH}" /root/UPDATEDSOFTWARE
+        "${TOUCH}" /root/UPDATEDSOFTWARE
 fi
