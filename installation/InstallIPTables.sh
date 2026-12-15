@@ -23,17 +23,17 @@
 ############################################################################
 set -e
 
-
 BUILD_HOME="$(cat /home/buildhome.dat)"
 [ -r "${BUILD_HOME}/helpers/services/Environment.sh" ] && . "${BUILD_HOME}/helpers/services/Environment.sh"
 
 if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
-	"${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
-	exit 0
+        "${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+        exit 0
 fi
 
-${BUILD_HOME}/installation/nala_wrapper.sh install iptables netfilter-persistent iptables-persistent -y
+${BUILD_HOME}/installation/nala_wrapper.sh remove ufw -y
+${YES} | ${BUILD_HOME}/installation/nala_wrapper.sh install iptables netfilter-persistent iptables-persistent -y
 
 "${ECHO}" iptables-persistent iptables-persistent/autosave_v4 boolean true | "${SUDO}" debconf-set-selections
 "${ECHO}" iptables-persistent iptables-persistent/autosave_v4 boolean true | "${SUDO}" debconf-set-selections
