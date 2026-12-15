@@ -26,7 +26,6 @@ set -e
 BUILD_HOME="$(cat /home/buildhome.dat)"
 [ -r "${BUILD_HOME}/helpers/services/Environment.sh" ] && . "${BUILD_HOME}/helpers/services/Environment.sh"
 
-install_go_script="${BUILD_HOME}/installation/InstallGo.sh"
 
 if [ "${1}" != "" ]
 then
@@ -39,39 +38,7 @@ then
 	exit 0
 fi
 
-if [ ! -f /usr/bin/vultr ]
-then
-	if [ "${buildos}" = "ubuntu" ]
-	then
-		if [ "$(${GREP} "^CLOUDCLITOOL:*" ${BUILD_HOME}/configuration/software.dat | ${GREP} CLOUDCLITOOL:vultr:binary)" != "" ]
-		then
-			vultr_cli_version="$(${CURL} -L https://api.github.com/repos/vultr/vultr-cli/releases/latest | ${JQ} -r '.name')"
-			"${WGET}" -c https://github.com/vultr/vultr-cli/releases/download/${vultr_cli_version}/vultr-cli_${vultr_cli_version}_linux_amd64.tar.gz -O- | "${TAR}" -xz -C /usr/bin
-			"${MV}" "${VULTR_CLI}" "${VULTR}"
-			"${CHOWN}" root:root "${VULTR}"
-		elif [ "$(${GREP} "^CLOUDCLITOOL:*" ${BUILD_HOME}/configuration/software.dat | ${GREP} CLOUDCLITOOL:vultr:source)" != "" ]
-		then
-			"${install_go_script}" ${buildos}
-			"${GO}" install github.com/vultr/vultr-cli/v3@latest
-			vultr_bin="$(${FIND} / -name "vultr-cli" -print | ${GREP} "bin/vultr-cli")"
-			"${LN}" -s ${vultr_bin} "${VULTR}"
-		fi
-	fi
-
-	if [ "${buildos}" = "debian" ]
-	then
-		if [ "$(${GREP} "^CLOUDCLITOOL:*" ${BUILD_HOME}/configuration/software.dat | ${GREP} CLOUDCLITOOL:vultr:binary)" != "" ]
-		then
-			vultr_cli_version="$(${CURL} -L https://api.github.com/repos/vultr/vultr-cli/releases/latest | ${JQ} -r '.name')"
-			"${WGET}" -c https://github.com/vultr/vultr-cli/releases/download/${vultr_cli_version}/vultr-cli_${vultr_cli_version}_linux_amd64.tar.gz -O- | "${TAR}" -xz -C /usr/bin
-			"${MV}" "${VULTR_CLI}" "${VULTR}"
-			"${CHOWN}" root:root "${VULTR}"
-		elif [ "$(${GREP} "^CLOUDCLITOOL:*" ${BUILD_HOME}/configuration/software.dat | ${GREP} CLOUDCLITOOL:vultr:source)" != "" ]
-		then
-			"${install_go_script}" ${buildos}
-			"${GO}" install github.com/vultr/vultr-cli/v3@latest
-			vultr_bin="$(${FIND} / -name "vultr-cli" -print | ${GREP} "bin/vultr-cli")"
-			"${LN}" -s ${vultr_bin} "${VULTR}"
-		fi
-	fi
-fi
+vultr_cli_version="$(${CURL} -L https://api.github.com/repos/vultr/vultr-cli/releases/latest | ${JQ} -r '.name')"
+"${WGET}" -c https://github.com/vultr/vultr-cli/releases/download/${vultr_cli_version}/vultr-cli_${vultr_cli_version}_linux_amd64.tar.gz -O- | "${TAR}" -xz -C /usr/bin
+"${MV}" "${VULTR_CLI}" "${VULTR}"
+"${CHOWN}" root:root "${VULTR}"
