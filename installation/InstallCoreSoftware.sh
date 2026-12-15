@@ -41,13 +41,6 @@ fi
 
 buildos="${1}"
 
-if [ ! -f /root/DATASTORETOOL_INSTALLED ] 
-then
-        status "Installing/Updating Datastore tools"
-        "${install_datastore_tools_script}" "${buildos}"
-        "${TOUCH}" /root/DATASTORETOOL_INSTALLED
-fi
-
 if [ ! -f /root/UPDATEDSOFTWARE ] || [ "$(${FIND} ~/UPDATEDSOFTWARE -mmin +1440 -print)" != "" ]
 then
         if [ ! -d /root/logs ]
