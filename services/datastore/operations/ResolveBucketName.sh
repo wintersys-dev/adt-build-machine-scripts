@@ -124,6 +124,9 @@ case "${bucket_type}" in
 	"multi-region")
 		active_bucket="adt-$(${ECHO} "${WEBSITE_URL}" | ${SED} 's/\./-/g')-multi-region"
 		;;
+	"software-cache")
+		active_bucket="adt-$(${ECHO} "${WEBSITE_URL}" | ${SED} 's/\./-/g')-software-cache"
+		;;
 	"config")
 		active_bucket="adt-$(${ECHO} "${WEBSITE_URL}-config" | ${SED} 's/\./-/g')-${config_suffix}"
 		;;
