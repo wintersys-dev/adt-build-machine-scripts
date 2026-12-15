@@ -24,11 +24,6 @@
 set -e
 
 
-if [ "${1}" != "" ]
-then
-	buildos="${1}"
-fi
-
 BUILD_HOME="$(cat /home/buildhome.dat)"
 [ -r "${BUILD_HOME}/helpers/services/Environment.sh" ] && . "${BUILD_HOME}/helpers/services/Environment.sh"
 
@@ -38,66 +33,9 @@ then
 	exit 0
 fi
 
-manager=""
-options=""
-tail_options=""
-if [ "$(${GREP} "^PACKAGEMANAGER:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $NF}')" = "apt" ]
-then
-	manager="${APT}"
-	options="-o DPkg::Lock::Timeout=-1 -o Dpkg::Use-Pty=0 -qq -y"
-elif [ "$(${GREP} "^PACKAGEMANAGER:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $NF}')" = "apt-get" ]
-then
-	manager="${APT_GET}"
-	options="-o DPkg::Lock::Timeout=-1 -o Dpkg::Use-Pty=0 -qq -y"
-elif [ "$(${GREP} "^PACKAGEMANAGER:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $NF}')" = "nala" ]
-then
-	manager="${NALA}"
-	tail_options="-y"
-elif [ "$(${GREP} "^PACKAGEMANAGER:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $NF}')" = "aptitude" ]
-then
-	manager="${APTITUDE}"
-	options="-y -o Dpkg::Options::='--force-confdef' -o Dpkg::Options::='--force-confold'"
-fi
+${BUILD_HOME}/installation/nala_wrapper.sh iptables netfilter-persistent iptables-persistent
 
-export DEBIAN_FRONTEND=noninteractive
-install_command="${manager} ${options} install "
+"${ECHO}" iptables-persistent iptables-persistent/autosave_v4 boolean true | "${SUDO}" debconf-set-selections
+"${ECHO}" iptables-persistent iptables-persistent/autosave_v4 boolean true | "${SUDO}" debconf-set-selections
 
-count="0"
-while [ "$(${DPKG} -l | ${GREP} -E "iptables-persistent|netfilter-persistent" | ${WC} -l)" != "2" ] && [ "${count}" -lt "5" ]
-do
-	if [ "${manager}" != "" ]
-	then
-		if [ "${buildos}" = "ubuntu" ]
-		then
-			if [ -f /usr/sbin/ufw ]
-			then
-				"${UFW}" disable
-			fi
 
-			eval ${install_command} iptables ${tail_options}
-
-			"${ECHO}" iptables-persistent iptables-persistent/autosave_v4 boolean true | "${SUDO}" debconf-set-selections
-			"${ECHO}" iptables-persistent iptables-persistent/autosave_v4 boolean true | "${SUDO}" debconf-set-selections
-
-			eval ${install_command} netfilter-persistent ${tail_options}
-			eval ${install_command} iptables-persistent ${tail_options}
-		fi
-
-		if [ "${buildos}" = "debian" ]
-		then
-			if [ -f /usr/sbin/ufw ]
-			then
-				"${UFW}" disable
-			fi
-
-			eval ${install_command} iptables ${tail_options}
-
-			"${ECHO}" iptables-persistent iptables-persistent/autosave_v4 boolean true | "${SUDO}" debconf-set-selections
-			"${ECHO}" iptables-persistent iptables-persistent/autosave_v4 boolean true | "${SUDO}" debconf-set-selections
-
-			eval ${install_command} netfilter-persistent ${tail_options}
-			eval ${install_command} iptables-persistent ${tail_options}
-		fi
-		count="$((count + 1))"
-	fi
-done
