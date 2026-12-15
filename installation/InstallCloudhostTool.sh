@@ -32,38 +32,38 @@ install_exo_script="${BUILD_HOME}/installation/InstallExo.sh"
 install_linode_cli_script="${BUILD_HOME}/installation/InstallLinodeCLI.sh"
 install_vultr_cli_script="${BUILD_HOME}/installation/InstallVultrCLI.sh"
 
-cloudhost="${1}"
+CLOUDHOST=$(${BUILD_HOME}/helpers/services/GetVariableValue.sh CLOUDHOST)
 
 if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
-	"${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
-	exit 0
+        "${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+        exit 0
 fi
 
 status () {
-	"${log_status_messages_script}" "${1}"
+        "${log_status_messages_script}" "${1}"
 }
 
-if [ "${cloudhost}" = "digitalocean" ]
+if [ "${CLOUDHOST}" = "digitalocean" ]
 then
-	status "Installing/Updating Digital Ocean cloudhost cli tool (doctl)"
-	"${install_doctl_script}"
+        status "Installing/Updating Digital Ocean cloudhost cli tool (doctl)"
+        "${install_doctl_script}"
 fi
 
-if [ "${cloudhost}" = "exoscale" ]
+if [ "${CLOUDHOST}" = "exoscale" ]
 then
-	status "Installing/Updating Exoscale cloudhost cli tool (exo)"
-	"${install_exo_script}"
+        status "Installing/Updating Exoscale cloudhost cli tool (exo)"
+        "${install_exo_script}"
 fi
 
-if [ "${cloudhost}" = "linode" ] && [ "$(${GREP} "^ORCHESTRATION_TOOL:cli*" ${BUILD_HOME}/configuration/software.dat)" != "" ]
+if [ "${CLOUDHOST}" = "linode" ] && [ "$(${GREP} "^ORCHESTRATION_TOOL:cli*" ${BUILD_HOME}/configuration/software.dat)" != "" ]
 then
-	status "Installing/Updating Linode cloudhost cli tool (linode-cli)"
-	"${install_linode_cli_script}" 
+        status "Installing/Updating Linode cloudhost cli tool (linode-cli)"
+        "${install_linode_cli_script}" 
 fi
 
-if [ "${cloudhost}" = "vultr" ]
+if [ "${CLOUDHOST}" = "vultr" ]
 then
-	status "Installing/Updating Vultr cloudhost cli tool (vultr-cli)"
-	"${install_vultr_cli_script}"
+        status "Installing/Updating Vultr cloudhost cli tool (vultr-cli)"
+        "${install_vultr_cli_script}"
 fi
