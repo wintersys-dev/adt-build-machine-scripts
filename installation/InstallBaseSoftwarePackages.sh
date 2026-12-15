@@ -1,5 +1,5 @@
-
-
+#!/bin/sh
+set -e
 
 BUILD_HOME="$(cat /home/buildhome.dat)"
 [ -r "${BUILD_HOME}/helpers/services/Environment.sh" ] && . "${BUILD_HOME}/helpers/services/Environment.sh"
@@ -10,10 +10,15 @@ then
 	exit 0
 fi
 
-for packages in $("${CAT}" ${BUILD_HOME}/installation/packages.dat | "${GREP}" -v '^#')
+while IFS= read -r line || [ -n "${line}" ]
 do
-	if [ "${packages}" != "" ]
+	# Strip inline/full comments and trim leading/trailing whitespace
+	packages="$("${PRINTF}" "%s" "${line}" | "${SED}" 's/#.*//; s/^[[:space:]]*//; s/[[:space:]]*$//')"
+
+	if [ -n "${packages}" ]
 	then
-		${BUILD_HOME}/installation/nala_wrapper.sh install ${packages} -y
+		# shellcheck disable=SC2086
+		"${BUILD_HOME}/installation/nala_wrapper.sh" install ${packages} -y --no-install-recommends
 	fi
-done
+done < "${BUILD_HOME}/installation/packages.dat"
+
