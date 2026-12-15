@@ -20,11 +20,11 @@ iptables
 #python3-venv
 #python3-pip
 lynx
-rclone
+#rclone
 unzip
 rsync
 ruby
-s3cmd
+#s3cmd
 python3-dateutil
 libnet-ssleay-perl
 libio-socket-ssl-perl
