@@ -61,39 +61,17 @@ fi
 
 buildos="${1}"
 
-if [ "$(${AWK} -F= '/^NAME/{print $2}' /etc/os-release | "${GREP}" "Ubuntu")" != "" ]
+if [ ! -f /root/UPDATEDSOFTWARE ]
 then
-        if [ ! -f /root/UPDATEDSOFTWARE ]
-        then
-                status "Performing software update....."
-                "${remove_unattended_upgrades_script}" "ubuntu"
-                "${initial_update_script}" "ubuntu"
-        else
-                "${remove_unattended_upgrades_script}" "ubuntu"
-                "${update_and_upgrade_script}" "ubuntu"
-        fi
+        status "Performing software update....."
+        "${remove_unattended_upgrades_script}" "${buildos}"
+        "${initial_update_script}" "${buildos}"
 fi
 
-if [ "$(${AWK} -F= '/^NAME/{print $2}' /etc/os-release | "${GREP}" "Debian")" != "" ]
-then
-        if [ ! -f /root/UPDATEDSOFTWARE ]
-        then
-                status "Performing software update....."
-                "${initial_update_script}" "debian"
-        else
-                "${update_and_upgrade_script}" "debian"
-        fi
-fi
-
-if [ ! -f /root/DATASTORETOOL_INSTALLED ] &&  [ "${buildos}" = "ubuntu" ]
+if [ ! -f /root/DATASTORETOOL_INSTALLED ] 
 then
         status "Installing/Updating Datastore tools"
-        "${install_datastore_tools_script}" "ubuntu"
-        "${TOUCH}" /root/DATASTORETOOL_INSTALLED
-elif [ ! -f /root/DATASTORETOOL_INSTALLED ] && [ "${buildos}" = "debian" ]
-then
-        status "Installing/Updating Datastore tools"
-        "${install_datastore_tools_script}" "debian"
+        "${install_datastore_tools_script}" "${buildos}"
         "${TOUCH}" /root/DATASTORETOOL_INSTALLED
 fi
 
