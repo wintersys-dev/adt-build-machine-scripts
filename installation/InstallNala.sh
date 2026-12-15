@@ -23,12 +23,6 @@
 ############################################################################
 set -e
 
-
-if [ "${1}" != "" ]
-then
-	buildos="${1}"
-fi
-
 BUILD_HOME="$(cat /home/buildhome.dat)"
 [ -r "${BUILD_HOME}/helpers/services/Environment.sh" ] && . "${BUILD_HOME}/helpers/services/Environment.sh"
 
@@ -48,15 +42,5 @@ fi
 export DEBIAN_FRONTEND=noninteractive
 install_command="${manager} ${options} install "
 
-if [ "${manager}" != "" ]
-then
-	if [ "${buildos}" = "ubuntu" ]
-	then
-		eval ${install_command} nala
-	fi
+eval ${install_command} nala
 
-	if [ "${buildos}" = "debian" ]
-	then
-		eval ${install_command} nala
-	fi
-fi
