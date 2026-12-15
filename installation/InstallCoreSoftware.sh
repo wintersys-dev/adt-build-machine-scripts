@@ -21,15 +21,12 @@
 # You should have received a copy of the GNU General Public License
 # along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ############################################################################
-#set -x
 set -e
 
 BUILD_HOME="$(cat /home/buildhome.dat)"
 [ -r "${BUILD_HOME}/helpers/services/Environment.sh" ] && . "${BUILD_HOME}/helpers/services/Environment.sh"
 
 log_initial_status_messages_script="${BUILD_HOME}/helpers/services/LogInitialStatusMessages.sh"
-remove_unattended_upgrades_script="${BUILD_HOME}/installation/RemoveUnattendedUpgrades.sh"
-initial_update_script="${BUILD_HOME}/installation/InitialUpdate.sh"
 install_datastore_tools_script="${BUILD_HOME}/installation/InstallDatastoreTools.sh"
 
 status () {
@@ -43,13 +40,6 @@ then
 fi
 
 buildos="${1}"
-
-if [ ! -f /root/UPDATEDSOFTWARE ]
-then
-        status "Performing software update....."
-        "${remove_unattended_upgrades_script}" "${buildos}"
-        "${initial_update_script}" "${buildos}"
-fi
 
 if [ ! -f /root/DATASTORETOOL_INSTALLED ] 
 then
@@ -67,7 +57,11 @@ then
 
         upgrade_log="/root/logs/upgrade_out-$(${DATE} | ${SED} 's/ //g')"
 
-        ${BUILD_HOME}/installation/install.sh >>${upgrade_log} 2>&1
+        "${YES}" | "${DPKG}" --configure -a
+        DEBIAN_FRONTEND=noninteractive "${APT_GET}" -o DPkg::Lock::Timeout=-1 install -y -qq apt-utils
+        DEBIAN_FRONTEND=noninteractive "${APT_GET}" -o DPkg::Lock::Timeout=-1 install -y -qq nala
+
+        ${BUILD_HOME}/installation/InstallBaseSoftwarePackages.sh >>${upgrade_log} 2>&1
 
         "${TOUCH}" /root/UPDATEDSOFTWARE
 fi
