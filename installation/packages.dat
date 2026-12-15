@@ -1,5 +1,8 @@
 
-clamav clamav-daemon clamav-freshclam clamdscan
+clamav 
+clamav-daemon 
+clamav-freshclam 
+clamdscan
 
 
 cron
@@ -28,9 +31,11 @@ s3cmd
 
 sshpass
 
-libnet-ssleay-perl libio-socket-ssl-perl ssmtp mailutils
-
-libnet-ssleay-perl libio-socket-ssl-perl sendemail 
+libnet-ssleay-perl 
+libio-socket-ssl-perl 
+ssmtp 
+mailutils
+sendemail 
 
 shellcheck
 
