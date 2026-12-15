@@ -23,12 +23,6 @@
 ############################################################################
 set -e
 
-
-if [ "${1}" != "" ]
-then
-	buildos="${1}"
-fi
-
 BUILD_HOME="$(cat /home/buildhome.dat)"
 [ -r "${BUILD_HOME}/helpers/services/Environment.sh" ] && . "${BUILD_HOME}/helpers/services/Environment.sh"
 
@@ -38,57 +32,5 @@ then
 	exit 0
 fi
 
-manager=""
-options=""
-tail_options=""
-if [ "$(${GREP} "^PACKAGEMANAGER:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $NF}')" = "apt" ]
-then
-	manager="${APT}"
-	options="-o DPkg::Lock::Timeout=-1 -o Dpkg::Use-Pty=0 -qq -y"
-elif [ "$(${GREP} "^PACKAGEMANAGER:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $NF}')" = "apt-get" ]
-then
-	manager="${APT_GET}"
-	options="-o DPkg::Lock::Timeout=-1 -o Dpkg::Use-Pty=0 -qq -y"
-elif [ "$(${GREP} "^PACKAGEMANAGER:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $NF}')" = "nala" ]
-then
-	manager="${NALA}"
-	tail_options="-y"
-elif [ "$(${GREP} "^PACKAGEMANAGER:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $NF}')" = "aptitude" ]
-then
-	manager="${APTITUDE}"
-	options="-y -o Dpkg::Options::='--force-confdef' -o Dpkg::Options::='--force-confold'"
-fi
+"${CURL}" -sL $("${CURL}" -s https://api.github.com/repos/digitalocean/doctl/releases/latest | "${GREP}" "http.*linux-amd64.tar.gz" | "${AWK}" '{print $2}' | "${SED}" 's|[\"\,]*||g') | "${TAR}" xzvf - -C /usr/local/bin
 
-export DEBIAN_FRONTEND=noninteractive
-install_command="${manager} ${options} install "
-
-if [ ! -f /usr/local/bin/doctl ]
-then
-	if [ "${buildos}" = "ubuntu" ]
-	then
-		if [ "$(${GREP} "^CLOUDCLITOOL:*" ${BUILD_HOME}/configuration/software.dat | ${GREP} CLOUDCLITOOL:doctl:snap)" != "" ]
-		then
-			eval ${install_command} snapd ${tail_options}
-			snap="$(${WHEREIS} snap | ${AWK} -F':' '{print $NF}' | "${AWK}" '{print $1}')"
-			${snap} install doctl
-			"${LN}" -s /snap/bin/doctl /usr/local/bin/doctl
-		elif [ "$(${GREP} "^CLOUDCLITOOL:*" ${BUILD_HOME}/configuration/software.dat | ${GREP} CLOUDCLITOOL:doctl:binary)" != "" ]
-		then
-			"${CURL}" -sL $("${CURL}" -s https://api.github.com/repos/digitalocean/doctl/releases/latest | "${GREP}" "http.*linux-amd64.tar.gz" | "${AWK}" '{print $2}' | "${SED}" 's|[\"\,]*||g') | "${TAR}" xzvf - -C /usr/local/bin
-		fi
-	fi
-
-	if [ "${buildos}" = "debian" ]
-	then
-		if [ "$(${GREP} "^CLOUDCLITOOL:*" ${BUILD_HOME}/configuration/software.dat | ${GREP} CLOUDCLITOOL:doctl:snap)" != "" ]
-		then
-			eval ${install_command} snapd ${tail_options}
-			snap="$(${WHEREIS} snap | ${AWK} -F':' '{print $NF}' | "${AWK}" '{print $1}')"
-			${snap} install doctl
-			"${LN}" -s /snap/bin/doctl /usr/local/bin/doctl
-		elif [ "$(${GREP} "^CLOUDCLITOOL:*" ${BUILD_HOME}/configuration/software.dat | ${GREP} CLOUDCLITOOL:doctl:binary)" != "" ]
-		then
-			"${CURL}" -sL $("${CURL}" -s https://api.github.com/repos/digitalocean/doctl/releases/latest | "${GREP}" "http.*linux-amd64.tar.gz" | "${AWK}" '{print $2}' | "${SED}" 's|[\"\,]*||g') | "${TAR}" xzvf - -C /usr/local/bin
-		fi
-	fi
-fi
