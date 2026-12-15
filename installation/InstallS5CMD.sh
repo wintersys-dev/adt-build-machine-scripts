@@ -26,6 +26,18 @@ set -e
 BUILD_HOME="$(cat /home/buildhome.dat)"
 [ -r "${BUILD_HOME}/helpers/services/Environment.sh" ] && . "${BUILD_HOME}/helpers/services/Environment.sh"
 
+
+if [ "${1}" != "" ]
+then
+	buildos="${1}"
+fi
+
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+	"${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+	exit 0
+fi
+
 "${WGET}" "$(${WGET} -q -O - https://api.github.com/repos/peak/s5cmd/releases/latest  | ${JQ} -r '.assets[] | select (.name | contains ("amd64"))'.browser_download_url)"
 "${DPKG}" -i ./s5cmd_*_linux_amd64.deb
 "${RM}" ./s5cmd_*_linux_amd64.deb
