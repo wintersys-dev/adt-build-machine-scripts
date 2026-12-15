@@ -1,1 +1,46 @@
 
+clamav clamav-daemon clamav-freshclam clamdscan
+
+
+cron
+
+curl
+
+elinks
+
+fail2ban
+
+figlet
+
+golang-go
+
+ipcalc
+
+jq
+
+lynx
+
+rsync
+
+ruby
+
+s3cmd
+
+sshpass
+
+libnet-ssleay-perl libio-socket-ssl-perl ssmtp mailutils
+
+libnet-ssleay-perl libio-socket-ssl-perl sendemail 
+
+shellcheck
+
+socat
+
+sudo
+
+ufw
+
+w3m
+
+whois
+
