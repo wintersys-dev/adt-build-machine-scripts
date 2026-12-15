@@ -62,7 +62,7 @@ do
 done
 
 # --- S3 Cross-Machine Read-Through Cache Setup ---
-CACHE_BUCKET_TYPE="${PKG_CACHE_BUCKET_TYPE:-build}"
+CACHE_BUCKET_TYPE="software-cache"
 CACHE_SUBDIR="pkg-cache"
 APT_ARCHIVES="/var/cache/apt/archives"
 APT_LISTS="/var/lib/apt/lists"
