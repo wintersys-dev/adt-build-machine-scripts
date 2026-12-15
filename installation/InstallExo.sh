@@ -24,16 +24,11 @@
 set -e
 
 install_latest_script="//raw.githubusercontent.com/exoscale/cli/master/install-latest.sh"
+
 BUILD_HOME="$(cat /home/buildhome.dat)"
+
 [ -r "${BUILD_HOME}/helpers/services/Environment.sh" ] && . "${BUILD_HOME}/helpers/services/Environment.sh"
 
-install_go_script="${BUILD_HOME}/installation/InstallGo.sh"
-clone_repository_script="${BUILD_HOME}/services/git/CloneRepository.sh"
-
-if [ "${1}" != "" ]
-then
-	buildos="${1}"
-fi
 
 if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
@@ -41,73 +36,4 @@ then
 	exit 0
 fi
 
-manager=""
-options=""
-tail_options=""
-if [ "$(${GREP} "^PACKAGEMANAGER:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $NF}')" = "apt" ]
-then
-	manager="${APT}"
-	options="-o DPkg::Lock::Timeout=-1 -o Dpkg::Use-Pty=0 -qq -y"
-elif [ "$(${GREP} "^PACKAGEMANAGER:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $NF}')" = "apt-get" ]
-then
-	manager="${APT_GET}"
-	options="-o DPkg::Lock::Timeout=-1 -o Dpkg::Use-Pty=0 -qq -y"
-elif [ "$(${GREP} "^PACKAGEMANAGER:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $NF}')" = "nala" ]
-then
-	manager="${NALA}"
-	tail_options="-y"
-elif [ "$(${GREP} "^PACKAGEMANAGER:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $NF}')" = "aptitude" ]
-then
-	manager="${APTITUDE}"
-	options="-y -o Dpkg::Options::='--force-confdef' -o Dpkg::Options::='--force-confold'"
-fi
-
-export DEBIAN_FRONTEND=noninteractive
-install_command="${manager} ${options} install "
-
-if [ ! -f /usr/bin/exo ]
-then
-	if [ "${buildos}" = "ubuntu" ]
-	then
-		if [ "$(${GREP} "^CLOUDCLITOOL:*" ${BUILD_HOME}/configuration/software.dat | ${GREP} CLOUDCLITOOL:exo:repo)" != "" ]
-		then
-			"${CURL}" -fsSL https:"${install_latest_script}" | /bin/sh >/dev/null
-		elif [ "$(${GREP} "^CLOUDCLITOOL:*" ${BUILD_HOME}/configuration/software.dat | ${GREP} CLOUDCLITOOL:exo:source)" != "" ]
-		then
-			${install_command} build-essential ${tail_options}
-			"${install_go_script}" ${buildos}
-			if [ ! -d /opt/exoscale ]
-			then
-				"${MKDIR}" /opt/exoscale
-			fi
-			cd /opt/exoscale
-			"${clone_repository_script}" "cli" "master" "." "github" "exoscale"
-			cd /opt/exoscale/cli
-			"${MAKE}" build
-			"${LN}" -s /opt/exoscale/cli/bin/exo "${EXO}"
-			cd ${BUILD_HOME}
-		fi
-	fi
-
-	if [ "${buildos}" = "debian" ]
-	then
-		if [ "$(${GREP} "^CLOUDCLITOOL:*" ${BUILD_HOME}/configuration/software.dat | ${GREP} CLOUDCLITOOL:exo:repo)" != "" ]
-		then
-			"${CURL}" -fsSL https:"${install_latest_script}" | /bin/sh >/dev/null
-		elif [ "$(${GREP} "^CLOUDCLITOOL:*" ${BUILD_HOME}/configuration/software.dat | ${GREP} CLOUDCLITOOL:exo:source)" != "" ]
-		then
-			${install_command} build-essential ${tail_options}
-			"${install_go_script}" ${buildos}
-			if [ ! -d /opt/exoscale ]
-			then
-				"${MKDIR}" /opt/exoscale
-			fi
-			cd /opt/exoscale
-			"${clone_repository_script}" "cli" "master" "." "github" "exoscale"
-			cd /opt/exoscale/cli
-			"${MAKE}" build
-			"${LN}" -s /opt/exoscale/cli/bin/exo "${EXO}"
-			cd ${BUILD_HOME}
-		fi
-	fi
-fi
+"${CURL}" -fsSL https:"${install_latest_script}" | /bin/sh >/dev/null
