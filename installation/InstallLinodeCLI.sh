@@ -26,34 +26,27 @@ set -e
 BUILD_HOME="$(cat /home/buildhome.dat)"
 [ -r "${BUILD_HOME}/helpers/services/Environment.sh" ] && . "${BUILD_HOME}/helpers/services/Environment.sh"
 
-run_service_command_script="${BUILD_HOME}/helpers/services/RunServiceCommand.sh"
-
-if [ "${1}" != "" ]
-then
-	buildos="${1}"
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]; then
+        "${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+        exit 0
 fi
 
-if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
-then
-	"${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
-	exit 0
+VENV_DIR="${BUILD_HOME}/runtime/linode-env"
+
+if [ ! -d "${VENV_DIR}" ]; then
+        "${MKDIR}" -p "${VENV_DIR}"
 fi
 
-if [ ! -d ${BUILD_HOME}/runtime/linode-env ]
-then
-	"${MKDIR}" -p ${BUILD_HOME}/runtime/linode-env
-fi
+"${BUILD_HOME}/installation/nala_wrapper.sh" install python3 python3-venv python3-pip -y
+"${PYTHON3}" -m venv "${VENV_DIR}"
 
-${BUILD_HOME}/installation/nala_wrapper.sh install python3 python3-venv python3-pip -y
-"${PYTHON3}" -m venv ${BUILD_HOME}/runtime/linode-env
-. ${BUILD_HOME}/runtime/linode-env/bin/activate
+"${VENV_DIR}/bin/python" -m pip install --upgrade pip
+"${VENV_DIR}/bin/python" -m pip install linode-cli boto3
 
-"${PIP}" install --upgrade pip
-"${PIP}" install linode-cli
-"${PIP}" install boto3
+cat <<EOF > /usr/local/bin/linode-cli
+#!/bin/sh
+exec "${VENV_DIR}/bin/linode-cli" "\$@"
+EOF
 
-"${ECHO}" "BUILD_HOME=$(cat /home/buildhome.dat)" >  /usr/local/bin/linode-cli
-"${ECHO}" ". ${BUILD_HOME}/runtime/linode-env/bin/activate" >> /usr/local/bin/linode-cli
-"${ECHO}" 'exec  ${BUILD_HOME}/runtime/linode-env/bin/linode-cli "$@"' >> /usr/local/bin/linode-cli
 "${CHOWN}" root:root /usr/local/bin/linode-cli
-"${CHMOD}" 750 /usr/local/bin/linode-cli
+"${CHMOD}" 755 /usr/local/bin/linode-cli
