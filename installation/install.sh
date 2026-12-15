@@ -10,7 +10,7 @@ then
 	exit 0
 fi
 
-for packages in $("${CAT}" ${BUILD_HOME}/installation/pachages.dat | "${GREP}" -v '^#')
+for packages in $("${CAT}" ${BUILD_HOME}/installation/packages.dat | "${GREP}" -v '^#')
 do
 	if [ "${packages}" != "" ]
 	then
