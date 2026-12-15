@@ -33,7 +33,7 @@ then
 fi
 
 ${BUILD_HOME}/installation/nala_wrapper.sh remove ufw -y
-${YES} | ${BUILD_HOME}/installation/nala_wrapper.sh install -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" iptables netfilter-persistent iptables-persistent -y
+${BUILD_HOME}/installation/nala_wrapper.sh install -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" iptables netfilter-persistent iptables-persistent -y
 "${ECHO}" iptables-persistent iptables-persistent/autosave_v4 boolean true | "${SUDO}" debconf-set-selections
 "${ECHO}" iptables-persistent iptables-persistent/autosave_v4 boolean true | "${SUDO}" debconf-set-selections
 
