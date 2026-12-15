@@ -26,20 +26,11 @@ set -e
 BUILD_HOME="$(cat /home/buildhome.dat)"
 [ -r "${BUILD_HOME}/helpers/services/Environment.sh" ] && . "${BUILD_HOME}/helpers/services/Environment.sh"
 
-log_initial_status_messages_script="${BUILD_HOME}/helpers/services/LogInitialStatusMessages.sh"
-install_datastore_tools_script="${BUILD_HOME}/installation/InstallDatastoreTools.sh"
-
-status () {
-        "${log_initial_status_messages_script}" "${1}"
-}
-
 if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
         "${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
         exit 0
 fi
-
-buildos="${1}"
 
 if [ ! -f /root/UPDATEDSOFTWARE ] || [ "$(${FIND} ~/UPDATEDSOFTWARE -mmin +1440 -print)" != "" ]
 then
