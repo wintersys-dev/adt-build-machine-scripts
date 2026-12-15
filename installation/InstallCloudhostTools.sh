@@ -30,11 +30,9 @@ log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
 install_doctl_script="${BUILD_HOME}/installation/InstallDoctl.sh"
 install_exo_script="${BUILD_HOME}/installation/InstallExo.sh"
 install_linode_cli_script="${BUILD_HOME}/installation/InstallLinodeCLI.sh"
-install_sudo_script="${BUILD_HOME}/installation/InstallSudo.sh"
 install_vultr_cli_script="${BUILD_HOME}/installation/InstallVultrCLI.sh"
 
 cloudhost="${1}"
-buildos="${2}"
 
 if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
@@ -49,24 +47,23 @@ status () {
 if [ "${cloudhost}" = "digitalocean" ]
 then
 	status "Installing/Updating Digital Ocean cloudhost cli tool (doctl)"
-	"${install_doctl_script}" "${buildos}"
+	"${install_doctl_script}"
 fi
 
 if [ "${cloudhost}" = "exoscale" ]
 then
 	status "Installing/Updating Exoscale cloudhost cli tool (exo)"
-	"${install_exo_script}" "${buildos}"
+	"${install_exo_script}"
 fi
 
 if [ "${cloudhost}" = "linode" ] && [ "$(${GREP} "^ORCHESTRATION_TOOL:cli*" ${BUILD_HOME}/configuration/software.dat)" != "" ]
 then
 	status "Installing/Updating Linode cloudhost cli tool (linode-cli)"
-	"${install_linode_cli_script}" "${buildos}"
+	"${install_linode_cli_script}" 
 fi
 
 if [ "${cloudhost}" = "vultr" ]
 then
 	status "Installing/Updating Vultr cloudhost cli tool (vultr-cli)"
-	"${install_sudo_script}" "${buildos}"
-	"${install_vultr_cli_script}" "${buildos}"
+	"${install_vultr_cli_script}"
 fi
