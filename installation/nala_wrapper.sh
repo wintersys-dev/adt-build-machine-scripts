@@ -3,7 +3,7 @@
 #: Purpose:     Wintersys Agile Deployment Toolkit script (nala_wrapper.sh) with single upfront all-debs S3 bundle.
 #: Author:      Peter Winter
 #: Date:        16/12/2026
-#: Version:     3.1
+#: Version:     1.0
 #:
 #: Usage:       nala_wrapper.sh [--refresh-cache] [--cache-ttl <days>] [options]
 #:              nala_wrapper.sh [-h|--help]
