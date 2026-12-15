@@ -10,15 +10,22 @@ then
 	exit 0
 fi
 
+all_packages=""
+
 while IFS= read -r line || [ -n "${line}" ]
 do
-	# Strip inline/full comments and trim leading/trailing whitespace
-	packages="$("${PRINTF}" "%s" "${line}" | "${SED}" 's/#.*//; s/^[[:space:]]*//; s/[[:space:]]*$//')"
+        # Strip inline/full comments and trim leading/trailing whitespace
+        packages="$("${PRINTF}" "%s" "${line}" | "${SED}" 's/#.*//; s/^[[:space:]]*//; s/[[:space:]]*$//')"
 
-	if [ -n "${packages}" ]
-	then
-		# shellcheck disable=SC2086
-		"${BUILD_HOME}/installation/nala_wrapper.sh" install ${packages} -y --no-install-recommends
-	fi
+        if [ -n "${packages}" ]
+        then
+                all_packages="${all_packages} ${packages}"
+        fi
 done < "${BUILD_HOME}/installation/packages.dat"
+
+if [ -n "${all_packages}" ]
+then
+        # shellcheck disable=SC2086
+        "${BUILD_HOME}/installation/nala_wrapper.sh" install ${all_packages} -y --no-install-recommends
+fi
 
