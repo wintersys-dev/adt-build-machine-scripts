@@ -12,7 +12,6 @@ fail2ban
 python3-systemd
 figlet
 golang-go
-jq
 ipcalc
 iptables
 #pipx
