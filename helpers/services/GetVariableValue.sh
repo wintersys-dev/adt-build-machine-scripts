@@ -37,6 +37,11 @@ CLOUDHOST="$(${CAT} ${BUILD_HOME}/runtime/ACTIVE_CLOUDHOST)"
 BUILD_IDENTIFIER="$(${CAT} ${BUILD_HOME}/runtime/ACTIVE_BUILD_IDENTIFIER)"
 BUILD_ENVIRONMENT="${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/build_environment"
 
+if [ ! -f ${BUILD_ENVIRONMENT} ]
+then
+	BUILD_ENVIRONMENT="/root/build_environment"
+fi
+
 if [ "${1}" = "" ]
 then
 	exit
