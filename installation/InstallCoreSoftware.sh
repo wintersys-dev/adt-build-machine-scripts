@@ -43,10 +43,7 @@ then
         "${ECHO}" "INSTALLING BASE SOFTWARE, status of the upgrade process is located at ${upgrade_log}" 
         "${ECHO}" "THIS WILL TAKE A FEW MINUTES, PLEASE WAIT"
         "${YES}" | "${DPKG}" --configure -a
-        DEBIAN_FRONTEND=noninteractive "${APT_GET}" -o DPkg::Lock::Timeout=-1 install -y -qq apt-utils >>${upgrade_log} 2>&1
-        DEBIAN_FRONTEND=noninteractive "${APT_GET}" -o DPkg::Lock::Timeout=-1 install -y -qq nala >>${upgrade_log} 2>&1
-        DEBIAN_FRONTEND=noninteractive "${APT_GET}" -o DPkg::Lock::Timeout=-1 install -y -qq s3cmd >>${upgrade_log} 2>&1
-        DEBIAN_FRONTEND=noninteractive "${APT_GET}" -o DPkg::Lock::Timeout=-1 install -y -qq rclone >>${upgrade_log} 2>&1
+        DEBIAN_FRONTEND=noninteractive "${APT_GET}" -o DPkg::Lock::Timeout=-1 install -y -qq apt-utils nala s3cmd rclone jq >>${upgrade_log} 2>&1
         ${BUILD_HOME}/installation/InstallS5CMD.sh >>${upgrade_log} 2>&1
         ${BUILD_HOME}/services/datastore/InitialiseDatastoreConfig.sh >>${upgrade_log} 2>&1
         ${BUILD_HOME}/installation/InstallBaseSoftwarePackages.sh >>${upgrade_log} 2>&1
