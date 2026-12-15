@@ -90,8 +90,10 @@ then
         IS_INSTALL=1
         OS_CODENAME="$("${AWK:-/usr/bin/awk}" -F= '/^VERSION_CODENAME=/{print $2}' /etc/os-release 2>/dev/null || "${ECHO:-echo}" "linux")"
         OS_ARCH="$("${DPKG:-/usr/bin/dpkg}" --print-architecture 2>/dev/null || "${ECHO:-echo}" "amd64")"
-        CACHE_KEY="$(printf "%s:%s:%s" "${OS_CODENAME}" "${OS_ARCH}" "$*" | "${SHA256SUM:-/usr/bin/sha256sum}" | "${AWK:-/usr/bin/awk}" '{print $1}')"
+        PKG_NORMALIZED="$(printf "%s\n" "$@" | "${AWK:-/usr/bin/awk}" 'NR>1 && $0 !~ /^-/ {print}' | "${SORT:-/usr/bin/sort}" -u | "${TR:-/usr/bin/tr}" '\n' ' ')"
+        CACHE_KEY="$(printf "%s:%s:%s" "${OS_CODENAME}" "${OS_ARCH}" "${PKG_NORMALIZED}" | "${SHA256SUM:-/usr/bin/sha256sum}" | "${AWK:-/usr/bin/awk}" '{print $1}')"
         CACHE_FILE="${OS_CODENAME}-${OS_ARCH}-${CACHE_KEY}.tar.gz"
+
 
         "${MKDIR:-/bin/mkdir}" -p "${TMP_CACHE}/archives" "${TMP_CACHE}/lists"
         "${DS_OPS}/MountDatastore.sh" "${CACHE_BUCKET_TYPE}" "distributed" >/dev/null 2>&1 || true
