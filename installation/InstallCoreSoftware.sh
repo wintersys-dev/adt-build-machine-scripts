@@ -113,7 +113,7 @@ then
                 read x
         fi
 
-        ${BUILD_HOME}/installation/INSTALL_PACKAGES.sh >>${upgrade_log} 2>&1
+        ${BUILD_HOME}/installation/INSTALL_PACKAGES.sh --bucket software-cache >>${upgrade_log} 2>&1
 
     "${TOUCH}" /root/UPDATEDSOFTWARE
 fi
