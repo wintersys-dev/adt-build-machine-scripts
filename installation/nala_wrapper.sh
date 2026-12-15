@@ -1,9 +1,9 @@
 #!/bin/sh
 #: Name:        nala_wrapper.sh
-#: Purpose:     Wintersys Agile Deployment Toolkit script (nala_wrapper.sh) with cross-tier flat .deb S3 pool.
+#: Purpose:     Wintersys Agile Deployment Toolkit script (nala_wrapper.sh) with single upfront all-debs S3 bundle.
 #: Author:      Peter Winter
 #: Date:        16/12/2026
-#: Version:     1.0
+#: Version:     3.1
 #:
 #: Usage:       nala_wrapper.sh [--refresh-cache] [--cache-ttl <days>] [options]
 #:              nala_wrapper.sh [-h|--help]
@@ -62,9 +62,12 @@ done
 CACHE_BUCKET_TYPE="software-cache"
 APT_ARCHIVES="/var/cache/apt/archives"
 APT_LISTS="/var/lib/apt/lists"
-TMP_CACHE="/tmp/nala-pool-$$"
+TMP_CACHE="${HOME}/runtime/tmp/nala-all-debs-$$"
 IS_INSTALL=0
-LISTS_RESTORED=0
+BUNDLE_RESTORED=0
+PRE_EXISTING_DEBS=""
+
+trap '"${RM:-/bin/rm}" -rf "${TMP_CACHE}" /etc/apt/apt.conf.d/99adt-keep-debs' EXIT
 
 DS_OPS="${HOME}/services/datastore/operations"
 [ ! -d "${DS_OPS}" ] && DS_OPS="${HOME}/providerscripts/datastore"
@@ -74,20 +77,32 @@ then
         IS_INSTALL=1
         OS_CODENAME="$("${AWK:-/usr/bin/awk}" -F= '/^VERSION_CODENAME=/{print $2}' /etc/os-release 2>/dev/null || "${ECHO:-echo}" "linux")"
         OS_ARCH="$("${DPKG:-/usr/bin/dpkg}" --print-architecture 2>/dev/null || "${ECHO:-echo}" "amd64")"
-        LISTS_ARCHIVE="${OS_CODENAME}-${OS_ARCH}-apt-lists.tar.gz"
-        DEB_SUBDIR="debs/${OS_CODENAME}-${OS_ARCH}"
+        BUNDLE_FILE="${OS_CODENAME}-${OS_ARCH}-all-debs.tar.gz"
 
-        "${MKDIR:-/bin/mkdir}" -p "${TMP_CACHE}/lists" "${TMP_CACHE}/debs"
+        for arg in "$@"
+        do
+                if [ "${arg}" = "ufw" ]
+                then
+                        if "${DPKG:-/usr/bin/dpkg}" -s netfilter-persistent >/dev/null 2>&1 || "${DPKG:-/usr/bin/dpkg}" -s iptables-persistent >/dev/null 2>&1
+                        then
+                                "${ECHO:-echo}" "INFO: Removing conflicting netfilter-persistent/iptables-persistent before installing ufw..."
+                                DEBIAN_FRONTEND=noninteractive "${APT_GET:-/usr/bin/apt-get}" purge -y netfilter-persistent iptables-persistent >/dev/null 2>&1 || true
+                        fi
+                        break
+                fi
+        done
+
+        "${MKDIR:-/bin/mkdir}" -p "${TMP_CACHE}/archives" "${TMP_CACHE}/lists"
         "${DS_OPS}/MountDatastore.sh" "${CACHE_BUCKET_TYPE}" "distributed" >/dev/null 2>&1 || true
 
-        # 1. Sync shared apt/lists index so all nodes resolve identical .deb versions
         if [ "${REFRESH_CACHE}" -eq 1 ]
         then
-                "${ECHO:-echo}" "INFO: Forced refresh requested. Updating apt lists..."
+                "${ECHO:-echo}" "INFO: Forced refresh requested (${BUNDLE_FILE}). Updating apt lists..."
+                "${RM:-/bin/rm}" -f "${APT_ARCHIVES}"/*.deb
                 DEBIAN_FRONTEND=noninteractive "${NALA:-/usr/bin/nala}" update
-        elif "${DS_OPS}/GetFromDatastore.sh" "${CACHE_BUCKET_TYPE}" "${LISTS_ARCHIVE}" "${TMP_CACHE}" >/dev/null 2>&1 && [ -f "${TMP_CACHE}/${LISTS_ARCHIVE}" ]
+        elif "${DS_OPS}/GetFromDatastore.sh" "${CACHE_BUCKET_TYPE}" "${BUNDLE_FILE}" "${TMP_CACHE}" >/dev/null 2>&1 && [ -f "${TMP_CACHE}/${BUNDLE_FILE}" ]
         then
-                if "${TAR:-/bin/tar}" -xzf "${TMP_CACHE}/${LISTS_ARCHIVE}" -C "${TMP_CACHE}" 2>/dev/null
+                if "${TAR:-/bin/tar}" -xzf "${TMP_CACHE}/${BUNDLE_FILE}" -C "${TMP_CACHE}" 2>/dev/null
                 then
                         NOW_EPOCH="$("${DATE:-/bin/date}" +%s)"
                         CREATED_EPOCH="$(cat "${TMP_CACHE}/created_at" 2>/dev/null || "${ECHO:-echo}" 0)"
@@ -95,51 +110,33 @@ then
 
                         if [ "${CACHE_TTL_DAYS}" -gt 0 ] && [ "${CACHE_AGE}" -gt "${CACHE_TTL_SECONDS}" ]
                         then
-                                "${ECHO:-echo}" "INFO: Shared apt lists expired. Refreshing from upstream..."
+                                "${ECHO:-echo}" "INFO: S3 bundle EXPIRED (${BUNDLE_FILE}, age: $((CACHE_AGE / 86400))d > ${CACHE_TTL_DAYS}d). Refreshing..."
+                                "${RM:-/bin/rm}" -f "${APT_ARCHIVES}"/*.deb
                                 DEBIAN_FRONTEND=noninteractive "${NALA:-/usr/bin/nala}" update
                         else
-                                "${ECHO:-echo}" "INFO: Restoring shared apt lists from S3 pool..."
+                                "${ECHO:-echo}" "INFO: S3 bundle HIT (${BUNDLE_FILE}). Restoring all cached .deb archives and apt lists upfront..."
+                                "${RM:-/bin/rm}" -f "${APT_ARCHIVES}"/*.deb
                                 "${FIND:-/usr/bin/find}" "${APT_LISTS}" -maxdepth 1 -type f -delete 2>/dev/null || true
-                                "${CP:-/bin/cp}" -rf "${TMP_CACHE}/lists/"* "${APT_LISTS}/" 2>/dev/null || true
-                                LISTS_RESTORED=1
+                                "${TAR:-/bin/tar}" -xzf "${TMP_CACHE}/${BUNDLE_FILE}" -C "${APT_ARCHIVES}" --strip-components=1 archives 2>/dev/null || true
+                                "${TAR:-/bin/tar}" -xzf "${TMP_CACHE}/${BUNDLE_FILE}" -C "${APT_LISTS}" --strip-components=1 lists 2>/dev/null || true
+
+
+                                for f in "${APT_ARCHIVES}"/*.deb
+                                do
+                                        [ -e "${f}" ] && PRE_EXISTING_DEBS="${PRE_EXISTING_DEBS} $("${BASENAME:-/usr/bin/basename}" "${f}")"
+                                done
+                                BUNDLE_RESTORED=1
                         fi
+                else
+                        "${ECHO:-echo}" "WARN: Corrupt bundle (${BUNDLE_FILE}). Refreshing from upstream..."
+                        "${RM:-/bin/rm}" -f "${APT_ARCHIVES}"/*.deb
+                        DEBIAN_FRONTEND=noninteractive "${NALA:-/usr/bin/nala}" update
                 fi
         else
-                "${ECHO:-echo}" "INFO: No shared apt lists in S3 yet. Running nala update..."
+                "${ECHO:-echo}" "INFO: S3 bundle MISS (${BUNDLE_FILE}). Running nala update..."
+                "${RM:-/bin/rm}" -f "${APT_ARCHIVES}"/*.deb
                 DEBIAN_FRONTEND=noninteractive "${NALA:-/usr/bin/nala}" update
         fi
-fi
-NEEDED_DEBS=""
-PRE_EXISTING_DEBS=""
-
-if [ "${IS_INSTALL}" -eq 1 ]
-then
-        # Ask apt-get for the exact .deb filenames needed for this node's packages
-        # Strip 'install' ($1) and pass remaining args to --print-uris
-        shift
-        URI_OUTPUT="$("${APT_GET:-/usr/bin/apt-get}" install --print-uris -y "$@" 2>/dev/null || true)"
-        set -- "install" "$@"
-
-        NEEDED_DEBS="$(printf "%s\n" "${URI_OUTPUT}" | "${AWK:-/usr/bin/awk}" "/^'/ { print \$2 }")"
-        HIT_COUNT=0
-        MISS_COUNT=0
-
-        for deb_file in ${NEEDED_DEBS}
-        do
-                if [ -f "${APT_ARCHIVES}/${deb_file}" ]
-                then
-                        PRE_EXISTING_DEBS="${PRE_EXISTING_DEBS} ${deb_file}"
-                        HIT_COUNT=$((HIT_COUNT + 1))
-                elif [ "${REFRESH_CACHE}" -eq 0 ] && "${DS_OPS}/GetFromDatastore.sh" "${CACHE_BUCKET_TYPE}" "${DEB_SUBDIR}/${deb_file}" "${APT_ARCHIVES}" >/dev/null 2>&1 && [ -f "${APT_ARCHIVES}/${deb_file}" ]
-                then
-                        PRE_EXISTING_DEBS="${PRE_EXISTING_DEBS} ${deb_file}"
-                        HIT_COUNT=$((HIT_COUNT + 1))
-                else
-                        MISS_COUNT=$((MISS_COUNT + 1))
-                fi
-        done
-
-        "${ECHO:-echo}" "INFO: S3 Flat .deb Pool -> HIT: ${HIT_COUNT} | MISS: ${MISS_COUNT}"
 fi
 MAX_RETRIES=5
 RETRY_COUNT=0
@@ -148,13 +145,32 @@ COMMAND_STATUS=0
 if [ "${IS_INSTALL}" -eq 1 ]
 then
         printf 'APT::Keep-Downloaded-Packages "true";\n' > /etc/apt/apt.conf.d/99adt-keep-debs
+        "${ECHO:-echo}" "man-db man-db/auto-update boolean false" | "${DEBCONF_SET_SELECTIONS:-/usr/bin/debconf-set-selections}" 2>/dev/null || true
 fi
 
-is_pre_existing() {
-        target="$1"
-        for existing in ${PRE_EXISTING_DEBS}
+has_any_debs() {
+        for f in "${APT_ARCHIVES}"/*.deb
         do
-                [ "${target}" = "${existing}" ] && return 0
+                [ -e "${f}" ] && return 0
+        done
+        return 1
+}
+
+has_new_debs() {
+        for deb_path in "${APT_ARCHIVES}"/*.deb
+        do
+                [ -e "${deb_path}" ] || continue
+                deb_name="$("${BASENAME:-/usr/bin/basename}" "${deb_path}")"
+                found=0
+                for existing in ${PRE_EXISTING_DEBS}
+                do
+                        if [ "${deb_name}" = "${existing}" ]
+                        then
+                                found=1
+                                break
+                        fi
+                done
+                [ "${found}" -eq 0 ] && return 0
         done
         return 1
 }
@@ -168,48 +184,39 @@ do
 
         if [ "${NALA_CMD_STATUS}" -eq 0 ]
         then
-                if [ "${IS_INSTALL}" -eq 1 ]
+                if [ "${IS_INSTALL}" -eq 1 ] && has_any_debs && { [ "${BUNDLE_RESTORED}" -eq 0 ] || has_new_debs; }
                 then
-                        # Upload shared apt-lists snapshot if we refreshed or didn't restore from S3
-                        if [ "${LISTS_RESTORED}" -eq 0 ]
+                        "${ECHO:-echo}" "INFO: Packaging and uploading ${BUNDLE_FILE} to S3..."
+                        "${RM:-/bin/rm}" -rf "${TMP_CACHE}/archives" "${TMP_CACHE}/lists" "${TMP_CACHE}/${BUNDLE_FILE}"
+                        "${MKDIR:-/bin/mkdir}" -p "${TMP_CACHE}/archives" "${TMP_CACHE}/lists"
+                        "${DATE:-/bin/date}" +%s > "${TMP_CACHE}/created_at"
+                        "${CP:-/bin/cp}" -f "${APT_ARCHIVES}/"*.deb "${TMP_CACHE}/archives/"
+                        "${CP:-/bin/cp}" -rf "${APT_LISTS}/"* "${TMP_CACHE}/lists/" 2>/dev/null || true
+                        "${RM:-/bin/rm}" -rf "${TMP_CACHE}/lists/partial" "${TMP_CACHE}/lists/lock"
+                        "${TAR:-/bin/tar}" -czf "${TMP_CACHE}/${BUNDLE_FILE}" -C "${TMP_CACHE}" created_at archives lists
+
+                        if ! "${DS_OPS}/PutToDatastore.sh" "${CACHE_BUCKET_TYPE}" "${TMP_CACHE}/${BUNDLE_FILE}" "root" "distributed" "yes"
                         then
-                                "${ECHO:-echo}" "INFO: Uploading shared apt lists (${LISTS_ARCHIVE}) to S3..."
-                                "${RM:-/bin/rm}" -rf "${TMP_CACHE}/lists"
-                                "${MKDIR:-/bin/mkdir}" -p "${TMP_CACHE}/lists"
-                                "${DATE:-/bin/date}" +%s > "${TMP_CACHE}/created_at"
-                                "${CP:-/bin/cp}" -rf "${APT_LISTS}/"* "${TMP_CACHE}/lists/" 2>/dev/null || true
-                                "${RM:-/bin/rm}" -rf "${TMP_CACHE}/lists/partial" "${TMP_CACHE}/lists/lock"
-                                "${TAR:-/bin/tar}" -czf "${TMP_CACHE}/${LISTS_ARCHIVE}" -C "${TMP_CACHE}" created_at lists
-                                "${DS_OPS}/PutToDatastore.sh" "${CACHE_BUCKET_TYPE}" "${TMP_CACHE}/${LISTS_ARCHIVE}" "root" "distributed" "yes" >/dev/null 2>&1 || true
+                                "${ECHO:-echo}" "WARN: PutToDatastore.sh failed to upload ${BUNDLE_FILE}."
                         fi
-
-                        # Upload ONLY the newly downloaded .deb files that were not already in S3
-                        for deb_path in "${APT_ARCHIVES}"/*.deb
-                        do
-                                [ -e "${deb_path}" ] || continue
-                                deb_name="$("${BASENAME:-/usr/bin/basename}" "${deb_path}")"
-                                if ! is_pre_existing "${deb_name}"
-                                then
-                                        "${ECHO:-echo}" "INFO: Uploading new .deb to pool: ${DEB_SUBDIR}/${deb_name}"
-                                        "${DS_OPS}/PutToDatastore.sh" "${CACHE_BUCKET_TYPE}" "${deb_path}" "${DEB_SUBDIR}" "distributed" "no" >/dev/null 2>&1 || true
-                                fi
-                        done
-
-                        "${RM:-/bin/rm}" -f "${APT_ARCHIVES}"/*.deb
+                elif [ "${IS_INSTALL}" -eq 1 ]
+                then
+                        "${ECHO:-echo}" "INFO: No new .deb files downloaded (BUNDLE_RESTORED=${BUNDLE_RESTORED}); skipping S3 upload."
                 fi
 
-                "${RM:-/bin/rm}" -f /etc/apt/apt.conf.d/99adt-keep-debs
-                "${RM:-/bin/rm}" -rf "${TMP_CACHE}"
+                "${RM:-/bin/rm}" -f "${APT_ARCHIVES}"/*.deb
                 "${ECHO:-echo}" "SUCCESS: Nala command completed successfully."
                 exit 0
         else
                 COMMAND_STATUS="${NALA_CMD_STATUS}"
                 "${ECHO:-echo}" "WARNING: Nala command failed (attempt ${RETRY_COUNT}/${MAX_RETRIES}, exit code: ${COMMAND_STATUS})."
 
-                if [ "${IS_INSTALL}" -eq 1 ] && [ "${LISTS_RESTORED}" -eq 1 ]
+                if [ "${IS_INSTALL}" -eq 1 ] && [ "${BUNDLE_RESTORED}" -eq 1 ]
                 then
-                        "${ECHO:-echo}" "INFO: Restored apt lists may be stale. Refreshing from upstream..."
-                        LISTS_RESTORED=0
+                        "${ECHO:-echo}" "INFO: Restored bundle may be stale. Refreshing from upstream..."
+                        BUNDLE_RESTORED=0
+                        PRE_EXISTING_DEBS=""
+                        "${RM:-/bin/rm}" -f "${APT_ARCHIVES}"/*.deb
                         DEBIAN_FRONTEND=noninteractive "${NALA:-/usr/bin/nala}" update || true
                 fi
 
@@ -221,8 +228,7 @@ do
         fi
 done
 
-"${RM:-/bin/rm}" -f /etc/apt/apt.conf.d/99adt-keep-debs
-"${RM:-/bin/rm}" -rf "${TMP_CACHE}"
+"${RM:-/bin/rm}" -f "${APT_ARCHIVES}"/*.deb
 "${ECHO:-echo}" "ERROR: Nala command failed after ${MAX_RETRIES} attempts."
 
 exit "${COMMAND_STATUS}"
