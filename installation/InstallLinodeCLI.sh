@@ -44,7 +44,7 @@ then
 	"${MKDIR}" -p ${BUILD_HOME}/runtime/linode-env
 fi
 
-${BUILD_HOME}/installation/nala_wrapper.sh python3 python3-venv python3-pip 
+${BUILD_HOME}/installation/nala_wrapper.sh install python3 python3-venv python3-pip -y
 "${PYTHON3}" -m venv ${BUILD_HOME}/runtime/linode-env
 . ${BUILD_HOME}/runtime/linode-env/bin/activate
 
