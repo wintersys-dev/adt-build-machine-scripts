@@ -54,7 +54,7 @@ while [ "${RETRY_COUNT}" -lt "${MAX_RETRIES}" ]
 do
         RETRY_COUNT=$((RETRY_COUNT + 1))
 
-        if "${NALA:-/usr/bin/nala}" "$@"
+        if DEBIAN_FRONTEND=noninteractive "${NALA:-/usr/bin/nala}" "$@"
         then
                 "${ECHO:-echo}" "SUCCESS: Nala command completed successfully."
                 exit 0
