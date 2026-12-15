@@ -10,7 +10,10 @@ then
 	exit 0
 fi
 
-for packages in "`/bin/cat ${BUILD_HOME}/installation/pachages.dat | /bin/grep -v '^#'`"
+for packages in $("${CAT}" ${BUILD_HOME}/installation/pachages.dat | "${GREP}" -v '^#')
 do
-        ./nala* install ${packages} -y
+	if [ "${packages}" != "" ]
+	then
+		${BUILD_HOME}/installation/nala_wrapper.sh install ${packages} -y
+	fi
 done
