@@ -1,13 +1,13 @@
 ca-certificates
-clamav
-clamav-daemon
-clamav-freshclam
-clamdscan
+#clamav
+#clamav-daemon
+#clamav-freshclam
+#clamdscan
 cron
 curl
 snapd
 elinks
-build-essential
+#build-essential
 fail2ban
 python3-systemd
 figlet
@@ -22,7 +22,7 @@ lynx
 #rclone
 unzip
 rsync
-ruby
+#ruby
 #s3cmd
 python3-dateutil
 libnet-ssleay-perl
