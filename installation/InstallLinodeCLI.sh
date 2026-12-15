@@ -39,124 +39,21 @@ then
 	exit 0
 fi
 
-manager=""
-options=""
-tail_options=""
-if [ "$(${GREP} "^PACKAGEMANAGER:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $NF}')" = "apt" ]
+if [ ! -d ${BUILD_HOME}/runtime/linode-env ]
 then
-	manager="${APT}"
-	options="-o DPkg::Lock::Timeout=-1 -o Dpkg::Use-Pty=0 -qq -y"
-elif [ "$(${GREP} "^PACKAGEMANAGER:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $NF}')" = "apt-get" ]
-then
-	manager="${APT_GET}"
-	options="-o DPkg::Lock::Timeout=-1 -o Dpkg::Use-Pty=0 -qq -y"
-elif [ "$(${GREP} "^PACKAGEMANAGER:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $NF}')" = "nala" ]
-then
-	manager="${NALA}"
-	tail_options="-y"
-elif [ "$(${GREP} "^PACKAGEMANAGER:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $NF}')" = "aptitude" ]
-then
-	manager="${APTITUDE}"
-	options="-y -o Dpkg::Options::='--force-confdef' -o Dpkg::Options::='--force-confold'"
+	"${MKDIR}" -p ${BUILD_HOME}/runtime/linode-env
 fi
 
-export DEBIAN_FRONTEND=noninteractive
-install_command="${manager} ${options} install "
+${BUILD_HOME}/installation/nala_wrapper.sh python3 python3-venv python3-pip 
+"${PYTHON3}" -m venv ${BUILD_HOME}/runtime/linode-env
+. ${BUILD_HOME}/runtime/linode-env/bin/activate
 
-if [ ! -f /usr/local/bin/linode-cli ]
-then
-	if [ "${buildos}" = "ubuntu" ]
-	then
-		if [ "$(${GREP} "^CLOUDCLITOOL:*" ${BUILD_HOME}/configuration/software.dat | ${GREP} CLOUDCLITOOL:linode-cli:snap)" != "" ]
-		then
-			eval ${install_command} snapd ${tail_options}
-			"${run_service_command_script}" ssh restart
-			snap="$(${WHEREIS} snap | ${AWK} -F':' '{print $NF}' | "${AWK}" '{print $1}')"
-			${snap} install linode-cli
-			"${LN}" -s /snap/bin/linode-cli /usr/local/bin/linode-cli
-		elif [ "$(${GREP} "^CLOUDCLITOOL:*" ${BUILD_HOME}/configuration/software.dat | ${GREP} CLOUDCLITOOL:linode-cli:pipx)" != "" ]
-		then
-			eval ${install_command} pipx ${tail_options}
-			if [ -f /usr/local/bin/linode-cli ]
-			then
-				"${PIPX}" upgrade linode-cli
-			else
-				"${PIPX}" install linode-cli
-				"${PIPX}" ensurepath
-				"${LN}" -s /root/.local/bin/linode-cli /usr/local/bin/linode-cli
-			fi
-		elif [ "$(${GREP} "^CLOUDCLITOOL:*" ${BUILD_HOME}/configuration/software.dat | ${GREP} CLOUDCLITOOL:linode-cli:pip)" != "" ]
-		then
-			if [ ! -d ${BUILD_HOME}/runtime/linode-env ]
-			then
-				"${MKDIR}" -p ${BUILD_HOME}/runtime/linode-env
-			fi
+"${PIP}" install --upgrade pip
+"${PIP}" install linode-cli
+"${PIP}" install boto3
 
-			${install_command} python3 python3-venv python3-pip ${tail_options}
-			python3 -m venv ${BUILD_HOME}/runtime/linode-env
-			. ${BUILD_HOME}/runtime/linode-env/bin/activate
-
-			pip install --upgrade pip
-			pip install linode-cli
-			pip install boto3
-
-			"${ECHO}" "BUILD_HOME=$(cat /home/buildhome.dat)" >  /usr/local/bin/linode-cli
-			"${ECHO}" ". ${BUILD_HOME}/runtime/linode-env/bin/activate" >> /usr/local/bin/linode-cli
-			"${ECHO}" 'exec  ${BUILD_HOME}/runtime/linode-env/bin/linode-cli "$@"' >> /usr/local/bin/linode-cli
-			"${CHOWN}" root:root /usr/local/bin/linode-cli
-			"${CHMOD}" 750 /usr/local/bin/linode-cli
-		fi
-	fi
-
-	if [ "${buildos}" = "debian" ]
-	then
-		if [ "$(${GREP} "^CLOUDCLITOOL:*" ${BUILD_HOME}/configuration/software.dat | ${GREP} CLOUDCLITOOL:linode-cli:snap)" != "" ]
-		then
-			eval ${install_command} snapd ${tail_options}
-			"${run_service_command_script}" ssh restart
-			snap="$(${WHEREIS} snap | ${AWK} -F':' '{print $NF}' | "${AWK}" '{print $1}')"
-			${snap} install linode-cli
-			"${LN}" -s /snap/bin/linode-cli /usr/local/bin/linode-cli
-		elif [ "$(${GREP} "^CLOUDCLITOOL:*" ${BUILD_HOME}/configuration/software.dat | ${GREP} CLOUDCLITOOL:linode-cli:pipx)" != "" ]
-		then
-			eval ${install_command} pipx ${tail_options}
-			if [ -f /usr/local/bin/linode-cli ]
-			then
-				"${PIPX}" upgrade linode-cli
-			else
-				"${PIPX}" install linode-cli
-				"${PIPX}" ensurepath
-				"${LN}" -s /root/.local/bin/linode-cli /usr/local/bin/linode-cli
-			fi
-		elif [ "$(${GREP} "^CLOUDCLITOOL:*" ${BUILD_HOME}/configuration/software.dat | ${GREP} CLOUDCLITOOL:linode-cli:pip)" != "" ]
-		then
-			if [ ! -d ${BUILD_HOME}/runtime/linode-env ]
-			then
-				"${MKDIR}" -p ${BUILD_HOME}/runtime/linode-env
-			fi
-
-			${install_command} python3 python3-venv python3-pip ${tail_options}
-			python3 -m venv ${BUILD_HOME}/runtime/linode-env
-			. ${BUILD_HOME}/runtime/linode-env/bin/activate
-
-			pip install --upgrade pip
-			pip install linode-cli
-			pip install boto3
-
-			"${ECHO}" "BUILD_HOME=$(cat /home/buildhome.dat)" >  /usr/local/bin/linode-cli
-			"${ECHO}" ". ${BUILD_HOME}/runtime/linode-env/bin/activate" >> /usr/local/bin/linode-cli
-			"${ECHO}" 'exec  ${BUILD_HOME}/runtime/linode-env/bin/linode-cli "$@"' >> /usr/local/bin/linode-cli
-			"${CHOWN}" root:root /usr/local/bin/linode-cli
-			"${CHMOD}" 750 /usr/local/bin/linode-cli
-
-			#       elif ( [ "$(/bin/grep "^CLOUDCLITOOL:*" ${BUILD_HOME}/configuration/software.dat | /bin/grep CLOUDCLITOOL:linode-api:ansible)" != "" ] )
-			#    then
-			#                       #make this work on ubuntu too and ansible is always being installed need to make it so that ansible is only installed when needed
-			#               eval ${install_command} pipx ${tail_options}
-			#       /usr/bin/pipx install linode-api
-			#               ansible-galaxy collection install linode.cloud
-			#               ansible-galaxy collection install ansible.utils
-			#       fi
-		fi
-	fi
-fi
+"${ECHO}" "BUILD_HOME=$(cat /home/buildhome.dat)" >  /usr/local/bin/linode-cli
+"${ECHO}" ". ${BUILD_HOME}/runtime/linode-env/bin/activate" >> /usr/local/bin/linode-cli
+"${ECHO}" 'exec  ${BUILD_HOME}/runtime/linode-env/bin/linode-cli "$@"' >> /usr/local/bin/linode-cli
+"${CHOWN}" root:root /usr/local/bin/linode-cli
+"${CHMOD}" 750 /usr/local/bin/linode-cli
