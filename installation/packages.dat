@@ -13,13 +13,11 @@ golang-go
 jq 
 ipcalc 
 iptables 
-#netfilter-persistent 
-#iptables-persistent 
 jq 
-pipx 
-python3 
-python3-venv 
-python3-pip 
+#pipx 
+#python3 
+#python3-venv 
+#python3-pip 
 lynx 
 rclone 
 unzip 
