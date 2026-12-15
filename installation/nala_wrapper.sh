@@ -140,39 +140,50 @@ then
                 fi
         fi
 fi
+
 MAX_RETRIES=5
 RETRY_COUNT=0
 COMMAND_STATUS=0
+
+# Ensure apt/nala always retains downloaded .deb files during install
+if [ "${IS_INSTALL}" -eq 1 ]
+then
+        printf 'APT::Keep-Downloaded-Packages "true";\n' > /etc/apt/apt.conf.d/99adt-keep-debs
+fi
 
 while [ "${RETRY_COUNT}" -lt "${MAX_RETRIES}" ]
 do
         RETRY_COUNT=$((RETRY_COUNT + 1))
         NALA_CMD_STATUS=0
 
-        if [ "${IS_INSTALL}" -eq 1 ]
-        then
-                DEBIAN_FRONTEND=noninteractive "${NALA:-/usr/bin/nala}" "$@" -o APT::Keep-Downloaded-Packages="true" || NALA_CMD_STATUS=$?
-        else
-                DEBIAN_FRONTEND=noninteractive "${NALA:-/usr/bin/nala}" "$@" || NALA_CMD_STATUS=$?
-        fi
+        DEBIAN_FRONTEND=noninteractive "${NALA:-/usr/bin/nala}" "$@" || NALA_CMD_STATUS=$?
 
         if [ "${NALA_CMD_STATUS}" -eq 0 ]
         then
-                if [ "${IS_INSTALL}" -eq 1 ] && [ "${CACHE_HIT}" -eq 0 ] && has_deb_files
+                if [ "${IS_INSTALL}" -eq 1 ] && [ "${CACHE_HIT}" -eq 0 ]
                 then
-                        "${ECHO:-echo}" "INFO: Uploading .deb archives and apt lists (${REMOTE_OBJECT}) to S3 cache..."
-                        "${RM:-/bin/rm}" -rf "${TMP_CACHE}/archives" "${TMP_CACHE}/lists"
-                        "${MKDIR:-/bin/mkdir}" -p "${TMP_CACHE}/archives" "${TMP_CACHE}/lists"
-                        "${DATE:-/bin/date}" +%s > "${TMP_CACHE}/created_at"
-                        "${CP:-/bin/cp}" -f "${APT_ARCHIVES}/"*.deb "${TMP_CACHE}/archives/"
-                        "${CP:-/bin/cp}" -rf "${APT_LISTS}/"* "${TMP_CACHE}/lists/" 2>/dev/null || true
-                        "${RM:-/bin/rm}" -rf "${TMP_CACHE}/lists/partial" "${TMP_CACHE}/lists/lock"
-                        "${TAR:-/bin/tar}" -czf "${TMP_CACHE}/${CACHE_FILE}" -C "${TMP_CACHE}" created_at archives lists
+                        if has_deb_files
+                        then
+                                "${ECHO:-echo}" "INFO: Uploading .deb archives and apt lists (${CACHE_FILE}) to S3 cache..."
+                                "${RM:-/bin/rm}" -rf "${TMP_CACHE}/archives" "${TMP_CACHE}/lists"
+                                "${MKDIR:-/bin/mkdir}" -p "${TMP_CACHE}/archives" "${TMP_CACHE}/lists"
+                                "${DATE:-/bin/date}" +%s > "${TMP_CACHE}/created_at"
+                                "${CP:-/bin/cp}" -f "${APT_ARCHIVES}/"*.deb "${TMP_CACHE}/archives/"
+                                "${CP:-/bin/cp}" -rf "${APT_LISTS}/"* "${TMP_CACHE}/lists/" 2>/dev/null || true
+                                "${RM:-/bin/rm}" -rf "${TMP_CACHE}/lists/partial" "${TMP_CACHE}/lists/lock"
+                                "${TAR:-/bin/tar}" -czf "${TMP_CACHE}/${CACHE_FILE}" -C "${TMP_CACHE}" created_at archives lists
 
-                        "${DS_OPS}/PutToDatastore.sh" "${CACHE_BUCKET_TYPE}" "${TMP_CACHE}/${CACHE_FILE}" "${CACHE_SUBDIR}" "distributed" "yes" >/dev/null 2>&1 || true
-                        "${RM:-/bin/rm}" -f "${APT_ARCHIVES}"/*.deb
+                                if ! "${DS_OPS}/PutToDatastore.sh" "${CACHE_BUCKET_TYPE}" "${TMP_CACHE}/${CACHE_FILE}" "root" "distributed" "yes"
+                                then
+                                        "${ECHO:-echo}" "WARN: PutToDatastore.sh failed for ${CACHE_FILE}."
+                                fi
+                                "${RM:-/bin/rm}" -f "${APT_ARCHIVES}"/*.deb
+                        else
+                                "${ECHO:-echo}" "INFO: No new .deb files in ${APT_ARCHIVES} (packages likely already installed); skipping cache upload."
+                        fi
                 fi
 
+                "${RM:-/bin/rm}" -f /etc/apt/apt.conf.d/99adt-keep-debs
                 "${RM:-/bin/rm}" -rf "${TMP_CACHE}"
                 "${ECHO:-echo}" "SUCCESS: Nala command completed successfully."
                 exit 0
@@ -195,10 +206,12 @@ do
         fi
 done
 
+"${RM:-/bin/rm}" -f /etc/apt/apt.conf.d/99adt-keep-debs
 "${RM:-/bin/rm}" -rf "${TMP_CACHE}"
 "${ECHO:-echo}" "ERROR: Nala command failed after ${MAX_RETRIES} attempts."
 
 exit "${COMMAND_STATUS}"
+
 
 
 
