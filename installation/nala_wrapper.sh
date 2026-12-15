@@ -10,14 +10,10 @@
 ###################################################################################
 set -e
 
-if [ -r /home/homedir.dat ]
+if [ -r /home/buildhome.dat ]
 then
-        HOME="$(cat /home/homedir.dat)"
-        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
-elif [ -r /home/buildhome.dat ]
-then
-        HOME="$(cat /home/buildhome.dat)"
-        [ -r "${HOME}/helpers/services/Environment.sh" ] && . "${HOME}/helpers/services/Environment.sh"
+        BUILD_HOME="$(cat /home/buildhome.dat)"
+        [ -r "${BUILD_HOME}/helpers/services/Environment.sh" ] && . "${BUILD_HOME}/helpers/services/Environment.sh"
 fi
 
 if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
@@ -88,6 +84,7 @@ has_deb_files() {
         done
         return 1
 }
+
 if [ "${1}" = "install" ] && [ -x "${DS_OPS}/MountDatastore.sh" ]
 then
         IS_INSTALL=1
@@ -95,17 +92,16 @@ then
         OS_ARCH="$("${DPKG:-/usr/bin/dpkg}" --print-architecture 2>/dev/null || "${ECHO:-echo}" "amd64")"
         CACHE_KEY="$(printf "%s:%s:%s" "${OS_CODENAME}" "${OS_ARCH}" "$*" | "${SHA256SUM:-/usr/bin/sha256sum}" | "${AWK:-/usr/bin/awk}" '{print $1}')"
         CACHE_FILE="${OS_CODENAME}-${OS_ARCH}-${CACHE_KEY}.tar.gz"
-        REMOTE_OBJECT="${CACHE_SUBDIR}/${CACHE_FILE}"
 
         "${MKDIR:-/bin/mkdir}" -p "${TMP_CACHE}/archives" "${TMP_CACHE}/lists"
         "${DS_OPS}/MountDatastore.sh" "${CACHE_BUCKET_TYPE}" "distributed" >/dev/null 2>&1 || true
 
         if [ "${REFRESH_CACHE}" -eq 1 ]
         then
-                "${ECHO:-echo}" "INFO: Forced cache refresh (${REMOTE_OBJECT}). Updating package lists..."
+                "${ECHO:-echo}" "INFO: Forced cache refresh (${CACHE_FILE}). Updating package lists..."
                 "${RM:-/bin/rm}" -f "${APT_ARCHIVES}"/*.deb
                 DEBIAN_FRONTEND=noninteractive "${NALA:-/usr/bin/nala}" update
-        elif "${DS_OPS}/GetFromDatastore.sh" "${CACHE_BUCKET_TYPE}" "${REMOTE_OBJECT}" "${TMP_CACHE}" >/dev/null 2>&1 && [ -f "${TMP_CACHE}/${CACHE_FILE}" ]
+        elif "${DS_OPS}/GetFromDatastore.sh" "${CACHE_BUCKET_TYPE}" "${CACHE_FILE}" "${TMP_CACHE}" >/dev/null 2>&1 && [ -f "${TMP_CACHE}/${CACHE_FILE}" ]
         then
                 if "${TAR:-/bin/tar}" -xzf "${TMP_CACHE}/${CACHE_FILE}" -C "${TMP_CACHE}" 2>/dev/null
                 then
@@ -115,11 +111,11 @@ then
 
                         if [ "${CACHE_TTL_DAYS}" -gt 0 ] && [ "${CACHE_AGE}" -gt "${CACHE_TTL_SECONDS}" ]
                         then
-                                "${ECHO:-echo}" "INFO: S3 cache EXPIRED (${REMOTE_OBJECT}). Refreshing from upstream..."
+                                "${ECHO:-echo}" "INFO: S3 cache EXPIRED (${CACHE_FILE}). Refreshing from upstream..."
                                 "${RM:-/bin/rm}" -f "${APT_ARCHIVES}"/*.deb
                                 DEBIAN_FRONTEND=noninteractive "${NALA:-/usr/bin/nala}" update
                         else
-                                "${ECHO:-echo}" "INFO: S3 cache HIT (${REMOTE_OBJECT}). Restoring archives and apt lists..."
+                                "${ECHO:-echo}" "INFO: S3 cache HIT (${CACHE_FILE}). Restoring archives and apt lists..."
                                 "${RM:-/bin/rm}" -f "${APT_ARCHIVES}"/*.deb
                                 "${CP:-/bin/cp}" -f "${TMP_CACHE}/archives/"*.deb "${APT_ARCHIVES}/" 2>/dev/null || true
                                 "${FIND:-/usr/bin/find}" "${APT_LISTS}" -maxdepth 1 -type f -delete 2>/dev/null || true
@@ -127,11 +123,11 @@ then
                                 CACHE_HIT=1
                         fi
                 else
-                        "${ECHO:-echo}" "WARN: Corrupt cache archive (${REMOTE_OBJECT}). Falling back to upstream..."
+                        "${ECHO:-echo}" "WARN: Corrupt cache archive (${CACHE_FILE}). Falling back to upstream..."
                         "${RM:-/bin/rm}" -f "${APT_ARCHIVES}"/*.deb
                 fi
         else
-                "${ECHO:-echo}" "INFO: S3 cache MISS (${REMOTE_OBJECT}). Cleaning local archives..."
+                "${ECHO:-echo}" "INFO: S3 cache MISS (${CACHE_FILE}). Cleaning local archives..."
                 "${RM:-/bin/rm}" -f "${APT_ARCHIVES}"/*.deb
                 if ! has_apt_lists
                 then
@@ -140,6 +136,7 @@ then
                 fi
         fi
 fi
+
 
 MAX_RETRIES=5
 RETRY_COUNT=0
