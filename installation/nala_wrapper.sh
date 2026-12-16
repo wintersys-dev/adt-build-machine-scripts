@@ -137,7 +137,7 @@ then
 		then
 			if [ -f /home/buildhome.dat ]
 			then
-				MACHINE_TYPE="buildmachine"
+				MACHINE_TYPE="build-machine"
 			elif [ -r "${BUILD_HOME}/runtime/MACHINE_TYPE" ]
 			then
 				MACHINE_TYPE="$("${CAT:-/bin/cat}" "${BUILD_HOME}/runtime/MACHINE_TYPE")"
