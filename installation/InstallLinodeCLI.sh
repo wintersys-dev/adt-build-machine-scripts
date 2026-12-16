@@ -37,7 +37,7 @@ if [ ! -d "${VENV_DIR}" ]; then
         "${MKDIR}" -p "${VENV_DIR}"
 fi
 
-"${BUILD_HOME}/installation/nala_wrapper.sh" install python3 python3-venv python3-pip -y
+#"${BUILD_HOME}/installation/nala_wrapper.sh" install python3 python3-venv python3-pip -y
 "${PYTHON3}" -m venv "${VENV_DIR}"
 
 "${VENV_DIR}/bin/python" -m pip install --upgrade pip
