@@ -20,7 +20,6 @@ golang-go
 ipcalc
 iptables
 lynx
-#rclone
 unzip
 rsync
 python3-systemd
