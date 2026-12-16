@@ -12,7 +12,7 @@ clamav-freshclam
 clamdscan
 cron
 curl
-snapd
+#snapd
 elinks
 fail2ban
 figlet
