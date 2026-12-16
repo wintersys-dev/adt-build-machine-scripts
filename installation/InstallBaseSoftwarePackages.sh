@@ -21,7 +21,7 @@ do
         then
                 all_packages="${all_packages} ${packages}"
         fi
-done < "${BUILD_HOME}/installation/packages.dat"
+done < "${BUILD_HOME}/configuration/software-packages.dat"
 
 if [ -n "${all_packages}" ]
 then
