@@ -10,6 +10,12 @@ then
 	exit 0
 fi
 
+log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
+
+status () {
+        "${log_status_messages_script}" "${1}"
+}
+
 if [ -f ${BUILD_HOME}/installation/software_packages.dat ]
 then
 	/bin/cp ${BUILD_HOME}/installation/software_packages.dat ${BUILD_HOME}/configuration
