@@ -52,5 +52,4 @@ then
   ${BUILD_HOME}/installation/InstallIPTables.sh
 fi
 
-#the policy is to install all of these tools
-${BUILD_HOME}/installation/InstallS5CMD.sh
+#${BUILD_HOME}/installation/InstallS5CMD.sh
