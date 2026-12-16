@@ -46,4 +46,4 @@ DEBIAN_FRONTEND=noninteractive "${APT_GET}" install -y -qq nala eatmydata  >>${u
 DEBIAN_FRONTEND=noninteractive "${EAT_MY_DATA}" "${NALA}" install -y --no-install-recommends curl jq apt-utils psmisc s3cmd rclone jq python3 python3-venv python3-pip >>${upgrade_log} 2>&1
 ${BUILD_HOME}/installation/InstallS5CMD.sh >>${upgrade_log} 2>&1
 ${BUILD_HOME}/services/datastore/InitialiseDatastoreConfig.sh >>${upgrade_log} 2>&1 
-${BUILD_HOME}/installation/InstallBaseSoftwarePackages.sh >>${upgrade_log} 2>&1 
+${BUILD_HOME}/installation/InstallBaseSoftwarePackages.sh >>${upgrade_log} 2>&1 &
