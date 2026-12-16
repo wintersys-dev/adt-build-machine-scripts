@@ -32,7 +32,7 @@ then
         exit 0
 fi
 
-${BUILD_HOME}/installation/nala_wrapper.sh --machine-type build-machine remove ufw -y
+${BUILD_HOME}/installation/nala_wrapper.sh --machine-type build-machine --cache-driver s3 remove ufw -y
 ${BUILD_HOME}/installation/nala_wrapper.sh --machine-type build-machine --cache-driver s3 install -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" iptables netfilter-persistent iptables-persistent -y
 "${ECHO}" iptables-persistent iptables-persistent/autosave_v4 boolean true | "${SUDO}" debconf-set-selections
 "${ECHO}" iptables-persistent iptables-persistent/autosave_v4 boolean true | "${SUDO}" debconf-set-selections
