@@ -29,9 +29,9 @@ then
 	exit 0
 fi
 
-if [ -r /home/homedir.dat ]
+if [ -r /home/buildhome.dat ]
 then
-	IFS= read -r BUILD_HOME < /home/homedir.dat || true
+	IFS= read -r BUILD_HOME < /home/buildhome.dat || true
 	[ -r "${BUILD_HOME}/utilities/config/Environment.sh" ] && . "${BUILD_HOME}/utilities/config/Environment.sh"
 fi
 
