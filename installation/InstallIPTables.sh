@@ -42,7 +42,6 @@ then
 	DEBIAN_FRONTEND=noninteractive "${APT_GET:-/usr/bin/apt-get}" purge -y ufw </dev/null
 fi
 
-# 3. Install iptables-persistent 
-#    Note can't use nala_wrapper.sh here
-"${NALA}" install iptables netfilter-persistent iptables-persistent -y
+DEBIAN_FRONTEND=noninteractive "${NALA:-/usr/bin/nala}" install -y iptables netfilter-persistent iptables-persistent </dev/null
+
 
