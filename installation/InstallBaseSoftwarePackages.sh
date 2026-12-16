@@ -10,6 +10,14 @@ then
 	exit 0
 fi
 
+if [ -f ${BUILD_HOME}/installation/software_packages.dat ]
+then
+	/bin/cp ${BUILD_HOME}/installation/software_packages.dat ${BUILD_HOME}/configuration
+else
+	status "Failed to obtain base software package list"
+	exit 1
+fi
+ 
 all_packages=""
 
 while IFS= read -r line || [ -n "${line}" ]
