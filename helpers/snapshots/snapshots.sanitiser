@@ -1,0 +1,195 @@
+Here is a reusable, POSIX-compliant pre-snapshot sanitization script tailored for Wintersys ADT (prepare_snapshot.sh). It safely prepares any machine type (webserver, database, autoscaler, etc.) before you power it down to capture a golden snapshot.
+
+What It Handles Safely
+
+• Graceful Service Shutdown: Cleanly stops database and web services (mariadb, mysql, nginx, apache2, php*-fpm, redis-server, cron) so no open files or InnoDB transaction logs are captured mid-write.
+• Unique Host Identity Reset: Removes SSH host keys (/etc/ssh/ssh_host_*) and clears /etc/machine-id (and D-Bus machine-id) so every VM cloned from the snapshot generates its own unique keys and DHCP/systemd identity on first boot.
+• cloud-init Reset: Runs cloud-init clean --logs --seed so first-boot user-data/provisioning scripts execute cleanly on every cloned instance.
+• Package Cache, Logs & Shell History Cleanup: Purges apt/nala archives, temporary build directories, rotated logs, and root/user bash history so snapshots stay compact and free of build artifacts.
+• Optional Auto-Shutdown (--poweroff): Supports shutting the machine down automatically at the end once everything is flushed (sync), ready for snapshot capture via your cloud dashboard or CLI.
+
+prepare_snapshot.sh
+
+sh
+#!/bin/sh
+#: Name:        prepare_snapshot.sh
+#: Purpose:     Wintersys Agile Deployment Toolkit pre-snapshot sanitization script for all machine types.
+#: Author:      Peter Winter
+#: Date:        18/12/2026
+#: Version:     1.0
+#:
+#: Usage:       prepare_snapshot.sh [--machine-type <type>] [--poweroff]
+#:              prepare_snapshot.sh [-h|--help]
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Wintersys Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+set -eu
+
+MACHINE_TYPE="generic"
+POWEROFF=0
+
+usage() {
+        cat <<EOF
+Usage: $0 [OPTIONS]
+
+Optional:
+  --machine-type TYPE     Record machine role in /etc/adt-snapshot-info (e.g. webserver, database)
+  --poweroff              Power off the machine cleanly once sanitization completes
+  -h, --help              Show help
+EOF
+}
+
+log() {
+        echo "==> $*"
+}
+
+die() {
+        echo "ERROR: $*" >&2
+        exit 1
+}
+
+[ "$(id -u)" -eq 0 ] || die "Must be run as root."
+
+while [ "$#" -gt 0 ]; do
+        case "$1" in
+                --machine-type)
+                        [ "$#" -ge 2 ] || die "Missing argument for --machine-type"
+                        MACHINE_TYPE="$2"
+                        shift 2
+                        ;;
+                --poweroff)
+                        POWEROFF=1
+                        shift
+                        ;;
+                -h|--help)
+                        usage
+                        exit 0
+                        ;;
+                *)
+                        usage >&2
+                        die "Unknown argument: $1"
+                        ;;
+        esac
+done
+
+# 1. Record snapshot build metadata for future reference
+log "Writing snapshot metadata (/etc/adt-snapshot-info)"
+OS_DESC="$(. /etc/os-release 2>/dev/null && printf '%s' "${PRETTY_NAME:-Linux}" || printf 'Linux')"
+cat > /etc/adt-snapshot-info <<EOF
+MACHINE_TYPE=${MACHINE_TYPE}
+CREATED_UTC=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+OS=${OS_DESC}
+KERNEL=$(uname -r)
+ARCH=$(uname -m)
+EOF
+chmod 644 /etc/adt-snapshot-info
+
+# 2. Stop stateful services cleanly before imaging
+if command -v systemctl >/dev/null 2>&1; then
+        log "Stopping stateful services cleanly"
+        for SVC in mariadb mysql postgresql redis-server nginx apache2 caddy cron; do
+                if systemctl is-active --quiet "$SVC" 2>/dev/null; then
+                        log "Stopping $SVC"
+                        systemctl stop "$SVC"
+                fi
+        done
+
+        # Stop any active PHP-FPM service versions (e.g. php8.2-fpm, php8.3-fpm)
+        for PHP_SVC in $(systemctl list-units --type=service --state=running --no-legend 'php*-fpm.service' 2>/dev/null | awk '{print $1}'); do
+                log "Stopping $PHP_SVC"
+                systemctl stop "$PHP_SVC"
+        done
+
+        # Ensure background apt timers stay disabled on cloned VMs
+        systemctl disable --now apt-daily.timer apt-daily-upgrade.timer >/dev/null 2>&1 || true
+fi
+
+# 3. Clean package manager caches and temporary build files
+log "Cleaning package caches and temporary directories"
+if command -v nala >/dev/null 2>&1; then
+        nala clean >/dev/null 2>&1 || true
+fi
+if command -v apt-get >/dev/null 2>&1; then
+        apt-get clean >/dev/null 2>&1 || true
+fi
+rm -rf /tmp/* /var/tmp/*
+
+# 4. Truncate active logs and remove rotated archives
+log "Cleaning system and application logs"
+find /var/log -type f \( -name "*.gz" -o -name "*.[0-9]" -o -name "*.old" \) -delete 2>/dev/null || true
+find /var/log -type f -exec truncate -s 0 {} + 2>/dev/null || true
+
+# 5. Strip unique SSH host keys and machine-id so cloned VMs generate fresh identities
+log "Resetting SSH host keys and machine-id"
+rm -f /etc/ssh/ssh_host_*
+truncate -s 0 /etc/machine-id
+if [ -e /var/lib/dbus/machine-id ]; then
+        rm -f /var/lib/dbus/machine-id
+        ln -s /etc/machine-id /var/lib/dbus/machine-id
+fi
+
+# Ensure SSH host keys regenerate on first boot if systemd sshd doesn't do it automatically
+if [ ! -f /etc/systemd/system/ssh-keygen-firstboot.service ] && command -v ssh-keygen >/dev/null 2>&1; then
+        cat > /etc/systemd/system/ssh-keygen-firstboot.service <<'EOF'
+[Unit]
+Description=Regenerate SSH host keys if missing
+Before=ssh.service sshd.service
+ConditionPathExistsGlob=!/etc/ssh/ssh_host_*_key
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/ssh-keygen -A
+
+[Install]
+WantedBy=multi-user.target
+EOF
+        chmod 644 /etc/systemd/system/ssh-keygen-firstboot.service
+        systemctl enable ssh-keygen-firstboot.service >/dev/null 2>&1 || true
+fi
+
+# 6. Reset cloud-init state so first-boot provisioning runs on cloned VMs
+if command -v cloud-init >/dev/null 2>&1; then
+        log "Resetting cloud-init state"
+        cloud-init clean --logs --seed >/dev/null 2>&1 || true
+fi
+
+# 7. Clear shell command history
+log "Clearing shell history"
+unset HISTFILE
+rm -f /root/.bash_history /home/*/.bash_history
+
+# 8. Flush filesystem buffers
+log "Flushing filesystem buffers"
+sync
+
+echo ""
+echo "=========================================="
+echo " Machine sanitized and ready for snapshot"
+echo " Role: ${MACHINE_TYPE}"
+echo "=========================================="
+
+if [ "$POWEROFF" -eq 1 ]; then
+        log "Powering off system now..."
+        poweroff
+fi
+Use code with caution.
+
+How to Use It
+
+At the end of your one-time build run for each machine type, run:
+sh
+/path/to/prepare_snapshot.sh --machine-type webserver --poweroff
+Use code with caution.
+Once the VPS powers off cleanly, trigger the snapshot from your cloud console or CLI (linode-cli, doctl, vultr-cli, or exo) and use that snapshot ID for all future deployments of that machine type.
+If you'd like, I can also draft the README / user guide section explaining how to build and update snapshots across all machine types in Wintersys ADT.
