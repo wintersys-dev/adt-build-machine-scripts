@@ -60,6 +60,6 @@ done < "${BUILD_HOME}/configuration/software-packages.dat"
 
 if [ -n "${all_packages}" ]
 then
-        "${BUILD_HOME}/installation/nala_wrapper.sh" --machine-type build-machine --cache-driver s3 install ${all_packages} -y --no-install-recommends 
+        "${BUILD_HOME}/installation/nala_wrapper.sh" --bypass-cache --machine-type build-machine --cache-driver s3 install ${all_packages} -y --no-install-recommends 
 fi
 
