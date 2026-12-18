@@ -85,19 +85,19 @@ then
 	exit 0
 fi
 
-end_it_all() {
-	cwd="$("${PWD}")"
+#end_it_all() {
+#	cwd="$("${PWD}")"
+#
+#	if [ -f /tmp/END_IT_ALL ]
+#	then
+#		exit 1
+#	fi
+#}
 
-	if [ -f /tmp/END_IT_ALL ]
-	then
-		exit 1
-	fi
-}
+#end_it_all &
 
-end_it_all &
-
-trap '"${SLEEP}" 2; "${PWD}"' EXIT
-trap '"${TOUCH}" /tmp/END_IT_ALL_USER; exit' INT
+#trap '"${SLEEP}" 2; "${PWD}"' EXIT
+#trap '"${TOUCH}" /tmp/END_IT_ALL_USER; exit' INT
 
 if [ ! -d /root/logs ]
 then
