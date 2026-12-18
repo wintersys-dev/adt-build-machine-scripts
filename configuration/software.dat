@@ -342,8 +342,8 @@ DATASTORECONFIGSTYLE:tool
 #MARIADB:cloud-init
 #MARIADB:repo:12.2.2
 MARIADB:repo:default
-MARIADB:tarball
-#MARIADB:nala
+#MARIADB:tarball
+MARIADB:nala
 #MYSQL:repo:9.7.0
 MYSQL:repo:default
 POSTGRES:repo:18
