@@ -346,6 +346,8 @@ MARIADB:repo:default
 MARIADB:nala
 #MYSQL:repo:9.7.0
 MYSQL:repo:default
+MYSQL:tarball
+#MYSQL:nala
 POSTGRES:repo:18
 #POSTGRES:repo:default
 #---------------------------------------------BUILD-CHAIN------------------------------------------------------------------------------
