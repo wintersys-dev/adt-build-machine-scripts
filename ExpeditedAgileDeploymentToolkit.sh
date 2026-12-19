@@ -306,7 +306,7 @@ export WEBSITE_DISPLAY_NAME="$("${ECHO}" "${WEBSITE_DISPLAY_NAME}" | "${SED}" "s
 "${initialise_cloudhost_config_script}"
 "${select_smtp_settings_script}"
 "${initialise_server_user_credentials_script}"
-"${initialise_datastore_config_script}"
+#"${initialise_datastore_config_script}"
 
 if [ "${BUILD_FROM_SNAPSHOT}" = "1" ]
 then
