@@ -344,8 +344,8 @@ DATASTORECONFIGSTYLE:tool
 MARIADB:repo:default
 MARIADB:tarball
 #MARIADB:nala
-#MYSQL:repo:9.7.0
-MYSQL:repo:default
+MYSQL:repo:26.10
+#MYSQL:repo:default
 #MYSQL:tarball
 MYSQL:nala
 POSTGRES:repo:18
