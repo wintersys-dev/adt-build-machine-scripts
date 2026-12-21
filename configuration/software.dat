@@ -346,8 +346,8 @@ MARIADB:nala
 #MARIADB:source
 
 MYSQL:version:26.10
-MYSQL:tarball
-#MYSQL:nala
+#MYSQL:tarball
+MYSQL:nala
 #MYSQL:source
 
 Postgres:version:18
