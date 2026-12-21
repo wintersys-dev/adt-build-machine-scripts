@@ -343,11 +343,13 @@ DATASTORECONFIGSTYLE:tool
 #MARIADB:repo:12.2.2
 MARIADB:repo:default
 #MARIADB:tarball
-MARIADB:nala
+#MARIADB:nala
+MARIADB:source
 MYSQL:repo:26.10
 #MYSQL:repo:default
 #MYSQL:tarball
-MYSQL:nala
+#MYSQL:nala
+MYSQL:source
 POSTGRES:repo:18
 #POSTGRES:repo:default
 #---------------------------------------------BUILD-CHAIN------------------------------------------------------------------------------
