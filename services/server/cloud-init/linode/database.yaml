@@ -129,7 +129,8 @@ write_files:
 
 runcmd:
   - [ sh, -c, "DEBIAN_FRONTEND=noninteractive dpkg --configure -a --force-confold" ]
-  - [ sh, -c, "DEBIAN_FRONTEND=noninteractive nala install -y grub-efi-amd64 git network-manager software-properties-common jq rsync cron zip unzip" ]
+  - [ sh, -c, "DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=120 update -y && DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=120 install -y git rsync" ]
+#  - [ sh, -c, "DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=120 install -y nala jq cron zip unzip network-manager || true" ]
   - chown -R XXXXSERVER_USERXXXX:root /home/XXXXSERVER_USERXXXX
   - chown -R XXXXSERVER_USERXXXX:root /home/XXXXSERVER_USERXXXX/.ssh
   - cp /etc/ssh/ssh_host_XXXXALGORITHMXXXX_key /home/XXXXSERVER_USERXXXX/.ssh/id_XXXXALGORITHMXXXX_AGILE_DEPLOYMENT_BUILD_KEY_XXXXBUILD_IDENTIFIERXXXX
