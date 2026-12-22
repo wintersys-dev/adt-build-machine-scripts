@@ -1,5 +1,5 @@
 #!/bin/sh
-#: Name:        InstallCoreSoftware.sh
+#: Name:        InstallOptionalSoftware.sh
 #: Purpose:     This will install all software on the build machine. If you add new software that
 #: Author:      Peter Winter
 #: Date:        16/12/2026
