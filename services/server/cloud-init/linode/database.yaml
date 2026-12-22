@@ -36,10 +36,28 @@ bootcmd:
   - mkdir -p /home/XXXXSERVER_USERXXXX/.ssh
   - chown -R 1000:1000 /home/XXXXSERVER_USERXXXX 
   - DEBIAN_FRONTEND=noninteractive apt-get update -y
-  - DEBIAN_FRONTEND=noninteractive apt-get install -y nala
-
+ # - DEBIAN_FRONTEND=noninteractive apt-get install -y nala
 
 write_files:
+  - content: |
+      Port XXXXSSH_PORTXXXX
+    owner: root:root
+    path: /etc/ssh/sshd_config.d/99-hardening.conf
+    permissions: '0600'
+    
+  - content: /home/XXXXSERVER_USERXXXX
+    owner: root:root
+    path: /home/homedir.dat
+    permissions: '0644'
+
+  - content: |
+      ClientAliveInterval 60
+      ClientAliveCountMax 2
+    owner: XXXXSERVER_USERXXXX:root
+    path: /home/XXXXSERVER_USERXXXX/.ssh/config
+    permissions: '0600'
+    defer: true
+
   - encoding: gzip+b64
     content: XXXXDATABASE_CONFIGURATIONXXXX
     owner: XXXXSERVER_USERXXXX:root
@@ -68,26 +86,6 @@ write_files:
     permissions: '0640'
     defer: true
 
-  - content: /home/XXXXSERVER_USERXXXX
-    owner: root:root
-    path: /home/homedir.dat
-    permissions: '0644'
-    defer: true
-
-  - content: |
-      ClientAliveInterval 60
-      ClientAliveCountMax 2
-    owner: XXXXSERVER_USERXXXX:root
-    path: /home/XXXXSERVER_USERXXXX/.ssh/config
-    permissions: '0600'
-    defer: true
-    
-  - content: |
-      Port XXXXSSH_PORTXXXX
-    owner: root:root
-    path: /etc/ssh/sshd_config.d/99-hardening.conf
-    permissions: '0600'
-    defer: true
   
 #  - content: |+
 #      Port XXXXSSH_PORTXXXX
