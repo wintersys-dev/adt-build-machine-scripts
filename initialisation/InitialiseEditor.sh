@@ -73,16 +73,38 @@ then
 	#  status "Creating custom ADT Vim configuration at ${vimrc_file}"
 	"${ECHO}" "Creating custom ADT Vim configuration at ${vimrc_file}"
 
-	"${CAT}" << 'EOF' > "${vimrc_file}"
-color elflord
+#	"${CAT}" << 'EOF' > "${vimrc_file}"
+#color elflord
+#set clipboard=unnamedplus
+#set mouse=r
+#syntax on
+#filetype indent on
+#set smartindent
+#set fo-=or
+#autocmd BufRead,BufWritePre *.sh normal gg=G
+#EOF
+
+"${CAT}" << 'EOF' > "${vimrc_file}"
+colorscheme elflord
+syntax on
+filetype plugin indent on
+
+set autoindent
 set clipboard=unnamedplus
 set mouse=r
-syntax on
-filetype indent on
-set smartindent
-set fo-=or
-autocmd BufRead,BufWritePre *.sh normal gg=G
+set nobackup
+set formatoptions-=or
+
+nnoremap <leader>p :set paste<CR>i
+augroup PasteAutoOff
+    autocmd!
+    autocmd InsertLeave * set nopaste
+augroup END 
 EOF
+
+	"${ECHO}" "alias vim='/usr/bin/vim -u /root/.vimrc-adt'" >> /root/.bashrc
+	"${ECHO}" "alias vi='/usr/bin/vim -u /root/.vimrc-adt'" >> /root/.bashrc
+fi
 
 if [ ! -f "${bashrc_file}" ] || ! "${GREP}" -q "alias vim='/usr/bin/vim -u ${vimrc_file}'" "${bashrc_file}"
 then
