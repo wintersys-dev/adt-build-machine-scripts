@@ -352,8 +352,8 @@ MYSQL:source
 
 Postgres:version:18
 #Postgres:tarball
-Postgres:nala
-#Postgres:source
+#Postgres:nala
+Postgres:source
 
 #---------------------------------------------BUILD-CHAIN------------------------------------------------------------------------------
 BUILDCHAINTYPE:standard
