@@ -102,8 +102,22 @@ runcmd:
 #  - [ nala, install, -y, git, network-manager, jq, rsync, cron, zip, unzip, bzip2, gawk, gnupg, golang-go, inotify-tools, ipcalc, ipset,  qrencode, rclone, socat, wireguard ]
 
   - [ nala, install, -y, git ]
+  - git clone -b XXXXGIT_BRANCHXXXX --single-branch https://XXXXGIT_PROVIDER_DOMAINXXXX/XXXXINFRASTRUCTURE_REPOSITORY_OWNERXXXX/adt-database-scripts.git /home/XXXXSERVER_USERXXXX/clone
+  - rsync -a --chmod=D750,F750 --remove-source-files /home/XXXXSERVER_USERXXXX/clone/ /home/XXXXSERVER_USERXXXX && rm -r /home/XXXXSERVER_USERXXXX/clone
+ #Turn these into one script :InstallAdditionalSoftware and call it from here this script test the conditions in software.dat and actions installation accordingly
+  - |
+    export HOME="/home/XXXXSERVER_USERXXXX"
+    sh "${HOME}/installation/Update.sh"
+    sh "${HOME}/installation/InstallSoftware.sh"
+    sh "${HOME}/db.sh"
 
-  
+
+
+      #cloud-init has a maximum user data size of 16384 bytes for data passed to an instance. so I do these runcmds to preserve some capacity
+  - 'export HOME=/home/XXXXSERVER_USERXXXX && /bin/sh ${HOME}/installation/Update.sh'
+  - 'export HOME=/home/XXXXSERVER_USERXXXX && /bin/sh ${HOME}/installation/InstallSoftware.sh'
+ # - 'export HOME=/home/XXXXSERVER_USERXXXX && /bin/sh ${HOME}/installation/InstallOptionalSoftware.sh'
+  - 'export HOME=/home/XXXXSERVER_USERXXXX && /bin/sh ${HOME}/db.sh'
 
 
 
