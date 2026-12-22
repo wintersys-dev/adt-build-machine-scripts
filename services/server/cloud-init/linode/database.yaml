@@ -105,7 +105,6 @@ write_files:
 #DBAAS_CERT    permissions: '0644'
 #DBAAS_CERT    defer: true
 
-
 runcmd:
   - chown -R XXXXSERVER_USERXXXX:root /home/XXXXSERVER_USERXXXX
   - chown -R XXXXSERVER_USERXXXX:root /home/XXXXSERVER_USERXXXX/.ssh
@@ -113,7 +112,7 @@ runcmd:
   - cp /etc/ssh/ssh_host_XXXXALGORITHMXXXX_key.pub /home/XXXXSERVER_USERXXXX/.ssh/id_XXXXALGORITHMXXXX_AGILE_DEPLOYMENT_BUILD_KEY_XXXXBUILD_IDENTIFIERXXXX.pub
   - [ sh, -c, "systemctl restart ssh || systemctl restart sshd" ]
   - [ dpkg, --configure, -a, --force-confold ]
-  - [ nala, install, -y, git ]
+  - [ nala, install, -y, git , rsync, grub-efi-amd64, network-manager ]
   - git clone -b XXXXGIT_BRANCHXXXX --single-branch https://XXXXGIT_PROVIDER_DOMAINXXXX/XXXXINFRASTRUCTURE_REPOSITORY_OWNERXXXX/adt-database-scripts.git /home/XXXXSERVER_USERXXXX/clone
   - rsync -a --chmod=D750,F750 --remove-source-files /home/XXXXSERVER_USERXXXX/clone/ /home/XXXXSERVER_USERXXXX && rm -r /home/XXXXSERVER_USERXXXX/clone
   - |
