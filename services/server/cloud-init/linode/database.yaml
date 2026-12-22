@@ -91,12 +91,12 @@ write_files:
     permissions: '0600'
     defer: true
 
-- content: | 
-    export LANGUAGE=en_GB.UTF-8
-    export LANG=en_GB.UTF-8
-    export LC_ALL=en_GB.UTF-8
-  path: /etc/profile
-  append: true
+  - content: |
+      export LANGUAGE=en_GB.UTF-8
+      export LANG=en_GB.UTF-8
+      export LC_ALL=en_GB.UTF-8
+    path: /etc/profile
+    append: true
 
 #DBAAS_CERT  - encoding: gzip+b64
 #DBAAS_CERT    content: XXXXDBAAS_CERTXXXX
@@ -118,7 +118,6 @@ runcmd:
   - rsync -a --chmod=D750,F750 --remove-source-files /home/XXXXSERVER_USERXXXX/clone/ /home/XXXXSERVER_USERXXXX && rm -r /home/XXXXSERVER_USERXXXX/clone
   - |
     export HOME="/home/XXXXSERVER_USERXXXX"
-   # sh "${HOME}/installation/Update.sh"
     sh "${HOME}/installation/InstallSoftware.sh"
     sh "${HOME}/db.sh"
 
