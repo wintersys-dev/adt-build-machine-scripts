@@ -101,7 +101,9 @@ runcmd:
  # - [ nala, install, -y, git, network-manager, jq, rsync, cron, zip, unzip, bzip2, gawk, gnupg, golang-go, inotify-tools, ipcalc, ipset,  qrencode, rclone, socat, wireguard, "&" ]
 #  - [ nala, install, -y, git, network-manager, jq, rsync, cron, zip, unzip, bzip2, gawk, gnupg, golang-go, inotify-tools, ipcalc, ipset,  qrencode, rclone, socat, wireguard ]
 
+  - [ nala, install, -y, git ]
 
+  
 
 
 
