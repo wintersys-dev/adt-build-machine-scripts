@@ -81,13 +81,20 @@ write_files:
     path: /home/XXXXSERVER_USERXXXX/.ssh/config
     permissions: '0600'
     defer: true
-  
-  - content: |+
+    
+  - content: |
       Port XXXXSSH_PORTXXXX
     owner: root:root
     path: /etc/ssh/sshd_config.d/99-hardening.conf
     permissions: '0600'
     defer: true
+  
+#  - content: |+
+#      Port XXXXSSH_PORTXXXX
+#    owner: root:root
+#    path: /etc/ssh/sshd_config.d/99-hardening.conf
+#    permissions: '0600'
+#    defer: true
 
 #  - content: |
 #      export LANGUAGE=en_GB.UTF-8
@@ -108,8 +115,8 @@ runcmd:
   - chown -R XXXXSERVER_USERXXXX:root /home/XXXXSERVER_USERXXXX/.ssh
   - cp /etc/ssh/ssh_host_XXXXALGORITHMXXXX_key /home/XXXXSERVER_USERXXXX/.ssh/id_XXXXALGORITHMXXXX_AGILE_DEPLOYMENT_BUILD_KEY_XXXXBUILD_IDENTIFIERXXXX
   - cp /etc/ssh/ssh_host_XXXXALGORITHMXXXX_key.pub /home/XXXXSERVER_USERXXXX/.ssh/id_XXXXALGORITHMXXXX_AGILE_DEPLOYMENT_BUILD_KEY_XXXXBUILD_IDENTIFIERXXXX.pub
-  - [ sh, -c, "systemctl restart ssh || systemctl restart sshd" ]
-  - [ dpkg, --configure, -a, --force-confold ]
+  - [ sh, -c, "systemctl disable --now ssh.socket 2>/dev/null || true; systemctl enable --now ssh.service 2>/dev/null || systemctl restart sshd" ]
+  - [ sh, -c, "DEBIAN_FRONTEND=noninteractive dpkg --configure -a --force-confold" ]
   - [ sh, -c, "DEBIAN_FRONTEND=noninteractive nala install -y git rsync" ]
   - [ sh, -c, "DEBIAN_FRONTEND=noninteractive nala install -y grub-efi-amd64 network-manager || true" ]
   - git clone -b XXXXGIT_BRANCHXXXX --single-branch https://XXXXGIT_PROVIDER_DOMAINXXXX/XXXXINFRASTRUCTURE_REPOSITORY_OWNERXXXX/adt-database-scripts.git /home/XXXXSERVER_USERXXXX/clone
