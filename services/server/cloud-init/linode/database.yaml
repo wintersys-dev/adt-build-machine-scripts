@@ -116,6 +116,7 @@ runcmd:
   - [ sh, -c, "DEBIAN_FRONTEND=noninteractive nala install -y grub-efi-amd64 network-manager || true" ]
   - git clone -b XXXXGIT_BRANCHXXXX --single-branch https://XXXXGIT_PROVIDER_DOMAINXXXX/XXXXINFRASTRUCTURE_REPOSITORY_OWNERXXXX/adt-database-scripts.git /home/XXXXSERVER_USERXXXX/clone
   - rsync -a --chmod=D750,F750 --remove-source-files /home/XXXXSERVER_USERXXXX/clone/ /home/XXXXSERVER_USERXXXX && rm -r /home/XXXXSERVER_USERXXXX/clone
+  - chmod 700 /home/XXXXSERVER_USERXXXX/.ssh && chmod 600 /home/XXXXSERVER_USERXXXX/.ssh/authorized_keys 2>/dev/null || true
   - |
     export HOME="/home/XXXXSERVER_USERXXXX"
     sh "${HOME}/installation/InstallSoftware.sh"
