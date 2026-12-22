@@ -342,13 +342,13 @@ DATASTORECONFIGSTYLE:tool
 
 MARIADB:version:12.3.4
 #MARIADB:tarball
-MARIADB:nala
-#MARIADB:source
+#MARIADB:nala
+MARIADB:source
 
 MYSQL:version:26.10
-MYSQL:tarball
+#MYSQL:tarball
 #MYSQL:nala
-#MYSQL:source
+MYSQL:source
 
 Postgres:version:18
 Postgres:tarball
