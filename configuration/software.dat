@@ -342,18 +342,18 @@ DATASTORECONFIGSTYLE:tool
 
 MARIADB:version:12.3.4
 #MARIADB:tarball
-#MARIADB:nala
-MARIADB:source
+MARIADB:nala
+#MARIADB:source
 
 MYSQL:version:26.10
 #MYSQL:tarball
-#MYSQL:nala
-MYSQL:source
+MYSQL:nala
+#MYSQL:source
 
 Postgres:version:18
 #Postgres:tarball
-#Postgres:nala
-Postgres:source
+Postgres:nala
+#Postgres:source
 
 #---------------------------------------------BUILD-CHAIN------------------------------------------------------------------------------
 BUILDCHAINTYPE:standard
