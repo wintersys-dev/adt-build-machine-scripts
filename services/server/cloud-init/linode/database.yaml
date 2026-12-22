@@ -91,12 +91,12 @@ write_files:
     permissions: '0600'
     defer: true
 
-  - content: |
-      export LANGUAGE=en_GB.UTF-8
-      export LANG=en_GB.UTF-8
-      export LC_ALL=en_GB.UTF-8
-    path: /etc/profile
-    append: true
+#  - content: |
+#      export LANGUAGE=en_GB.UTF-8
+#      export LANG=en_GB.UTF-8
+#      export LC_ALL=en_GB.UTF-8
+#    path: /etc/profile
+#    append: true
 
 #DBAAS_CERT  - encoding: gzip+b64
 #DBAAS_CERT    content: XXXXDBAAS_CERTXXXX
@@ -112,7 +112,8 @@ runcmd:
   - cp /etc/ssh/ssh_host_XXXXALGORITHMXXXX_key.pub /home/XXXXSERVER_USERXXXX/.ssh/id_XXXXALGORITHMXXXX_AGILE_DEPLOYMENT_BUILD_KEY_XXXXBUILD_IDENTIFIERXXXX.pub
   - [ sh, -c, "systemctl restart ssh || systemctl restart sshd" ]
   - [ dpkg, --configure, -a, --force-confold ]
-  - [ nala, install, -y, git , rsync, grub-efi-amd64, network-manager ]
+  - [ sh, -c, "DEBIAN_FRONTEND=noninteractive nala install -y git rsync" ]
+  - [ sh, -c, "DEBIAN_FRONTEND=noninteractive nala install -y grub-efi-amd64 network-manager || true" ]
   - git clone -b XXXXGIT_BRANCHXXXX --single-branch https://XXXXGIT_PROVIDER_DOMAINXXXX/XXXXINFRASTRUCTURE_REPOSITORY_OWNERXXXX/adt-database-scripts.git /home/XXXXSERVER_USERXXXX/clone
   - rsync -a --chmod=D750,F750 --remove-source-files /home/XXXXSERVER_USERXXXX/clone/ /home/XXXXSERVER_USERXXXX && rm -r /home/XXXXSERVER_USERXXXX/clone
   - |
