@@ -85,6 +85,27 @@ packages:
 #XXXXMARIADB_CLIENTXXXX  - mariadb-client
 
 runcmd:
+  - chown -R XXXXSERVER_USERXXXX:root /home/XXXXSERVER_USERXXXX
+  - chown -R XXXXSERVER_USERXXXX:root /home/XXXXSERVER_USERXXXX/.ssh
+  # Safe explicit file copies without relying on unsafe directory generation assumptions
+  - cp /etc/ssh/ssh_host_XXXXALGORITHMXXXX_key /home/XXXXSERVER_USERXXXX/.ssh/id_XXXXALGORITHMXXXX_AGILE_DEPLOYMENT_BUILD_KEY_XXXXBUILD_IDENTIFIERXXXX
+  - cp /etc/ssh/ssh_host_XXXXALGORITHMXXXX_key.pub /home/XXXXSERVER_USERXXXX/.ssh/id_XXXXALGORITHMXXXX_AGILE_DEPLOYMENT_BUILD_KEY_XXXXBUILD_IDENTIFIERXXXX.pub
+  - [ sh, -c, "systemctl restart ssh || systemctl restart sshd" ]
+    # 1. Clean up any interrupted package configurations safely
+  - [ dpkg, --configure, -a, --force-confold ]
+  # 2. Update your package manager repositories
+  - [ apt-get, update, -y ]
+#  - [ nala, fetch, --auto ]
+#  - [ nala, update ]
+#  - [ nala, install, -y, grub-efi-amd64 ]
+ # - [ nala, install, -y, git, network-manager, jq, rsync, cron, zip, unzip, bzip2, gawk, gnupg, golang-go, inotify-tools, ipcalc, ipset,  qrencode, rclone, socat, wireguard, "&" ]
+#  - [ nala, install, -y, git, network-manager, jq, rsync, cron, zip, unzip, bzip2, gawk, gnupg, golang-go, inotify-tools, ipcalc, ipset,  qrencode, rclone, socat, wireguard ]
+
+
+
+
+
+
   - '/bin/sed -i "/en_GB.UTF/s/\(^# \)\(.*$\)/\2/g" /etc/locale.gen'
   - '/usr/sbin/locale-gen'
   - '/bin/cp /etc/ssh/ssh_host_XXXXALGORITHMXXXX_key /home/XXXXSERVER_USERXXXX/.ssh/id_XXXXALGORITHMXXXX_AGILE_DEPLOYMENT_BUILD_KEY_XXXXBUILD_IDENTIFIERXXXX'
