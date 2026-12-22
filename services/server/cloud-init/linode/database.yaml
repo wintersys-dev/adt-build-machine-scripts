@@ -33,43 +33,77 @@ manage_etc_hosts: true
 keyboard:
   layout: gb
 
+bootcmd:
+  - mkdir -p /home/XXXXSERVER_USERXXXX/runtime
+  - mkdir -p /home/XXXXSERVER_USERXXXX/.ssh
+  - chown -R 1000:1000 /home/XXXXSERVER_USERXXXX 
+  - DEBIAN_FRONTEND=noninteractive apt-get update -y
+  - DEBIAN_FRONTEND=noninteractive apt-get install -y nala
+
+
 write_files:
-- encoding: b64
-  content: XXXXDATABASE_CONFIGURATIONXXXX
-  owner: root:root
-  path: /home/XXXXSERVER_USERXXXX/.ssh/database_configuration_settings.dat.gz
-  permissions: '0644'
-- encoding: b64
-  content: XXXXBUILDSTYLES_SETTINGSXXXX
-  owner: root:root
-  path: /home/XXXXSERVER_USERXXXX/.ssh/software.dat.gz
-  permissions: '0644'
-- encoding: b64
-  content: XXXXFIREWALL_PORT_SETTINGSXXXX
-  owner: root:root
-  path: /home/XXXXSERVER_USERXXXX/.ssh/firewall.dat.gz
-  permissions: '0644'
-#DBAAS_CERT- encoding: b64
-#DBAAS_CERT  content: XXXXDBAAS_CERTXXXX
-#DBAAS_CERT  owner: root:root
-#DBAAS_CERT  path: /home/XXXXSERVER_USERXXXX/.ssh/DBaaS_CERT.gz
-#DBAAS_CERT  permissions: '0644'
-- content: /home/XXXXSERVER_USERXXXX
-  owner: root:root
-  path: /home/homedir.dat
-  permissions: '0644'
-- content: |
-    ClientAliveInterval 60
-    ClientAliveCountMax 2
-  path: /home/XXXXSERVER_USERXXXX/.ssh/config
-  owner: 'root:root'
-  permissions: '0600'
+  - encoding: gzip+b64
+    content: XXXXDATABASE_CONFIGURATIONXXXX
+    owner: XXXXSERVER_USERXXXX:root
+    path: /home/XXXXSERVER_USERXXXX/runtime/database_configuration_settings.dat
+    permissions: '0640'
+    defer: true
+
+  - encoding: gzip+b64
+    content: XXXXBUILDSTYLES_SETTINGSXXXX
+    owner: XXXXSERVER_USERXXXX:root
+    path: /home/XXXXSERVER_USERXXXX/runtime/software.dat
+    permissions: '0640'
+    defer: true
+
+  - encoding: gzip+b64
+    content: XXXXFIREWALL_PORT_SETTINGSXXXX
+    owner: XXXXSERVER_USERXXXX:root
+    path: /home/XXXXSERVER_USERXXXX/runtime/firewall.dat
+    permissions: '0640'
+    defer: true
+
+  - encoding: gzip+b64
+    content: XXXXAPPLICATION_SETTINGSXXXX
+    owner: XXXXSERVER_USERXXXX:root
+    path: /home/XXXXSERVER_USERXXXX/runtime/application.dat
+    permissions: '0640'
+    defer: true
+
+  - content: /home/XXXXSERVER_USERXXXX
+    owner: root:root
+    path: /home/homedir.dat
+    permissions: '0644'
+    defer: true
+
+  - content: |
+      ClientAliveInterval 60
+      ClientAliveCountMax 2
+    owner: XXXXSERVER_USERXXXX:root
+    path: /home/XXXXSERVER_USERXXXX/.ssh/config
+    permissions: '0600'
+    defer: true
+  
+  - content: |+
+      Port XXXXSSH_PORTXXXX
+    owner: root:root
+    path: /etc/ssh/sshd_config.d/99-hardening.conf
+    permissions: '0600'
+    defer: true
+
 - content: | 
     export LANGUAGE=en_GB.UTF-8
     export LANG=en_GB.UTF-8
     export LC_ALL=en_GB.UTF-8
   path: /etc/profile
   append: true
+
+#DBAAS_CERT  - encoding: gzip+b64
+#DBAAS_CERT    content: XXXXDBAAS_CERTXXXX
+#DBAAS_CERT    owner: root:root
+#DBAAS_CERT    path: /home/XXXXSERVER_USERXXXX/runtime/DBaaS_CERT
+#DBAAS_CERT    permissions: '0644'
+#DBAAS_CERT    defer: true
 
 
 runcmd:
@@ -79,13 +113,12 @@ runcmd:
   - cp /etc/ssh/ssh_host_XXXXALGORITHMXXXX_key.pub /home/XXXXSERVER_USERXXXX/.ssh/id_XXXXALGORITHMXXXX_AGILE_DEPLOYMENT_BUILD_KEY_XXXXBUILD_IDENTIFIERXXXX.pub
   - [ sh, -c, "systemctl restart ssh || systemctl restart sshd" ]
   - [ dpkg, --configure, -a, --force-confold ]
-  - [ apt-get, update, -y ]
   - [ nala, install, -y, git ]
   - git clone -b XXXXGIT_BRANCHXXXX --single-branch https://XXXXGIT_PROVIDER_DOMAINXXXX/XXXXINFRASTRUCTURE_REPOSITORY_OWNERXXXX/adt-database-scripts.git /home/XXXXSERVER_USERXXXX/clone
   - rsync -a --chmod=D750,F750 --remove-source-files /home/XXXXSERVER_USERXXXX/clone/ /home/XXXXSERVER_USERXXXX && rm -r /home/XXXXSERVER_USERXXXX/clone
   - |
     export HOME="/home/XXXXSERVER_USERXXXX"
-    sh "${HOME}/installation/Update.sh"
+   # sh "${HOME}/installation/Update.sh"
     sh "${HOME}/installation/InstallSoftware.sh"
     sh "${HOME}/db.sh"
 
