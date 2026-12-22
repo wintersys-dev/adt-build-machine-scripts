@@ -1,12 +1,12 @@
 #!/bin/sh
-#: Name:        InstallCoreSoftware.sh
+#: Name:        InstallSoftware.sh
 #: Purpose:     This will install all software on the build machine. If you add new software that
 #: Author:      Peter Winter
 #: Date:        16/12/2026 
 #: Version:     1.0
 #:
-#: Usage:       InstallCoreSoftware.sh [options]
-#:              InstallCoreSoftware.sh [-h|--help]
+#: Usage:       InstallSoftware.sh [options]
+#:              InstallSoftware.sh [-h|--help]
 ###################################################################################
 # License Agreement:
 # This file is part of The Wintersys Agile Deployment Toolkit.
