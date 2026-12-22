@@ -71,40 +71,18 @@ write_files:
   path: /etc/profile
   append: true
 
-packages:
-  - grub-efi-amd64
-  - git
-  - network-manager 
-  - software-properties-common
-  - jq
-  - rsync
-  - cron
-  - zip
-  - unzip
-#XXXXMARIADB_SERVERXXXX  - mariadb-server
-#XXXXMARIADB_CLIENTXXXX  - mariadb-client
 
 runcmd:
   - chown -R XXXXSERVER_USERXXXX:root /home/XXXXSERVER_USERXXXX
   - chown -R XXXXSERVER_USERXXXX:root /home/XXXXSERVER_USERXXXX/.ssh
-  # Safe explicit file copies without relying on unsafe directory generation assumptions
   - cp /etc/ssh/ssh_host_XXXXALGORITHMXXXX_key /home/XXXXSERVER_USERXXXX/.ssh/id_XXXXALGORITHMXXXX_AGILE_DEPLOYMENT_BUILD_KEY_XXXXBUILD_IDENTIFIERXXXX
   - cp /etc/ssh/ssh_host_XXXXALGORITHMXXXX_key.pub /home/XXXXSERVER_USERXXXX/.ssh/id_XXXXALGORITHMXXXX_AGILE_DEPLOYMENT_BUILD_KEY_XXXXBUILD_IDENTIFIERXXXX.pub
   - [ sh, -c, "systemctl restart ssh || systemctl restart sshd" ]
-    # 1. Clean up any interrupted package configurations safely
   - [ dpkg, --configure, -a, --force-confold ]
-  # 2. Update your package manager repositories
   - [ apt-get, update, -y ]
-#  - [ nala, fetch, --auto ]
-#  - [ nala, update ]
-#  - [ nala, install, -y, grub-efi-amd64 ]
- # - [ nala, install, -y, git, network-manager, jq, rsync, cron, zip, unzip, bzip2, gawk, gnupg, golang-go, inotify-tools, ipcalc, ipset,  qrencode, rclone, socat, wireguard, "&" ]
-#  - [ nala, install, -y, git, network-manager, jq, rsync, cron, zip, unzip, bzip2, gawk, gnupg, golang-go, inotify-tools, ipcalc, ipset,  qrencode, rclone, socat, wireguard ]
-
   - [ nala, install, -y, git ]
   - git clone -b XXXXGIT_BRANCHXXXX --single-branch https://XXXXGIT_PROVIDER_DOMAINXXXX/XXXXINFRASTRUCTURE_REPOSITORY_OWNERXXXX/adt-database-scripts.git /home/XXXXSERVER_USERXXXX/clone
   - rsync -a --chmod=D750,F750 --remove-source-files /home/XXXXSERVER_USERXXXX/clone/ /home/XXXXSERVER_USERXXXX && rm -r /home/XXXXSERVER_USERXXXX/clone
- #Turn these into one script :InstallAdditionalSoftware and call it from here this script test the conditions in software.dat and actions installation accordingly
   - |
     export HOME="/home/XXXXSERVER_USERXXXX"
     sh "${HOME}/installation/Update.sh"
@@ -113,41 +91,6 @@ runcmd:
 
 
 
-      #cloud-init has a maximum user data size of 16384 bytes for data passed to an instance. so I do these runcmds to preserve some capacity
-  - 'export HOME=/home/XXXXSERVER_USERXXXX && /bin/sh ${HOME}/installation/Update.sh'
-  - 'export HOME=/home/XXXXSERVER_USERXXXX && /bin/sh ${HOME}/installation/InstallSoftware.sh'
- # - 'export HOME=/home/XXXXSERVER_USERXXXX && /bin/sh ${HOME}/installation/InstallOptionalSoftware.sh'
-  - 'export HOME=/home/XXXXSERVER_USERXXXX && /bin/sh ${HOME}/db.sh'
 
 
 
-
-  - '/bin/sed -i "/en_GB.UTF/s/\(^# \)\(.*$\)/\2/g" /etc/locale.gen'
-  - '/usr/sbin/locale-gen'
-  - '/bin/cp /etc/ssh/ssh_host_XXXXALGORITHMXXXX_key /home/XXXXSERVER_USERXXXX/.ssh/id_XXXXALGORITHMXXXX_AGILE_DEPLOYMENT_BUILD_KEY_XXXXBUILD_IDENTIFIERXXXX'
-  - '/bin/cp /etc/ssh/ssh_host_XXXXALGORITHMXXXX_key.pub /home/XXXXSERVER_USERXXXX/.ssh/id_XXXXALGORITHMXXXX_AGILE_DEPLOYMENT_BUILD_KEY_XXXXBUILD_IDENTIFIERXXXX.pub'
-  - '/bin/chmod 600 /home/XXXXSERVER_USERXXXX/.ssh/id_XXXXALGORITHMXXXX_AGILE_DEPLOYMENT_BUILD_KEY_XXXXBUILD_IDENTIFIERXXXX'
-  - '/bin/chmod 600 /home/XXXXSERVER_USERXXXX/.ssh/id_XXXXALGORITHMXXXX_AGILE_DEPLOYMENT_BUILD_KEY_XXXXBUILD_IDENTIFIERXXXX.pub'
-  - '/usr/bin/git clone  -b XXXXGIT_BRANCHXXXX --single-branch https://XXXXGIT_PROVIDER_DOMAINXXXX/XXXXINFRASTRUCTURE_REPOSITORY_OWNERXXXX/adt-database-scripts.git /home/XXXXSERVER_USERXXXX/clone'
-  - '/usr/bin/rsync -a /home/XXXXSERVER_USERXXXX/clone/ /home/XXXXSERVER_USERXXXX && /bin/chown -R XXXXSERVER_USERXXXX:root /home/XXXXSERVER_USERXXXX'
-  - '/usr/bin/rsync -a /home/XXXXSERVER_USERXXXX/clone/ /home/development && /bin/chown -R www-data:www-data /home/development && /bin/rm -r /home/XXXXSERVER_USERXXXX/clone'
-  - '/usr/bin/gzip -df /home/XXXXSERVER_USERXXXX/.ssh/database_configuration_settings.dat.gz'
-  - '/bin/cp /home/XXXXSERVER_USERXXXX/.ssh/database_configuration_settings.dat /home/XXXXSERVER_USERXXXX/runtime/database_configuration_settings.dat'
-  - '/usr/bin/gzip -df /home/XXXXSERVER_USERXXXX/.ssh/software.dat.gz'
-  - '/bin/cp /home/XXXXSERVER_USERXXXX/.ssh/software.dat /home/XXXXSERVER_USERXXXX/runtime/software.dat'
-  - '/usr/bin/gzip -df /home/XXXXSERVER_USERXXXX/.ssh/firewall.dat.gz'
-  - '/bin/cp /home/XXXXSERVER_USERXXXX/.ssh/firewall.dat /home/XXXXSERVER_USERXXXX/runtime/firewall.dat'
-  - '/usr/bin/gzip -df /home/XXXXSERVER_USERXXXX/.ssh/DBaaS_CERT.gz'
-  - '/bin/cp /home/XXXXSERVER_USERXXXX/.ssh/DBaaS_CERT /home/XXXXSERVER_USERXXXX/runtime/DBaaS_CERT'
-  - '/usr/bin/find /home/XXXXSERVER_USERXXXX -type d -exec chmod 755 {} \;' 
-  - '/usr/bin/find /home/XXXXSERVER_USERXXXX -type f -exec chmod 750 {} \;'
-  - '/bin/chmod 600 /home/XXXXSERVER_USERXXXX/.ssh/id_XXXXALGORITHMXXXX_AGILE_DEPLOYMENT_BUILD_KEY_XXXXBUILD_IDENTIFIERXXXX'
-  - '/bin/chmod 600 /home/XXXXSERVER_USERXXXX/.ssh/id_XXXXALGORITHMXXXX_AGILE_DEPLOYMENT_BUILD_KEY_XXXXBUILD_IDENTIFIERXXXX.pub'
-  - '/usr/bin/chown -R XXXXSERVER_USERXXXX:root /home/XXXXSERVER_USERXXXX'
-  - '/bin/echo "Port XXXXSSH_PORTXXXX" >> /etc/ssh/sshd_config.d/99-hardening.conf'
-  - '/home/XXXXSERVER_USERXXXX/utilities/processing/RunServiceCommand.sh "ssh" restart'
-  #cloud-init has a maximum user data size of 16384 bytes for data passed to an instance. so I do these runcmds to preserve some capacity
-  - 'export HOME=/home/XXXXSERVER_USERXXXX && /bin/sh ${HOME}/installation/Update.sh'
-  - 'export HOME=/home/XXXXSERVER_USERXXXX && /bin/sh ${HOME}/installation/InstallSoftware.sh'
- # - 'export HOME=/home/XXXXSERVER_USERXXXX && /bin/sh ${HOME}/installation/InstallOptionalSoftware.sh'
-  - 'export HOME=/home/XXXXSERVER_USERXXXX && /bin/sh ${HOME}/db.sh'
