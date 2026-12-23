@@ -117,8 +117,6 @@ runcmd:
   - |
     export HOME="/home/XXXXSERVER_USERXXXX"
     sh "${HOME}/installation/InstallSoftware.sh"
-#    sh "${HOME}/installation/InstallApplicationLanguage.sh"
-#    sh "${HOME}/installation/InstallWebserver.sh"
     sh "${HOME}/ws.sh"
 #  - |
 #    export HOME="/home/XXXXSERVER_USERXXXX"
