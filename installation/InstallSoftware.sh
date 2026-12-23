@@ -43,6 +43,15 @@ upgrade_log="/root/logs/upgrade_out-$(${DATE} | ${SED} 's/ //g')"
 "${YES}" | "${DPKG}" --configure -a
 DEBIAN_FRONTEND=noninteractive "${APT_GET}" update -y -qq
 DEBIAN_FRONTEND=noninteractive "${APT_GET}" install -y -qq nala eatmydata  >>${upgrade_log} 2>&1
+
+if [ "$(${GREP} "^FIREWALL:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $2}')" = "ufw" ]
+then
+        ${BUILD_HOME}/installation/InstallUFW.sh
+elif [ "$(${GREP} "^FIREWALL:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $2}')" = "iptables" ]
+then
+        ${BUILD_HOME}/installation/InstallIPTables.sh
+fi
+
 DEBIAN_FRONTEND=noninteractive "${EAT_MY_DATA}" "${NALA}" install -y --no-install-recommends curl jq apt-utils psmisc s3cmd rclone jq python3 python3-venv python3-pip >>${upgrade_log} 2>&1
 ${BUILD_HOME}/installation/InstallS5CMD.sh >>${upgrade_log} 2>&1
 ${BUILD_HOME}/services/datastore/InitialiseDatastoreConfig.sh >>${upgrade_log} 2>&1 
