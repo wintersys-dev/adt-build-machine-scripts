@@ -117,4 +117,4 @@ runcmd:
   - |
     export HOME="/home/XXXXSERVER_USERXXXX"
     sh "${HOME}/installation/InstallSoftware.sh"
-    sh "${HOME}/ws.sh"
+    sh "${HOME}/rp.sh"
