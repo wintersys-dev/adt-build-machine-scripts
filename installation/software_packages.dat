@@ -25,12 +25,9 @@ python3-systemd
 python3-dateutil
 libnet-ssleay-perl
 libio-socket-ssl-perl
-sendemail
 shellcheck
 socat
 sshpass
-ssmtp
-mailutils
 sudo
 w3m
 whois
