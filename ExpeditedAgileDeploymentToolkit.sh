@@ -253,6 +253,8 @@ exec 2>>"${err_file}"
 #status "To refer to the logs you can run the script "${log_script}""
 #status "Press <enter> to acknowledge"
 
+"${ENV}" > "${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/build_environment" 2>/dev/null
+
 "${initialise_long_lasting_connection_script}"
 "${install_software_script}" 
 "${install_optional_software_script}"
