@@ -47,9 +47,9 @@ then
   ${BUILD_HOME}/installation/InstallFail2Ban.sh
 fi
 
-if [ "$(${GREP} "^FIREWALL:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $2}')" = "iptables" ]
-then
-  ${BUILD_HOME}/installation/InstallIPTables.sh
-fi
+#if [ "$(${GREP} "^FIREWALL:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $2}')" = "iptables" ]
+#then
+#  ${BUILD_HOME}/installation/InstallIPTables.sh
+#fi
 
 #${BUILD_HOME}/installation/InstallS5CMD.sh
