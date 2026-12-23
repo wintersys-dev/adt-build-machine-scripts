@@ -32,17 +32,17 @@ then
         exit 0
 fi
 
-if [ "$(${GREP} "^SSLCERTCLIENT:*" ${BUILD_HOME}/configuration/software.dat | ${GREP} SSLCERTCLIENT:acme)" != "" ]
+if [ "$(${GREP} "^SSLCERTCLIENT:acme*" ${BUILD_HOME}/configuration/software.dat)" != "" ]
 then
   ${BUILD_HOME}/installation/InstallAcme.sh
-elif [ "$(${GREP} "^SSLCERTCLIENT:*" ${BUILD_HOME}/configuration/software.dat | ${GREP} SSLCERTCLIENT:lego)" != "" ]
+elif [ "$(${GREP} "^SSLCERTCLIENT:lego*" ${BUILD_HOME}/configuration/software.dat)" != "" ]
 then
   ${BUILD_HOME}/installation/InstallLego.sh
 fi
 
 ${BUILD_HOME}/installation/InstallCloudhostTool.sh
 
-if [ "$(${GREP} "^FAIL2BAN:*" ${BUILD_HOME}/configuration/software.dat | ${GREP} active)" != "" ]
+if [ "$(${GREP} "^FAIL2BAN:active" ${BUILD_HOME}/configuration/software.dat)" != "" ]
 then
   ${BUILD_HOME}/installation/InstallFail2Ban.sh
 fi
