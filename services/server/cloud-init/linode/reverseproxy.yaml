@@ -62,7 +62,7 @@ write_files:
     defer: true
 
   - encoding: gzip+b64
-    content: XXXXWEBSERVER_CONFIGURATIONXXXX
+    content: XXXXREVERSEPROXY_CONFIGURATIONXXXX
     owner: XXXXSERVER_USERXXXX:root
     path: /home/XXXXSERVER_USERXXXX/runtime/webserver_configuration_settings.dat
     permissions: '0640'
