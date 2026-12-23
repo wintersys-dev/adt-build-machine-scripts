@@ -6,10 +6,10 @@
 #In other words, we don't selectively install base software packages, we simply install them all
 
 ca-certificates
-clamav
-clamav-daemon
-clamav-freshclam
-clamdscan
+#clamav
+#clamav-daemon
+#clamav-freshclam
+#clamdscan
 cron
 curl
 #snapd
@@ -34,3 +34,4 @@ mailutils
 sudo
 w3m
 whois
+network-manager
