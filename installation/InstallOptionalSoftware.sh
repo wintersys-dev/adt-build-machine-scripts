@@ -47,6 +47,14 @@ then
   ${BUILD_HOME}/installation/InstallFail2Ban.sh
 fi
 
+if [ "$(${GREP} "^EMAILUTIL:sendemail'" ${BUILD_HOME}/configuration/software.dat)" != "" ]
+then
+        "${nala_wrapper}" install -y --no-install-recommends sendemail libnet-ssleay-perl libio-socket-ssl-perl
+elif [ "$(${GREP} "^EMAILUTIL:ssmtp'" ${BUILD_HOME}/configuration/software.dat)" != "" ]
+then
+        "${nala_wrapper}" install -y --no-install-recommends msmtp msmtp-mta mailutils
+fi
+
 #if [ "$(${GREP} "^FIREWALL:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $2}')" = "iptables" ]
 #then
 #  ${BUILD_HOME}/installation/InstallIPTables.sh
