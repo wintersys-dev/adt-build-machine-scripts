@@ -2,6 +2,29 @@ Optimise and secure nginx apache and lighttpd and review all the new scripts and
 support reverse proxy (requires reverse_proxy.conf along with multiple backends) needs to be for nginx lighttpd and apache
 do a runthrough of the authenticator setup
 
+abstract the stuff that is hardcoded into the apache lighttpd and nginx Install scripts into snippet files and hold those snippet files in
+a config repository and copy them in-place as part of the build. Can hold default snippets in the repository in case there is no config
+override but if there is a config override, overwrite the defaults with the values in the  config repository
+
+# Main Toolkit Repo (upstream, never forked by users)
+${HOME}/installation/
+├── apache/
+│   ├── InstallApache.sh
+│   ├── apps/joomla.conf
+│   ├── snippets/ssl-hardened.conf
+│   └── vhosts/default-ssl.conf
+├── nginx/
+└── lighttpd/
+
+# User's Forked Config Repo (cloned during build, e.g. to ${HOME}/user-config/)
+${HOME}/user-config/
+└── apache/
+    ├── snippets/
+    │   └── ssl-hardened.conf       # Overrides main repo's ssl-hardened.conf
+    └── apps/
+        └── joomla.conf             # Overrides main repo's joomla.conf
+
+
 take a week or so to do a complete test and review of everything we have done recently including database installations webserver installations and api and cli updates
 
 run all the tests again and use ubuntu for the servers
