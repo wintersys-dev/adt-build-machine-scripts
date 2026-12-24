@@ -25,6 +25,15 @@ ${HOME}/user-config/
         └── joomla.conf             # Overrides main repo's joomla.conf
 
 
+the snippet directory  in the config repo should be completely rsynced into the directory structure so that the user 
+can add any snippets they want would need to make some code mods
+
+IncludeOptional /etc/apache2/snippets/vhost/*.conf
+
+IncludeOptional /etc/apache2/snippets/global/*.conf
+
+----------------------------
+
 take a week or so to do a complete test and review of everything we have done recently including database installations webserver installations and api and cli updates
 
 run all the tests again and use ubuntu for the servers
