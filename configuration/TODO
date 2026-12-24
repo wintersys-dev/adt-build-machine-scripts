@@ -1,4 +1,8 @@
-Tuesday
+Optimise and secure nginx apache and lighttpd and review all the new scripts and tidy them up with headers and so on
+support reverse proxy (requires reverse_proxy.conf along with multiple backends) needs to be for nginx lighttpd and apache
+do a runthrough of the authenticator setup
+
+take a week or so to do a complete test and review of everything we have done recently including database installations webserver installations and api and cli updates
 
 run all the tests again and use ubuntu for the servers
 deploy mariadb self managed baseline
