@@ -1,8 +1,26 @@
+4 - 6 months work - have all the install scripts refactored with config files in the config repository for each class of use
+and test it all thoroughly and retest all of the different additions I have made over the past few weeks. Put in callbacks
+on the cloud-init scripts which give 4 states initialising, installing, configuring and complete/failed also rework the
+ExpeditedAgileDeploymentToolkit should be able to perform all the initialisation stuff up front and there should be several states as well
+such as initialising, verifying, building, finalising and complete/failed. Rework the Build scripts so that they use an initial build profile file
+from the config repository which defines how many webservers to deploy how many autoscalers to deploy by whether a database VPS is needed how many reverse 
+proxies to install and how many authenticators are needed. This profile can be simply applied or referenced when building out the initial machine
+orchestration. There then needs to be another setting which can be changed in the configuration repository where we simply do a get contents from git
+every few seconds to find out how many autoscaled webservers are currently required. This is the simplest setup for all of this that I can think of.
+
+When all that is done consider snapshots and laptop repository that allows us to provision our build machine using the API rather than messing about with
+the GUI system. The configuration repository when used fully will contain the template but the security relevant values must be treated separately and 
+provided on the command line or through the cloud-init script. 
+
 Optimise and secure nginx apache and lighttpd and review all the new scripts and tidy them up with headers and so on
 support reverse proxy (requires reverse_proxy.conf along with multiple backends) needs to be for nginx lighttpd and apache
 do a runthrough of the authenticator setup
 
-abstract the stuff that is hardcoded into the apache lighttpd and nginx Install scripts into snippet files and hold those snippet files in
+can put all the config files into a config repository and install them as part of the build process.
+
+Not yet—right now your database orchestrators (InstallMariaDB.sh, InstallMySQLServer.sh, and InstallPostgres.sh) have the build flags abstracted into *_cmake.manifest / postgresql_configure.manifest, while the runtime database server configs (my.cnf, 99-provisioning.cnf, postgresql.conf, pg_hba.conf) are still generated via inline cat <<EOF heredocs inside configure_software().
+
+abstract the stuff that is hardcoded into the apache lighttpd and nginx and the database orchestrators as well Install scripts into snippet files and hold those snippet files in
 a config repository and copy them in-place as part of the build. Can hold default snippets in the repository in case there is no config
 override but if there is a config override, overwrite the defaults with the values in the  config repository
 
