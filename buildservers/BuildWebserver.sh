@@ -255,7 +255,7 @@ do
 		while [ "${alive}" != "WEBSERVER_READY" ] && [ "${count}" -lt "${probe_attempts}" ]
 		do
 			count="$((count + 1))"
-			"${SLEEP}" 2
+			"${SLEEP}" 60
 			if ${SSH} -q -p "${SSH_PORT}" -i "${BUILD_KEY}" ${OPTIONS} "${SERVER_USER}@${ws_active_ip}" "/usr/bin/test -f /home/${SERVER_USER}/runtime/WEBSERVER_READY"
 			then
 				alive="WEBSERVER_READY"
