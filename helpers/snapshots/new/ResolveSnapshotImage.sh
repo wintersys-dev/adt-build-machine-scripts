@@ -3,16 +3,18 @@
 #: Purpose:     CLI-free resolver for provider-native Image/Template IDs across Linode, Exoscale, DO & Vultr
 #: Author:      Peter Winter
 #: Date:        27/12/2026
-#: Version:     2.0
+#: Version:     2.1
 set -eu
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 TRANSFER_SCRIPT="${SCRIPT_DIR}/TransferSnapshot.sh"
 
+. "${SCRIPT_DIR}/prompt_credentials.sh"
+
 PROVIDER=""
 SNAPSHOT_NAME=""
 REGION=""
-DATASTORE_BUCKET=""
+DATASTORE_BUCKET="${DATASTORE_BUCKET:-}"
 DATASTORE_ENDPOINT="${DATASTORE_ENDPOINT:-}"
 
 die() { "${PRINTF:-printf}" "ERROR: %s\n" "$*" >&2; exit 1; }
@@ -29,6 +31,9 @@ while [ "$#" -gt 0 ]; do
 done
 
 [ -n "${PROVIDER}" ] && [ -n "${SNAPSHOT_NAME}" ] || die "--provider and --name are required"
+case "${PROVIDER}" in linode|exoscale|digitalocean|vultr) ;; *) die "Unsupported provider: ${PROVIDER}" ;; esac
+
+ensure_provider_credentials "${PROVIDER}" 0
 
 lookup_existing_id() {
 	PROTO="https://"
@@ -67,18 +72,17 @@ if [ -n "${EXISTING_ID}" ]; then
 	exit 0
 fi
 
-[ -n "${DATASTORE_BUCKET}" ] || die "Snapshot '${SNAPSHOT_NAME}' not found on ${PROVIDER} and --datastore-bucket not set"
+export DATASTORE_BUCKET DATASTORE_ENDPOINT
+ensure_provider_credentials "${PROVIDER}" 1
+ensure_datastore_credentials
 
-ENDPOINT_ARG=""
-[ -n "${DATASTORE_ENDPOINT}" ] && ENDPOINT_ARG="--datastore-endpoint ${DATASTORE_ENDPOINT}"
-
-# shellcheck disable=SC2086
 exec "${TRANSFER_SCRIPT}" \
 	--from-datastore \
 	--datastore-bucket "${DATASTORE_BUCKET}" \
-	${ENDPOINT_ARG} \
+	--datastore-endpoint "${DATASTORE_ENDPOINT}" \
 	--target "${PROVIDER}" \
 	--region "${REGION}" \
 	--name "${SNAPSHOT_NAME}" \
 	--print-image-id
+
 
