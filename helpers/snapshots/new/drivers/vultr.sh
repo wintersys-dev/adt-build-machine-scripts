@@ -54,7 +54,7 @@ driver_import_qcow2() {
 
 	log "Staging ${OBJ_KEY} to Vultr Object Storage (${OBJ_BUCKET})"
 	aws --endpoint-url "${OBJ_EP}" s3 mb "s3://${OBJ_BUCKET}" >/dev/null 2>&1 || true
-	aws --endpoint-url "${OBJ_EP}" s3 cp "${IN_QCOW2}" "s3://${OBJ_BUCKET}/${OBJ_KEY}" --acl public-read \
+	aws --endpoint-url "${OBJ_EP}" s3 cp "${IN_QCOW2}" "s3://${OBJ_BUCKET}/${OBJ_KEY}" --acl public-read >/dev/null \
 		|| die "Failed to upload QCOW2 to Vultr Object Storage"
 
 	SNAP_URL="${PROTO}${OBJ_BUCKET}.${CLUSTER_HOST}/${OBJ_KEY}"
@@ -73,4 +73,6 @@ driver_import_qcow2() {
 	done
 
 	aws --endpoint-url "${OBJ_EP}" s3 rm "s3://${OBJ_BUCKET}/${OBJ_KEY}" >/dev/null 2>&1 || true
+	"${PRINTF:-printf}" '%s\n' "${SNAP_ID}"
 }
+
