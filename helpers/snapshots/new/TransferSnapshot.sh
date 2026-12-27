@@ -3,7 +3,12 @@
 #: Purpose:     Provider-agnostic golden image exporter & importer across Linode, Exoscale, DigitalOcean & Vultr
 #: Author:      Peter Winter
 #: Date:        27/12/2026
-#: Version:     2.1
+#: Version:     2.2
+#:
+#: Usage:
+#:   TransferSnapshot.sh --source PROVIDER --instance-id ID --to-datastore --name NAME [OPTIONS]
+#:   TransferSnapshot.sh --from-datastore --target PROVIDER --region REGION --name NAME [OPTIONS]
+#:   TransferSnapshot.sh --source PROVIDER --instance-id ID --target PROVIDER --region REGION --name NAME [OPTIONS]
 set -eu
 umask 022
 
@@ -38,6 +43,7 @@ STAGE_BUCKET="${STAGE_BUCKET:-wintersys-snapshots}"
 DATASTORE_BUCKET="${DATASTORE_BUCKET:-}"
 DATASTORE_ENDPOINT="${DATASTORE_ENDPOINT:-}"
 FROM_DATASTORE=0
+TO_DATASTORE=0
 PRINT_IMAGE_ID=0
 SKIP_GENERALISE=0
 WORK_DIR="/var/tmp/snapshot-xfer-$$"
@@ -64,26 +70,34 @@ while [ "$#" -gt 0 ]; do
 		--datastore-bucket)   [ "$#" -ge 2 ] || die "Missing datastore-bucket"; DATASTORE_BUCKET="$2"; shift 2 ;;
 		--datastore-endpoint) [ "$#" -ge 2 ] || die "Missing datastore-endpoint"; DATASTORE_ENDPOINT="$2"; shift 2 ;;
 		--from-datastore)     FROM_DATASTORE=1; shift 1 ;;
+		--to-datastore)       TO_DATASTORE=1; shift 1 ;;
 		--print-image-id)     PRINT_IMAGE_ID=1; shift 1 ;;
 		--skip-generalise)    SKIP_GENERALISE=1; shift 1 ;;
 		*)                    die "Unknown argument: $1" ;;
 	esac
 done
 
-[ -n "${DST_PROVIDER}" ] && [ -n "${SNAPSHOT_NAME}" ] || die "--target and --name are required"
+[ -n "${SNAPSHOT_NAME}" ] || die "--name is required"
+[ "${FROM_DATASTORE}" -eq 1 ] && [ "${TO_DATASTORE}" -eq 1 ] && die "--from-datastore and --to-datastore cannot be used together"
+
 if [ "${FROM_DATASTORE}" -eq 0 ]; then
 	[ -n "${SRC_PROVIDER}" ] && [ -n "${INSTANCE_ID}" ] || die "--source and --instance-id are required unless --from-datastore is set"
 	case "${SRC_PROVIDER}" in linode|exoscale|digitalocean|vultr) ;; *) die "Unsupported source provider: ${SRC_PROVIDER}" ;; esac
 	[ -r "${DRIVER_DIR}/${SRC_PROVIDER}.sh" ] || die "Missing source driver: ${DRIVER_DIR}/${SRC_PROVIDER}.sh"
 	ensure_provider_credentials "${SRC_PROVIDER}" 0
-else
+fi
+
+if [ "${TO_DATASTORE}" -eq 0 ]; then
+	[ -n "${DST_PROVIDER}" ] || die "--target is required unless --to-datastore is set"
+	case "${DST_PROVIDER}" in linode|exoscale|digitalocean|vultr) ;; *) die "Unsupported target provider: ${DST_PROVIDER}" ;; esac
+	[ -r "${DRIVER_DIR}/${DST_PROVIDER}.sh" ] || die "Missing target driver: ${DRIVER_DIR}/${DST_PROVIDER}.sh"
+	ensure_provider_credentials "${DST_PROVIDER}" 1
+fi
+
+if [ "${FROM_DATASTORE}" -eq 1 ] || [ "${TO_DATASTORE}" -eq 1 ]; then
 	export DATASTORE_BUCKET DATASTORE_ENDPOINT
 	ensure_datastore_credentials
 fi
-
-case "${DST_PROVIDER}" in linode|exoscale|digitalocean|vultr) ;; *) die "Unsupported target provider: ${DST_PROVIDER}" ;; esac
-[ -r "${DRIVER_DIR}/${DST_PROVIDER}.sh" ] || die "Missing target driver: ${DRIVER_DIR}/${DST_PROVIDER}.sh"
-ensure_provider_credentials "${DST_PROVIDER}" 1
 
 for CMD in curl jq openssl qemu-img sha256sum gzip; do
 	command -v "${CMD}" >/dev/null 2>&1 || die "Missing core dependency: ${CMD}"
@@ -94,11 +108,12 @@ trap 'exit 1' HUP INT TERM
 "${MKDIR:-mkdir}" -p "${WORK_DIR}" && "${CHMOD:-chmod}" 700 "${WORK_DIR}"
 
 QCOW_PATH="${WORK_DIR}/${SNAPSHOT_NAME}.qcow2"
+DS_HOST="${DATASTORE_ENDPOINT#https://}"
+DS_HOST="${DS_HOST#http://}"
+DS_URI="/${DATASTORE_BUCKET}/${SNAPSHOT_NAME}.qcow2"
 
+# Phase 1: Acquire canonical QCOW2 (either from Datastore or by exporting from Source Provider)
 if [ "${FROM_DATASTORE}" -eq 1 ]; then
-	DS_HOST="${DATASTORE_ENDPOINT#https://}"
-	DS_HOST="${DS_HOST#http://}"
-	DS_URI="/${DATASTORE_BUCKET}/${SNAPSHOT_NAME}.qcow2"
 	log "Downloading ${SNAPSHOT_NAME}.qcow2 from datastore (${DS_HOST}${DS_URI})"
 	s3_sigv4_request GET "${DS_HOST}" "${DS_URI}" "${DATASTORE_REGION:-us-east-1}" \
 		"${DATASTORE_ACCESS_KEY}" "${DATASTORE_SECRET_KEY}" "${QCOW_PATH}" \
@@ -124,6 +139,22 @@ fi
 QCOW_SHA256="$(sha256sum "${QCOW_PATH}" | "${AWK:-awk}" '{print $1}')"
 log "Canonical QCOW2 ready (SHA-256: ${QCOW_SHA256})"
 
+# Phase 2: Store in Datastore (--to-datastore) OR Import into Target Provider
+if [ "${TO_DATASTORE}" -eq 1 ]; then
+	log "Uploading ${SNAPSHOT_NAME}.qcow2 to datastore (${DS_HOST}${DS_URI})"
+	s3_sigv4_request PUT "${DS_HOST}" "${DS_URI}" "${DATASTORE_REGION:-us-east-1}" \
+		"${DATASTORE_ACCESS_KEY}" "${DATASTORE_SECRET_KEY}" "${QCOW_PATH}" \
+		|| die "Failed to upload ${SNAPSHOT_NAME}.qcow2 to datastore"
+
+	"${PRINTF:-printf}" '%s\n' "${QCOW_SHA256}" > "${WORK_DIR}/${SNAPSHOT_NAME}.qcow2.sha256"
+	s3_sigv4_request PUT "${DS_HOST}" "${DS_URI}.sha256" "${DATASTORE_REGION:-us-east-1}" \
+		"${DATASTORE_ACCESS_KEY}" "${DATASTORE_SECRET_KEY}" "${WORK_DIR}/${SNAPSHOT_NAME}.qcow2.sha256" \
+		|| die "Failed to upload SHA-256 sidecar to datastore"
+
+	log "Snapshot saved to datastore: s3://${DATASTORE_BUCKET}/${SNAPSHOT_NAME}.qcow2 (SHA-256: ${QCOW_SHA256})"
+	exit 0
+fi
+
 log "Importing '${SNAPSHOT_NAME}' onto ${DST_PROVIDER}"
 REGISTERED_ID="$(
 	. "${DRIVER_DIR}/${DST_PROVIDER}.sh"
@@ -138,5 +169,6 @@ if [ "${PRINT_IMAGE_ID}" -eq 1 ]; then
 else
 	log "Snapshot ready on ${DST_PROVIDER} -> Image ID: ${REGISTERED_ID}"
 fi
+
 
 
