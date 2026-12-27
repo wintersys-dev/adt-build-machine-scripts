@@ -58,18 +58,21 @@ driver_import_qcow2() {
 
 	log "Staging ${OBJ_KEY} to DigitalOcean Spaces (${SPACES_BUCKET} in ${SPACES_REG})"
 	aws --endpoint-url "${SPACES_EP}" s3 mb "s3://${SPACES_BUCKET}" >/dev/null 2>&1 || true
-	aws --endpoint-url "${SPACES_EP}" s3 cp "${IN_QCOW2}" "s3://${SPACES_BUCKET}/${OBJ_KEY}" --acl public-read \
+	aws --endpoint-url "${SPACES_EP}" s3 cp "${IN_QCOW2}" "s3://${SPACES_BUCKET}/${OBJ_KEY}" --acl public-read >/dev/null \
 		|| die "Failed to upload QCOW2 to DigitalOcean Spaces"
 
 	IMG_URL="${PROTO}${SPACES_BUCKET}.${SPACES_REG}about:sanitized{OBJ_KEY}"
 
 	log "Importing Custom Image '${IMG_NAME}' into DigitalOcean (${DO_REGION})"
-	doctl compute image create "${IMG_NAME}" \
+	IMG_ID="$(doctl compute image create "${IMG_NAME}" \
 		--image-url "${IMG_URL}" \
 		--region "${DO_REGION}" \
 		--image-distribution "Debian" \
 		--wait \
-		|| die "DigitalOcean custom image import failed"
+		--format ID \
+		--no-header | tr -d '[:space:]')" || die "DigitalOcean custom image import failed"
 
 	aws --endpoint-url "${SPACES_EP}" s3 rm "s3://${SPACES_BUCKET}/${OBJ_KEY}" >/dev/null 2>&1 || true
+	"${PRINTF:-printf}" '%s\n' "${IMG_ID}"
 }
+
