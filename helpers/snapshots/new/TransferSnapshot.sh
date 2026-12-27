@@ -3,9 +3,7 @@
 #: Purpose:     Provider-agnostic golden image exporter & importer across Linode, Exoscale, DigitalOcean & Vultr
 #: Author:      Peter Winter
 #: Date:        27/12/2026
-#: Version:     1.1
-#:
-#: Usage:       TransferSnapshot.sh [--source PROVIDER --instance-id ID | --from-datastore] --target PROVIDER --name NAME [OPTIONS]
+#: Version:     2.1
 set -eu
 umask 022
 
@@ -26,6 +24,9 @@ fi
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 DRIVER_DIR="${DRIVER_DIR:-${SCRIPT_DIR}/drivers}"
+
+. "${SCRIPT_DIR}/s3_sigv4.sh"
+. "${SCRIPT_DIR}/prompt_credentials.sh"
 
 SRC_PROVIDER=""
 DST_PROVIDER=""
@@ -74,12 +75,17 @@ if [ "${FROM_DATASTORE}" -eq 0 ]; then
 	[ -n "${SRC_PROVIDER}" ] && [ -n "${INSTANCE_ID}" ] || die "--source and --instance-id are required unless --from-datastore is set"
 	case "${SRC_PROVIDER}" in linode|exoscale|digitalocean|vultr) ;; *) die "Unsupported source provider: ${SRC_PROVIDER}" ;; esac
 	[ -r "${DRIVER_DIR}/${SRC_PROVIDER}.sh" ] || die "Missing source driver: ${DRIVER_DIR}/${SRC_PROVIDER}.sh"
+	ensure_provider_credentials "${SRC_PROVIDER}" 0
+else
+	export DATASTORE_BUCKET DATASTORE_ENDPOINT
+	ensure_datastore_credentials
 fi
 
 case "${DST_PROVIDER}" in linode|exoscale|digitalocean|vultr) ;; *) die "Unsupported target provider: ${DST_PROVIDER}" ;; esac
 [ -r "${DRIVER_DIR}/${DST_PROVIDER}.sh" ] || die "Missing target driver: ${DRIVER_DIR}/${DST_PROVIDER}.sh"
+ensure_provider_credentials "${DST_PROVIDER}" 1
 
-for CMD in curl jq qemu-img sha256sum gzip; do
+for CMD in curl jq openssl qemu-img sha256sum gzip; do
 	command -v "${CMD}" >/dev/null 2>&1 || die "Missing core dependency: ${CMD}"
 done
 
@@ -90,22 +96,13 @@ trap 'exit 1' HUP INT TERM
 QCOW_PATH="${WORK_DIR}/${SNAPSHOT_NAME}.qcow2"
 
 if [ "${FROM_DATASTORE}" -eq 1 ]; then
-	[ -n "${DATASTORE_BUCKET}" ] || die "--datastore-bucket (or DATASTORE_BUCKET env var) is required with --from-datastore"
-	log "Downloading ${SNAPSHOT_NAME}.qcow2 from datastore bucket '${DATASTORE_BUCKET}'"
-	if command -v s3cmd >/dev/null 2>&1 && [ -z "${DATASTORE_ENDPOINT}" ]; then
-		s3cmd get --force "s3://${DATASTORE_BUCKET}/${SNAPSHOT_NAME}.qcow2" "${QCOW_PATH}" >&2 \
-			|| die "Failed to fetch s3://${DATASTORE_BUCKET}/${SNAPSHOT_NAME}.qcow2 via s3cmd"
-	elif command -v aws >/dev/null 2>&1; then
-		if [ -n "${DATASTORE_ENDPOINT}" ]; then
-			aws --endpoint-url "${DATASTORE_ENDPOINT}" s3 cp "s3://${DATASTORE_BUCKET}/${SNAPSHOT_NAME}.qcow2" "${QCOW_PATH}" >&2 \
-				|| die "Failed to fetch s3://${DATASTORE_BUCKET}/${SNAPSHOT_NAME}.qcow2 via aws s3"
-		else
-			aws s3 cp "s3://${DATASTORE_BUCKET}/${SNAPSHOT_NAME}.qcow2" "${QCOW_PATH}" >&2 \
-				|| die "Failed to fetch s3://${DATASTORE_BUCKET}/${SNAPSHOT_NAME}.qcow2 via aws s3"
-		fi
-	else
-		die "Neither s3cmd nor aws CLI is available to fetch from datastore"
-	fi
+	DS_HOST="${DATASTORE_ENDPOINT#https://}"
+	DS_HOST="${DS_HOST#http://}"
+	DS_URI="/${DATASTORE_BUCKET}/${SNAPSHOT_NAME}.qcow2"
+	log "Downloading ${SNAPSHOT_NAME}.qcow2 from datastore (${DS_HOST}${DS_URI})"
+	s3_sigv4_request GET "${DS_HOST}" "${DS_URI}" "${DATASTORE_REGION:-us-east-1}" \
+		"${DATASTORE_ACCESS_KEY}" "${DATASTORE_SECRET_KEY}" "${QCOW_PATH}" \
+		|| die "Failed to download ${SNAPSHOT_NAME}.qcow2 from datastore"
 else
 	if [ "${SKIP_GENERALISE}" -eq 0 ] && [ -n "${INSTANCE_IP}" ]; then
 		log "Generalising source VM (${INSTANCE_IP}) before snapshot export"
@@ -141,4 +138,5 @@ if [ "${PRINT_IMAGE_ID}" -eq 1 ]; then
 else
 	log "Snapshot ready on ${DST_PROVIDER} -> Image ID: ${REGISTERED_ID}"
 fi
+
 
