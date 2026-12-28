@@ -1,11 +1,15 @@
 #!/bin/sh
 #: Name:        exoscale.sh
-#: Purpose:     Exoscale API v2 snapshot & template driver
+#: Purpose:     Exoscale API v2 snapshot & template driver (native API snapshot + presigned QCOW2 export)
 #: Author:      Peter Winter
 #: Date:        28/12/2026
-#: Version:     4.0
+#: Version:     4.1
 
 driver_check_dependencies() {
+	if [ -n "${RUNTIME_DIR:-}" ]; then
+		[ -z "${EXOSCALE_API_KEY:-}" ]    && [ -r "${RUNTIME_DIR}/ACCESS_KEY" ] && export EXOSCALE_API_KEY="$("${CAT:-cat}" "${RUNTIME_DIR}/ACCESS_KEY")"
+		[ -z "${EXOSCALE_API_SECRET:-}" ] && [ -r "${RUNTIME_DIR}/SECRET_KEY" ] && export EXOSCALE_API_SECRET="$("${CAT:-cat}" "${RUNTIME_DIR}/SECRET_KEY")"
+	fi
 	[ -z "${EXOSCALE_API_KEY:-}" ]    && [ -n "${ACCESS_KEY:-}" ] && export EXOSCALE_API_KEY="${ACCESS_KEY}"
 	[ -z "${EXOSCALE_API_SECRET:-}" ] && [ -n "${SECRET_KEY:-}" ] && export EXOSCALE_API_SECRET="${SECRET_KEY}"
 	prompt_secret "EXOSCALE_API_KEY" "Enter Exoscale API Key"
@@ -75,7 +79,7 @@ driver_export_qcow2() {
 		| jq -r --arg n "${SNAP_NAME}" '[.snapshots[] | select(.name == $n)][0].id')"
 	[ -n "${SNAP_ID}" ] && [ "${SNAP_ID}" != "null" ] || die "Could not find Exoscale snapshot ID"
 
-	log "Exporting Exoscale snapshot ${SNAP_ID}"
+	log "Exporting Exoscale snapshot ${SNAP_ID} to presigned QCOW2 URL"
 	EXP_OP="$(exo_api_call POST "/v2/snapshot/${SNAP_ID}:export" "{}" | jq -r '.id')"
 	exo_wait_op "${EXP_OP}"
 
@@ -85,3 +89,4 @@ driver_export_qcow2() {
 	curl -fsSL -o "${OUT_FILE}" "${EXP_URL}" || die "Failed to download Exoscale QCOW2"
 	exo_api_call DELETE "/v2/snapshot/${SNAP_ID}" >/dev/null 2>&1 || true
 }
+
