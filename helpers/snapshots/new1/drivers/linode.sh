@@ -1,0 +1,112 @@
+#!/bin/sh
+#: Name:        linode.sh
+#: Purpose:     Linode API v4 driver using shared Block Storage hot-swap engine
+#: Author:      Peter Winter
+#: Date:        28/12/2026
+#: Version:     6.1
+
+. "${DRIVER_DIR}/volume_hotswap_common.sh"
+
+driver_check_dependencies() {
+	[ -z "${LINODE_TOKEN:-}" ] && [ -n "${TOKEN:-}" ] && export LINODE_TOKEN="${TOKEN}"
+	prompt_secret "LINODE_TOKEN" "Enter Linode API v4 Token"
+	for CMD in curl jq qemu-img; do
+		command -v "${CMD}" >/dev/null 2>&1 || die "Missing dependency for linode driver: ${CMD}"
+	done
+}
+
+linode_api_url() {
+	PROTO="https://"; SUB="api"; DOM="linode"; TLD="com"
+	"${PRINTF:-printf}" '%s%s.%s.%s%s' "${PROTO}" "${SUB}" "${DOM}" "${TLD}" "$1"
+}
+
+driver_resolve_instance() {
+	TARGET_NAME="$1"
+	MATCH="$(curl -fsSL -H "Authorization: Bearer ${LINODE_TOKEN}" "$(linode_api_url "/v4/linode/instances")" \
+
+		| jq -c --arg n "${TARGET_NAME}" '[.data[] | select(.label == $n)][0]')"
+	INST_ID="$("${PRINTF:-printf}" '%s' "${MATCH}" | jq -r '.id // empty')"
+	INST_IP="$("${PRINTF:-printf}" '%s' "${MATCH}" | jq -r '.ipv4[0] // empty')"
+	INST_REGION="$("${PRINTF:-printf}" '%s' "${MATCH}" | jq -r '.region // empty')"
+}
+
+vol_resolve_build_machine_id() {
+	[ -n "${BUILD_MACHINE_ID:-}" ] && return 0
+	LOCAL_IPS="$(hostname -I 2>/dev/null || true)"
+	ALL_INST="$(curl -fsSL -H "Authorization: Bearer ${LINODE_TOKEN}" "$(linode_api_url "/v4/linode/instances")")"
+	for IP in ${LOCAL_IPS}; do
+		BUILD_MACHINE_ID="$("${PRINTF:-printf}" '%s' "${ALL_INST}" | jq -r --arg ip "${IP}" '[.data[] | select(.ipv4[] == $ip)][0].id // empty')"
+		[ -n "${BUILD_MACHINE_ID}" ] && break
+	done
+	[ -n "${BUILD_MACHINE_ID}" ] && [ "${BUILD_MACHINE_ID}" != "null" ] || die "Could not determine Build Machine Linode ID"
+}
+
+vol_create_and_attach() {
+	V_LABEL="$1"; V_GB="$2"; V_TARGET="$3"
+	RESP="$(curl -fsSL -X POST -H "Authorization: Bearer ${LINODE_TOKEN}" -H "Content-Type: application/json" \
+		-d "{\"label\":\"${V_LABEL}\",\"size\":${V_GB},\"region\":\"${INST_REGION}\",\"linode_id\":${V_TARGET}}" \
+		"$(linode_api_url "/v4/volumes")")" || die "Failed to create Linode volume"
+	VOL_ID="$("${PRINTF:-printf}" '%s' "${RESP}" | jq -r '.id // empty')"
+	VOL_DEV="/dev/disk/by-id/scsi-0Linode_Volume_${V_LABEL}"
+}
+
+vol_attach() {
+	curl -fsSL -X POST -H "Authorization: Bearer ${LINODE_TOKEN}" -H "Content-Type: application/json" \
+		-d "{\"linode_id\":$2,\"persist_across_boots\":false}" "$(linode_api_url "/v4/volumes/$1/attach")" >/dev/null
+}
+
+vol_detach() {
+	curl -fsSL -X POST -H "Authorization: Bearer ${LINODE_TOKEN}" "$(linode_api_url "/v4/volumes/$1/detach")" >/dev/null
+}
+
+vol_delete() {
+	curl -fsSL -X DELETE -H "Authorization: Bearer ${LINODE_TOKEN}" "$(linode_api_url "/v4/volumes/$1")" >/dev/null
+}
+
+vol_wait_attached() {
+	V_ID="$1"; WANT_ID="$2"; TRIES=0
+	while [ "${TRIES}" -lt 60 ]; do
+		sleep 3; TRIES=$((TRIES + 1))
+		J="$(curl -fsSL -H "Authorization: Bearer ${LINODE_TOKEN}" "$(linode_api_url "/v4/volumes/${V_ID}")")"
+		[ "$("${PRINTF:-printf}" '%s' "${J}" | jq -r '.status')" = "active" ] && [ "$("${PRINTF:-printf}" '%s' "${J}" | jq -r '.linode_id')" = "${WANT_ID}" ] && return 0
+	done
+	die "Timed out waiting for Linode volume ${V_ID} to attach to ${WANT_ID}"
+}
+
+vol_wait_detached() {
+	V_ID="$1"; TRIES=0
+	while [ "${TRIES}" -lt 60 ]; do
+		sleep 3; TRIES=$((TRIES + 1))
+		J="$(curl -fsSL -H "Authorization: Bearer ${LINODE_TOKEN}" "$(linode_api_url "/v4/volumes/${V_ID}")")"
+		[ "$("${PRINTF:-printf}" '%s' "${J}" | jq -r '.status')" = "active" ] && [ "$("${PRINTF:-printf}" '%s' "${J}" | jq -r '.linode_id // "null"')" = "null" ] && return 0
+	done
+	die "Timed out waiting for Linode volume ${V_ID} to detach"
+}
+
+driver_export_qcow2() {
+	L_ID="$1"; _L_IP="$2"; OUT_FILE="$3"
+	TARGET_DISK_MB="${LINODE_SHRINK_DISK_MB:-10240}"
+	AUTH="Authorization: Bearer ${LINODE_TOKEN}"
+	BASE_URL="$(linode_api_url "/v4/linode/instances/${L_ID}")"
+	[ -n "${INST_REGION:-}" ] || INST_REGION="$(curl -fsSL -H "${AUTH}" "${BASE_URL}" | jq -r '.region')"
+
+	DISK_JSON="$(curl -fsSL -H "${AUTH}" "${BASE_URL}/disks" | jq -c '[.data[] | select(.filesystem != "swap")][0]')"
+	DISK_ID="$("${PRINTF:-printf}" '%s' "${DISK_JSON}" | jq -r '.id // empty')"
+	DISK_SIZE="$("${PRINTF:-printf}" '%s' "${DISK_JSON}" | jq -r '.size // 0')"
+
+	if [ "${DISK_SIZE}" -gt "${TARGET_DISK_MB}" ] 2>/dev/null; then
+		log "Shrinking Linode root disk ${DISK_ID} (${DISK_SIZE} MB -> ${TARGET_DISK_MB} MB)"
+		curl -fsSL -X POST -H "${AUTH}" "${BASE_URL}/shutdown" >/dev/null 2>&1 || true
+		TRIES=0; while [ "${TRIES}" -lt 30 ]; do sleep 4; TRIES=$((TRIES + 1)); [ "$(curl -fsSL -H "${AUTH}" "${BASE_URL}" | jq -r '.status')" = "offline" ] && break; done
+		curl -fsSL -X POST -H "${AUTH}" -H "Content-Type: application/json" -d "{\"size\":${TARGET_DISK_MB}}" "${BASE_URL}/disks/${DISK_ID}/resize" >/dev/null
+		TRIES=0; while [ "${TRIES}" -lt 60 ]; do sleep 5; TRIES=$((TRIES + 1)); [ "$(curl -fsSL -H "${AUTH}" "${BASE_URL}/disks/${DISK_ID}" | jq -r '.status')" = "ready" ] && break; done
+		DISK_SIZE="${TARGET_DISK_MB}"
+		curl -fsSL -X POST -H "${AUTH}" "${BASE_URL}/boot" >/dev/null
+		TRIES=0; while [ "${TRIES}" -lt 60 ]; do sleep 5; TRIES=$((TRIES + 1)); ssh-keyscan -p "${SSH_PORT}" -T 3 "${SSH_TARGET_IP}" >/dev/null 2>&1 && break; done
+	fi
+
+	VOL_GB="$(( (DISK_SIZE / 1024) + 2 ))"
+	[ "${VOL_GB}" -lt 10 ] && VOL_GB=10
+	hotswap_export_qcow2 "${L_ID}" "${OUT_FILE}" "${VOL_GB}" "/dev/sda"
+	curl -fsSL -X POST -H "${AUTH}" "${BASE_URL}/shutdown" >/dev/null 2>&1 || true
+}
