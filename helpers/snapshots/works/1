@@ -3,3 +3,17 @@ BUILD_HOME="$(cat /home/buildhome.dat)"
   --provider linode \
   --build-id "test-build" \
   --name "ws-gb-lon-test-build-0-XhkW-init-1"
+
+BUILD_HOME="$(cat /home/buildhome.dat)"
+SNAP_DIR="/var/tmp/wintersys-snapshots"
+SNAP_NAME="wintersys-adt-webserver-debian13-amd64"
+
+for EXT in "qcow2" "manifest"; do
+	"${BUILD_HOME}/services/git/PublishRelease.sh" \
+		"test" \
+		"v1.0.0" \
+		"${SNAP_DIR}/${SNAP_NAME}.${EXT}" \
+		"github" \
+		"adt-demos"
+done
+
