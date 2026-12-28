@@ -67,6 +67,14 @@ if [ -n "${ADT_HOMEDIR}" ] && [ -d "${ADT_HOMEDIR}" ]; then
 	esac
 fi
 
+# Wipe all credential stores, CLI configs, DB client files, and custom dotfiles in /root
+"${RM:-rm}" -rf /root/.ssh /root/.aws /root/.gnupg /root/.cache
+"${RM:-rm}" -rf /root/.config/exo /root/.config/doctl /root/.config/linode-cli /root/.config/gh /root/.config/glab-cli
+"${RM:-rm}" -f /root/.s3cfg /root/.vultr-cli.yaml /root/.my.cnf /root/.pgpass /root/.netrc /root/.git-credentials
+"${RM:-rm}" -f /root/*.dat /root/*.sh /root/*.log /root/.wget-hsts /root/.viminfo /root/.lesshst
+"${FIND:-find}" /root -mindepth 1 -maxdepth 1 ! -name '.bashrc' ! -name '.profile' -exec "${RM:-rm}" -rf {} + 2>/dev/null || true
+
+
 "${RM:-rm}" -f /root/.s3cfg /home/*/.s3cfg
 "${RM:-rm}" -rf /root/.ssh /home/*/.ssh /var/www/html/* /etc/letsencrypt/*
 "${RM:-rm}" -f /etc/nginx/sites-enabled/* /etc/apache2/sites-enabled/* /etc/lighttpd/conf-enabled/*
