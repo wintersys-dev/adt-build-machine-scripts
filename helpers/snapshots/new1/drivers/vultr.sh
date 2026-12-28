@@ -8,6 +8,8 @@
 . "${DRIVER_DIR}/volume_hotswap_common.sh"
 
 driver_check_dependencies() {
+get_variable_value_script="${BUILD_HOME}/helpers/services/GetVariableValue.sh"
+TOKEN="$("${get_variable_value_script}" TOKEN)"
 	[ -z "${VULTR_API_KEY:-}" ] && [ -n "${TOKEN:-}" ] && export VULTR_API_KEY="${TOKEN}"
 	prompt_secret "VULTR_API_KEY" "Enter Vultr API v2 Key"
 	for CMD in curl jq qemu-img; do
