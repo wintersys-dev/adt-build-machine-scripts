@@ -8,6 +8,8 @@
 . "${DRIVER_DIR}/volume_hotswap_common.sh"
 
 driver_check_dependencies() {
+get_variable_value_script="${BUILD_HOME}/helpers/services/GetVariableValue.sh"
+TOKEN="$("${get_variable_value_script}" TOKEN)"
 	[ -z "${DIGITALOCEAN_ACCESS_TOKEN:-}" ] && [ -n "${TOKEN:-}" ] && export DIGITALOCEAN_ACCESS_TOKEN="${TOKEN}"
 	prompt_secret "DIGITALOCEAN_ACCESS_TOKEN" "Enter DigitalOcean API Token"
 	for CMD in curl jq qemu-img; do
