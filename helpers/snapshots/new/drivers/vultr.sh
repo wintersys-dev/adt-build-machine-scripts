@@ -3,7 +3,7 @@
 #: Purpose:     Vultr API v2 snapshot & image driver
 #: Author:      Peter Winter
 #: Date:        28/12/2026
-#: Version:     4.0
+#: Version:     4.1
 
 driver_check_dependencies() {
 	[ -z "${VULTR_API_KEY:-}" ] && [ -n "${TOKEN:-}" ] && export VULTR_API_KEY="${TOKEN}"
@@ -47,17 +47,18 @@ driver_export_qcow2() {
 	while [ "${TRIES}" -lt 60 ]; do
 		sleep 5
 		TRIES=$((TRIES + 1))
-		if ssh-keyscan -T 3 "${V_IP}" >/dev/null 2>&1; then
+		if ssh-keyscan -p 22 -T 3 "${V_IP}" >/dev/null 2>&1; then
 			break
 		fi
 	done
 	[ "${TRIES}" -lt 60 ] || die "Timed out waiting for Vultr Rescue SSH on ${V_IP}"
 
-	log "Streaming /dev/vda from ${V_IP} into compressed QCOW2"
-	ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes \
+	log "Streaming /dev/vda from ${V_IP} into compressed QCOW2 (parallel coroutines)"
+	ssh -i "${ADT_SSH_KEY}" -p 22 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes \
 		"root@${V_IP}" "dd if=/dev/vda bs=4M status=none" \
-		| qemu-img convert -f raw -O qcow2 -c /dev/stdin "${OUT_FILE}" \
+		| qemu-img convert -m 8 -W -f raw -O qcow2 -c /dev/stdin "${OUT_FILE}" \
 		|| die "Failed to stream and convert Vultr disk"
 
 	curl -fsSL -X POST -H "${AUTH}" -H "Content-Type: application/json" -d '{}' "${BASE_URL}/halt" >/dev/null 2>&1 || true
 }
+
