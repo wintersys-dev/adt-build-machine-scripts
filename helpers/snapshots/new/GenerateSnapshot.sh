@@ -167,11 +167,12 @@ printf '# Wintersys ADT Golden Snapshot Software Manifest\nSNAPSHOT_NAME=${SNAP_
         adt_ssh_exec "${SSH_TARGET_IP}" "${MANIFEST_CMD}" > "${MANIFEST_FILE}" \
                 || die "Failed to capture software manifest from ${SSH_TARGET_IP}"
 }
+
 generalise_remote_vm() {
 	[ "${SKIP_GENERALISE}" -eq 1 ] && return 0
 	log "Generalising '${MACHINE_NAME}' (${SSH_TARGET_IP}) via sudo GeneraliseADTServer.sh"
 	adt_ssh_exec "${SSH_TARGET_IP}" \
-		"DEBIAN_FRONTEND=noninteractive ${PRINTF:-printf} '%s\n' '${SERVER_USER_PASSWORD}' | sudo -S sh -c 'cd / && TARGET_HOME=\$(cat /home/homedir.dat) && \"\${TARGET_HOME}/utilities/processing/GeneraliseADTServer.sh\" --yes'" \
+		"DEBIAN_FRONTEND=noninteractive ${PRINTF:-printf} '%s\n' '${SERVER_USER_PASSWORD}' | sudo -S sh -c 'cd / && TARGET_HOME=\$(cat /home/homedir.dat) && \"\${TARGET_HOME}/utilities/snapshots/GeneraliseADTServer.sh\" --yes'" \
 		|| die "Remote generalisation failed on ${SSH_TARGET_IP}"
 	log "Remote generalisation and security audit PASSED"
 }
