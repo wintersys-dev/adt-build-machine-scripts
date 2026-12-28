@@ -1,9 +1,9 @@
 #!/bin/sh
 #: Name:        exoscale.sh
-#: Purpose:     Exoscale API v2 snapshot & template driver (native API snapshot + presigned QCOW2 export)
+#: Purpose:     Exoscale API v2 snapshot & template driver with live progress logging
 #: Author:      Peter Winter
 #: Date:        28/12/2026
-#: Version:     4.1
+#: Version:     5.1
 
 driver_check_dependencies() {
 	if [ -n "${RUNTIME_DIR:-}" ]; then
@@ -43,15 +43,17 @@ exo_api_call() {
 
 exo_wait_op() {
 	OP_ID="$1"
+	LABEL="${2:-operation}"
 	TRIES=0
 	while [ "${TRIES}" -lt 120 ]; do
 		sleep 5
 		TRIES=$((TRIES + 1))
 		STATE="$(exo_api_call GET "/v2/operation/${OP_ID}" | jq -r '.state')"
+		"${PRINTF:-printf}" "  [%s %d/120] Exoscale operation %s state: %s\n" "${LABEL}" "${TRIES}" "${OP_ID}" "${STATE}" >&2
 		[ "${STATE}" = "success" ] && return 0
-		[ "${STATE}" = "failure" ] && die "Exoscale operation ${OP_ID} failed"
+		[ "${STATE}" = "failure" ] && die "Exoscale ${LABEL} (${OP_ID}) failed"
 	done
-	die "Timed out waiting for Exoscale operation ${OP_ID}"
+	die "Timed out waiting for Exoscale ${LABEL} (${OP_ID})"
 }
 
 driver_resolve_instance() {
@@ -72,7 +74,7 @@ driver_export_qcow2() {
 	log "Creating Exoscale snapshot '${SNAP_NAME}' from instance ${E_ID} (${REGION})"
 	OP_ID="$(exo_api_call POST "/v2/instance/${E_ID}/snapshots" "{\"name\":\"${SNAP_NAME}\"}" | jq -r '.id')"
 	[ -n "${OP_ID}" ] && [ "${OP_ID}" != "null" ] || die "Failed to start Exoscale snapshot"
-	exo_wait_op "${OP_ID}"
+	exo_wait_op "${OP_ID}" "snapshot"
 
 	SNAP_ID="$(exo_api_call GET "/v2/snapshot" \
 
@@ -81,12 +83,17 @@ driver_export_qcow2() {
 
 	log "Exporting Exoscale snapshot ${SNAP_ID} to presigned QCOW2 URL"
 	EXP_OP="$(exo_api_call POST "/v2/snapshot/${SNAP_ID}:export" "{}" | jq -r '.id')"
-	exo_wait_op "${EXP_OP}"
+	[ -n "${EXP_OP}" ] && [ "${EXP_OP}" != "null" ] || die "Failed to start Exoscale snapshot export"
+	exo_wait_op "${EXP_OP}" "export"
 
 	EXP_URL="$(exo_api_call GET "/v2/snapshot/${SNAP_ID}" | jq -r '.presigned_url // .url')"
 	[ -n "${EXP_URL}" ] && [ "${EXP_URL}" != "null" ] || die "Missing presigned export URL"
 
-	curl -fsSL -o "${OUT_FILE}" "${EXP_URL}" || die "Failed to download Exoscale QCOW2"
+	log "Downloading Exoscale QCOW2 image -> ${OUT_FILE}"
+	curl -fL --progress-bar -o "${OUT_FILE}" "${EXP_URL}" || die "Failed to download Exoscale QCOW2"
+
+	log "Cleaning up temporary Exoscale snapshot ${SNAP_ID}"
 	exo_api_call DELETE "/v2/snapshot/${SNAP_ID}" >/dev/null 2>&1 || true
 }
+
 
