@@ -26,9 +26,7 @@ linode_api_url() {
 driver_resolve_instance() {
 	TARGET_NAME="$1"
 	URL="$(linode_api_url "/v4/linode/instances")"
-	MATCH="$(curl -fsSL -H "Authorization: Bearer ${LINODE_TOKEN}" "${URL}" \
-
-		| jq -c --arg n "${TARGET_NAME}" '[.data[] | select(.label == $n)][0]')"
+	MATCH="$(curl -fsSL -H "Authorization: Bearer ${LINODE_TOKEN}" "${URL}" | jq -c --arg n "${TARGET_NAME}" '[.data[] | select(.label == $n)][0]')"
 	INST_ID="$("${PRINTF:-printf}" '%s' "${MATCH}" | jq -r '.id // empty')"
 	INST_IP="$("${PRINTF:-printf}" '%s' "${MATCH}" | jq -r '.ipv4[0] // empty')"
 }
@@ -42,9 +40,7 @@ driver_export_qcow2() {
 	AUTH="Authorization: Bearer ${LINODE_TOKEN}"
 	BASE_URL="$(linode_api_url "/v4/linode/instances/${L_ID}")"
 
-	DISK_JSON="$(curl -fsSL -H "${AUTH}" "${BASE_URL}/disks" \
-
-		| jq -c '[.data[] | select(.filesystem != "swap")][0]')"
+	DISK_JSON="$(curl -fsSL -H "${AUTH}" "${BASE_URL}/disks" | jq -c '[.data[] | select(.filesystem != "swap")][0]')"
 	DISK_ID="$("${PRINTF:-printf}" '%s' "${DISK_JSON}" | jq -r '.id // empty')"
 	DISK_SIZE="$("${PRINTF:-printf}" '%s' "${DISK_JSON}" | jq -r '.size // 0')"
 	[ -n "${DISK_ID}" ] && [ "${DISK_ID}" != "null" ] || die "Unable to find root disk ID for Linode ${L_ID}"
