@@ -3,7 +3,7 @@
 #: Purpose:     Orchestrates release asset publishing across configured Git providers.
 #: Author:      Peter Winter
 #: Date:        28/12/2026
-#: Version:     1.2
+#: Version:     1.0
 #:
 #: Usage:       PublishRelease.sh <repository_name> <release_tag> <file_path> [repository_provider] [repository_ownername]
 #:              PublishRelease.sh [-h|--help]
@@ -57,16 +57,21 @@ else
 	repository_ownername="$("${get_variable_value_script}" 'APPLICATION_REPOSITORY_OWNER')"
 fi
 
-# Auto-export APPLICATION_REPOSITORY_TOKEN so provider sub-drivers never prompt interactively
+# Resolve APPLICATION_REPOSITORY_TOKEN from environment or build config, and exit if missing
 if [ -z "${APPLICATION_REPOSITORY_TOKEN:-}" ]; then
-	APP_TOKEN="$("${get_variable_value_script}" 'APPLICATION_REPOSITORY_TOKEN' 2>/dev/null || "${get_variable_value_script}" 'GIT_PERSONAL_ACCESS_TOKEN' 2>/dev/null || true)"
-	if [ -n "${APP_TOKEN}" ]; then
-		export APPLICATION_REPOSITORY_TOKEN="${APP_TOKEN}"
-		export GITHUB_TOKEN="${APP_TOKEN}"
-		export GITLAB_TOKEN="${APP_TOKEN}"
-		export BITBUCKET_TOKEN="${APP_TOKEN}"
-	fi
+	APPLICATION_REPOSITORY_TOKEN="$("${get_variable_value_script}" 'APPLICATION_REPOSITORY_TOKEN' 2>/dev/null || true)"
 fi
+
+if [ -z "${APPLICATION_REPOSITORY_TOKEN}" ]; then
+	status "Error: APPLICATION_REPOSITORY_TOKEN is not set. Please set APPLICATION_REPOSITORY_TOKEN in your configuration file or environment."
+	echo "Error: APPLICATION_REPOSITORY_TOKEN is not set. Please set APPLICATION_REPOSITORY_TOKEN in your configuration file or environment." >&2
+	exit 1
+fi
+
+export APPLICATION_REPOSITORY_TOKEN
+export GITHUB_TOKEN="${APPLICATION_REPOSITORY_TOKEN}"
+export GITLAB_TOKEN="${APPLICATION_REPOSITORY_TOKEN}"
+export BITBUCKET_TOKEN="${APPLICATION_REPOSITORY_TOKEN}"
 
 if [ ! -r "${file_path}" ]
 then
@@ -100,5 +105,6 @@ then
 fi
 
 exit 0
+
 
 
