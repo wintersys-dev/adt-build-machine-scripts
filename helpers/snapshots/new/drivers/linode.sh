@@ -6,6 +6,8 @@
 #: Version:     5.4
 
 driver_check_dependencies() {
+get_variable_value_script="${BUILD_HOME}/helpers/services/GetVariableValue.sh"
+TOKEN="$("${get_variable_value_script}" TOKEN)"
 	[ -z "${LINODE_TOKEN:-}" ] && [ -n "${TOKEN:-}" ] && export LINODE_TOKEN="${TOKEN}"
 	prompt_secret "LINODE_TOKEN" "Enter Linode API v4 Token"
 	for CMD in curl jq ssh ssh-keyscan qemu-img openssl; do
