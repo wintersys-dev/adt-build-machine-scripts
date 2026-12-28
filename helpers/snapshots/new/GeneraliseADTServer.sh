@@ -110,16 +110,20 @@ EOF
 	"${CHMOD:-chmod}" 644 /etc/ssh/sshd_config.d/99-wintersys-hardening.conf
 fi
 
-log "5. Configuring multi-cloud cloud-init datasources (Linode, Exoscale, DO, Vultr)"
+log "5. Resetting cloud-init to auto-detect all supported cloud providers"
+log "5. Resetting cloud-init to auto-detect all supported cloud providers"
 if command -v cloud-init >/dev/null 2>&1; then
 	"${MKDIR:-mkdir}" -p /etc/cloud/cloud.cfg.d
+	"${FIND:-find}" /etc/cloud/cloud.cfg.d -mindepth 1 -maxdepth 1 \
+		! -name '05_logging.cfg' -exec "${RM:-rm}" -rf {} + 2>/dev/null || true
 	"${CAT:-cat}" > /etc/cloud/cloud.cfg.d/99-wintersys-multicloud.cfg <<'EOF'
-datasource_list: [ NoCloud, ConfigDrive, DigitalOcean, CloudStack, Vultr, Ec2, None ]
 preserve_hostname: false
 manage_etc_hosts: true
 EOF
 	"${CHMOD:-chmod}" 644 /etc/cloud/cloud.cfg.d/99-wintersys-multicloud.cfg
 fi
+
+
 
 log "6. Enforcing UUID root mount in /etc/fstab & predictable eth0 naming in GRUB"
 ROOT_DEV="$("${AWK:-awk}" '$2 == "/" && $1 !~ /^#/ {print $1; exit}' /etc/fstab || true)"
@@ -140,10 +144,16 @@ if [ -f /etc/default/grub ] && ! "${GREP:-grep}" -q 'net.ifnames=0' /etc/default
 fi
 
 log "7. Removing provider-specific static network configs & firewall rules"
-"${RM:-rm}" -f /etc/netplan/50-cloud-init.yaml /etc/netplan/*linode*.yaml /etc/netplan/*vultr*.yaml /etc/netplan/*digitalocean*.yaml
-"${RM:-rm}" -f /etc/network/interfaces.d/50-cloud-init /etc/udev/rules.d/70-persistent-net.rules
+if [ -d /etc/netplan ]; then
+	"${FIND:-find}" /etc/netplan -mindepth 1 -maxdepth 1 -name '*.yaml' -exec "${RM:-rm}" -f {} + 2>/dev/null || true
+fi
+if [ -d /etc/network/interfaces.d ]; then
+	"${FIND:-find}" /etc/network/interfaces.d -mindepth 1 -maxdepth 1 -exec "${RM:-rm}" -f {} + 2>/dev/null || true
+fi
+"${RM:-rm}" -f /etc/udev/rules.d/70-persistent-net.rules
 "${RM:-rm}" -rf /var/lib/dhcp/* /var/lib/NetworkManager/*.lease
 command -v ufw >/dev/null 2>&1 && ufw --force reset >/dev/null 2>&1 || true
+
 
 log "8. Scrubbing machine-id, SSH host keys, journald binary logs, caches & histories"
 : > /etc/machine-id
