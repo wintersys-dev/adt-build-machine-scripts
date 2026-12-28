@@ -1,0 +1,5 @@
+BUILD_HOME="$(cat /home/buildhome.dat)"
+"${BUILD_HOME}/helpers/snapshots/works/GenerateSnapshot.sh" \
+  --provider linode \
+  --build-id "test-build" \
+  --name "ws-gb-lon-test-build-0-XhkW-init-1"
