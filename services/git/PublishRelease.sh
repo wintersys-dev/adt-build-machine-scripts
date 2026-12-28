@@ -3,7 +3,7 @@
 #: Purpose:     Orchestrates release asset publishing across configured Git providers.
 #: Author:      Peter Winter
 #: Date:        28/12/2026
-#: Version:     1.1
+#: Version:     1.2
 #:
 #: Usage:       PublishRelease.sh <repository_name> <release_tag> <file_path> [repository_provider] [repository_ownername]
 #:              PublishRelease.sh [-h|--help]
@@ -44,27 +44,27 @@ repository_name="${1}"
 release_tag="${2}"
 file_path="${3}"
 
-# Default to CONFIGURATION_REPOSITORY_* (falling back to APPLICATION_REPOSITORY_*)
+# Default to APPLICATION_REPOSITORY_* (overridable via $4 and $5)
 if [ -n "${4:-}" ]; then
 	repository_provider="${4}"
 else
-	repository_provider="$("${get_variable_value_script}" 'CONFIGURATION_REPOSITORY_PROVIDER' 2>/dev/null || "${get_variable_value_script}" 'APPLICATION_REPOSITORY_PROVIDER')"
+	repository_provider="$("${get_variable_value_script}" 'APPLICATION_REPOSITORY_PROVIDER')"
 fi
 
 if [ -n "${5:-}" ]; then
 	repository_ownername="${5}"
 else
-	repository_ownername="$("${get_variable_value_script}" 'CONFIGURATION_REPOSITORY_OWNER' 2>/dev/null || "${get_variable_value_script}" 'APPLICATION_REPOSITORY_OWNER')"
+	repository_ownername="$("${get_variable_value_script}" 'APPLICATION_REPOSITORY_OWNER')"
 fi
 
-# Auto-export CONFIGURATION_REPOSITORY_TOKEN so provider sub-drivers never prompt interactively
+# Auto-export APPLICATION_REPOSITORY_TOKEN so provider sub-drivers never prompt interactively
 if [ -z "${APPLICATION_REPOSITORY_TOKEN:-}" ]; then
-	CFG_TOKEN="$("${get_variable_value_script}" 'CONFIGURATION_REPOSITORY_TOKEN' 2>/dev/null || "${get_variable_value_script}" 'GIT_PERSONAL_ACCESS_TOKEN' 2>/dev/null || "${get_variable_value_script}" 'APPLICATION_REPOSITORY_TOKEN' 2>/dev/null || true)"
-	if [ -n "${CFG_TOKEN}" ]; then
-		export APPLICATION_REPOSITORY_TOKEN="${CFG_TOKEN}"
-		export GITHUB_TOKEN="${CFG_TOKEN}"
-		export GITLAB_TOKEN="${CFG_TOKEN}"
-		export BITBUCKET_TOKEN="${CFG_TOKEN}"
+	APP_TOKEN="$("${get_variable_value_script}" 'APPLICATION_REPOSITORY_TOKEN' 2>/dev/null || "${get_variable_value_script}" 'GIT_PERSONAL_ACCESS_TOKEN' 2>/dev/null || true)"
+	if [ -n "${APP_TOKEN}" ]; then
+		export APPLICATION_REPOSITORY_TOKEN="${APP_TOKEN}"
+		export GITHUB_TOKEN="${APP_TOKEN}"
+		export GITLAB_TOKEN="${APP_TOKEN}"
+		export BITBUCKET_TOKEN="${APP_TOKEN}"
 	fi
 fi
 
@@ -100,4 +100,5 @@ then
 fi
 
 exit 0
+
 
