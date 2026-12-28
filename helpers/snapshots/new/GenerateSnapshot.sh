@@ -1,22 +1,24 @@
 #!/bin/sh
 #: Name:        GenerateSnapshot.sh
-#: Purpose:     Pluggable golden snapshot orchestrator across Linode, Exoscale, DigitalOcean & Vultr
+#: Purpose:     Pluggable golden snapshot orchestrator across Linode, Exoscale, DigitalOcean & Vultr.
+#:              Uses Wintersys ADT build credentials, custom SSH_PORT, and AGILE_DEPLOYMENT_BUILD_KEY
+#:              to capture a software manifest, generalise the target VM, and export a .qcow2 + .sha256.
 #: Author:      Peter Winter
 #: Date:        28/12/2026
-#: Version:     1.0
+#: Version:     2.3
 #:
-#: Usage:       GenerateSnapshot.sh --provider PROVIDER --name MACHINE_NAME [--region REGION] [--out PATH] [--skip-generalise]
+#: Usage:       GenerateSnapshot.sh --provider PROVIDER --name MACHINE_NAME [--build-id ID] [--region REGION] [--out PATH] [--skip-generalise]
 set -eu
 umask 022
 
-if [ -r /home/homedir.dat ]; then
-	HOME="$("${CAT:-cat}" /home/homedir.dat)"
-	[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
-elif [ -r /home/buildhome.dat ]; then
-	HOME="$("${CAT:-cat}" /home/buildhome.dat)"
-	[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+if [ -r /home/buildhome.dat ]; then
+	BUILD_HOME="$("${CAT:-cat}" /home/buildhome.dat)"
+	[ -r "${BUILD_HOME}/helpers/services/Environment.sh" ] && . "${BUILD_HOME}/helpers/services/Environment.sh"
+elif [ -r /home/homedir.dat ]; then
+	BUILD_HOME="$("${CAT:-cat}" /home/homedir.dat)"
+	[ -r "${BUILD_HOME}/utilities/config/Environment.sh" ] && . "${BUILD_HOME}/utilities/config/Environment.sh"
 else
-	HOME="/root"
+	BUILD_HOME="/root"
 fi
 
 if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
@@ -26,10 +28,12 @@ fi
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 DRIVER_DIR="${DRIVER_DIR:-${SCRIPT_DIR}/drivers}"
+GET_VAR_SCRIPT="${BUILD_HOME}/helpers/services/GetVariableValue.sh"
 
 PROVIDER=""
 MACHINE_NAME=""
-REGION="ch-gva-2"
+BUILD_ID=""
+REGION=""
 OUT_QCOW2=""
 SKIP_GENERALISE=0
 WORK_DIR="/var/tmp/generate-snapshot-$$"
@@ -60,6 +64,7 @@ validate_arguments() {
 		case "$1" in
 			--provider)        [ "$#" -ge 2 ] || die "Missing provider"; PROVIDER="$2"; shift 2 ;;
 			--name)            [ "$#" -ge 2 ] || die "Missing name"; MACHINE_NAME="$2"; shift 2 ;;
+			--build-id)        [ "$#" -ge 2 ] || die "Missing build-id"; BUILD_ID="$2"; shift 2 ;;
 			--region)          [ "$#" -ge 2 ] || die "Missing region"; REGION="$2"; shift 2 ;;
 			--out)             [ "$#" -ge 2 ] || die "Missing out"; OUT_QCOW2="$2"; shift 2 ;;
 			--skip-generalise) SKIP_GENERALISE=1; shift 1 ;;
@@ -69,13 +74,54 @@ validate_arguments() {
 
 	[ -n "${PROVIDER}" ] && [ -n "${MACHINE_NAME}" ] || die "--provider and --name are required"
 	case "${PROVIDER}" in *[!a-zA-Z0-9_-]*|"") die "Invalid provider: ${PROVIDER}" ;; esac
-	[ -n "${OUT_QCOW2}" ] || OUT_QCOW2="/var/tmp/${MACHINE_NAME}.qcow2"
+
+	[ -n "${BUILD_ID}" ] || [ ! -r "${BUILD_HOME}/runtime/ACTIVE_BUILD_IDENTIFIER" ] || BUILD_ID="$("${CAT:-cat}" "${BUILD_HOME}/runtime/ACTIVE_BUILD_IDENTIFIER")"
+	[ -n "${REGION}" ] || { [ -x "${GET_VAR_SCRIPT}" ] && REGION="$("${GET_VAR_SCRIPT}" REGION 2>/dev/null || true)"; }
+	[ -n "${REGION}" ] || REGION="ch-gva-2"
+	[ -n "${OUT_QCOW2}" ] || OUT_QCOW2="/var/tmp/wintersys-snapshots/${MACHINE_NAME}.qcow2"
+}
+
+load_build_runtime_credentials() {
+	RUNTIME_DIR="${BUILD_HOME}/runtime/${PROVIDER}/${BUILD_ID}"
+
+	# Auto-load provider API token from Wintersys ADT build runtime if present
+	if [ -r "${RUNTIME_DIR}/TOKEN" ]; then
+		SAVED_TOKEN="$("${CAT:-cat}" "${RUNTIME_DIR}/TOKEN")"
+		case "${PROVIDER}" in
+			linode)       [ -z "${LINODE_TOKEN:-}" ]              && export LINODE_TOKEN="${SAVED_TOKEN}" ;;
+			digitalocean) [ -z "${DIGITALOCEAN_ACCESS_TOKEN:-}" ] && export DIGITALOCEAN_ACCESS_TOKEN="${SAVED_TOKEN}" ;;
+			vultr)        [ -z "${VULTR_API_KEY:-}" ]             && export VULTR_API_KEY="${SAVED_TOKEN}" ;;
+		esac
+	fi
+
+	# Resolve Wintersys ADT SSH key, port, and sudo credentials for the target VM
+	SSH_PORT="22"
+	ALGORITHM="rsa"
+	[ -x "${GET_VAR_SCRIPT}" ] && SSH_PORT="$("${GET_VAR_SCRIPT}" SSH_PORT 2>/dev/null || "${PRINTF:-printf}" '22')"
+	[ -x "${GET_VAR_SCRIPT}" ] && ALGORITHM="$("${GET_VAR_SCRIPT}" ALGORITHM 2>/dev/null || "${PRINTF:-printf}" 'rsa')"
+
+	ADT_SSH_KEY="${RUNTIME_DIR}/keys/id_${ALGORITHM}_AGILE_DEPLOYMENT_BUILD_KEY_${BUILD_ID}"
+	[ -r "${ADT_SSH_KEY}" ] || die "Build SSH key not found at ${ADT_SSH_KEY} (pass --build-id)"
+
+	SERVER_USERNAME="$("${CAT:-cat}" "${RUNTIME_DIR}/credentials/SERVERUSER")"
+	SERVER_USER_PASSWORD="$("${CAT:-cat}" "${RUNTIME_DIR}/credentials/SERVERUSERPASSWORD")"
+}
+
+adt_ssh_exec() {
+	TARGET_IP="$1"
+	REMOTE_CMD="$2"
+	"${SSH:-ssh}" -o ConnectTimeout=10 -o ConnectionAttempts=2 \
+		-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes \
+		-p "${SSH_PORT}" -i "${ADT_SSH_KEY}" \
+		"${SERVER_USERNAME}@${TARGET_IP}" "${REMOTE_CMD}"
 }
 
 check_environment() {
 	for CMD in curl jq openssl ssh ssh-keyscan qemu-img sha256sum; do
 		command -v "${CMD}" >/dev/null 2>&1 || die "Missing core dependency: ${CMD}"
 	done
+
+	load_build_runtime_credentials
 
 	DRIVER_FILE="${DRIVER_DIR}/${PROVIDER}.sh"
 	[ -r "${DRIVER_FILE}" ] || die "Provider driver not found: ${DRIVER_FILE}"
@@ -84,11 +130,37 @@ check_environment() {
 	driver_check_dependencies
 }
 
+generate_remote_manifest() {
+	MANIFEST_FILE="${OUT_QCOW2%.qcow2}.manifest"
+	SNAP_BASE="$(basename "${OUT_QCOW2%.qcow2}")"
+	log "Capturing software manifest from '${MACHINE_NAME}' (${INST_IP}:${SSH_PORT}) -> ${MANIFEST_FILE}"
+
+	MANIFEST_CMD="OS_PRETTY='unknown'; [ -r /etc/os-release ] && OS_PRETTY=\$(awk -F= '/^PRETTY_NAME=/ {gsub(/\"/, \"\", \$2); print \$2; exit}' /etc/os-release); \
+WEBSERVER='none'; WEBSERVER_VER='none'; \
+if command -v nginx >/dev/null 2>&1; then WEBSERVER='nginx'; WEBSERVER_VER=\$(nginx -v 2>&1 | awk -F/ '{print \$2}' | head -n 1); \
+elif command -v apache2 >/dev/null 2>&1; then WEBSERVER='apache2'; WEBSERVER_VER=\$(apache2 -v 2>/dev/null | awk -F'[ /]' '/Server version/ {print \$4; exit}'); \
+elif command -v lighttpd >/dev/null 2>&1; then WEBSERVER='lighttpd'; WEBSERVER_VER=\$(lighttpd -v 2>/dev/null | awk -F'[ /]' '{print \$2; exit}'); fi; \
+PHP_VER='none'; PHP_MODULES='none'; \
+if command -v php >/dev/null 2>&1; then PHP_VER=\$(php -r 'echo PHP_VERSION;' 2>/dev/null || php -v | awk 'NR==1 {print \$2}'); PHP_MODULES=\$(php -m 2>/dev/null | grep -Ev '^(\\[|$)' | tr '\\n' ',' | sed 's/,$//'); fi; \
+DATABASE='none'; DATABASE_VER='none'; \
+if command -v mariadb >/dev/null 2>&1; then DATABASE='mariadb'; DATABASE_VER=\$(mariadb --version 2>/dev/null | awk '{for(i=1;i<=NF;i++) if(\$i ~ /^[0-9]+\\.[0-9]+/) {gsub(/,.*/, \"\", \$i); print \$i; exit}}'); \
+elif command -v mysqld >/dev/null 2>&1; then DATABASE='mysql'; DATABASE_VER=\$(mysqld --version 2>/dev/null | awk '{for(i=1;i<=NF;i++) if(\$i ~ /^[0-9]+\\.[0-9]+/) {gsub(/,.*/, \"\", \$i); print \$i; exit}}'); \
+elif command -v postgres >/dev/null 2>&1; then DATABASE='postgresql'; DATABASE_VER=\$(postgres --version 2>/dev/null | awk '{print \$3; exit}'); fi; \
+CLOUD_INIT_VER=\$(cloud-init --version 2>&1 | awk '{print \$NF}' | head -n 1 || printf 'none'); \
+WIREGUARD_VER=\$(wg --version 2>&1 | awk '{print \$2}' | head -n 1 || printf 'none'); \
+ENABLED_SERVICES=\$(systemctl list-unit-files --type=service --state=enabled --no-legend 2>/dev/null | awk '\$1 ~ /^(nginx|apache2|lighttpd|php.*-fpm|mariadb|mysql|postgresql|wg-quick@|haproxy|cloud-init)/ {print \$1}' | tr '\\n' ',' | sed 's/,$//'); \
+printf '# Wintersys ADT Golden Snapshot Software Manifest\nSNAPSHOT_NAME=${SNAP_BASE}\nCAPTURED_UTC=%s\nOS=%s\nKERNEL=%s\nARCH=%s\nWEBSERVER=%s\nWEBSERVER_VERSION=%s\nPHP_VERSION=%s\nPHP_MODULES=%s\nDATABASE=%s\nDATABASE_VERSION=%s\nCLOUD_INIT_VERSION=%s\nWIREGUARD_VERSION=%s\nENABLED_SERVICES=%s\n' \
+\"\$(date -u +%Y-%m-%dT%H:%M:%SZ)\" \"\${OS_PRETTY}\" \"\$(uname -r)\" \"\$(uname -m)\" \"\${WEBSERVER}\" \"\${WEBSERVER_VER}\" \"\${PHP_VER}\" \"\${PHP_MODULES:-none}\" \"\${DATABASE}\" \"\${DATABASE_VER}\" \"\${CLOUD_INIT_VER:-none}\" \"\${WIREGUARD_VER:-none}\" \"\${ENABLED_SERVICES:-none}\""
+
+	adt_ssh_exec "${INST_IP}" "${MANIFEST_CMD}" > "${MANIFEST_FILE}" \
+		|| die "Failed to capture software manifest from ${INST_IP}"
+}
+
 generalise_remote_vm() {
 	[ "${SKIP_GENERALISE}" -eq 1 ] && return 0
-	log "Generalising '${MACHINE_NAME}' (${INST_IP}) via GeneraliseADTServer.sh"
-	ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes "root@${INST_IP}" \
-		'cd / && HOME="$(cat /home/homedir.dat)" && "${HOME}/utilities/processing/GeneraliseADTServer.sh" --yes --poweroff' \
+	log "Generalising '${MACHINE_NAME}' (${INST_IP}) via sudo GeneraliseADTServer.sh"
+	adt_ssh_exec "${INST_IP}" \
+		"DEBIAN_FRONTEND=noninteractive ${PRINTF:-printf} '%s\n' '${SERVER_USER_PASSWORD}' | sudo -S sh -c 'cd / && TARGET_HOME=\$(cat /home/homedir.dat) && \"\${TARGET_HOME}/utilities/processing/GeneraliseADTServer.sh\" --yes --poweroff'" \
 		|| die "Remote generalisation failed on ${INST_IP}"
 	sleep 10
 }
@@ -98,6 +170,7 @@ trap 'exit 1' HUP INT TERM
 
 validate_arguments "$@"
 check_environment
+"${MKDIR:-mkdir}" -p "$(dirname "${OUT_QCOW2}")"
 
 INST_ID=""
 INST_IP=""
@@ -106,11 +179,19 @@ driver_resolve_instance "${MACHINE_NAME}"
 [ -n "${INST_ID}" ] && [ -n "${INST_IP}" ] || die "Could not resolve instance '${MACHINE_NAME}' on ${PROVIDER}"
 log "Resolved ${MACHINE_NAME}: ID=${INST_ID}, IP=${INST_IP}"
 
+generate_remote_manifest
 generalise_remote_vm
 
-log "Exporting compressed QCOW2 snapshot -> ${OUT_QCOW2}"
+log "Exporting zlib-compressed QCOW2 snapshot -> ${OUT_QCOW2}"
 driver_export_qcow2 "${INST_ID}" "${INST_IP}" "${OUT_QCOW2}"
 
 [ -s "${OUT_QCOW2}" ] || die "Snapshot file missing or empty: ${OUT_QCOW2}"
+log "Verifying QCOW2 structural integrity & generating SHA-256"
+qemu-img check "${OUT_QCOW2}" >/dev/null || die "qemu-img check failed on ${OUT_QCOW2}"
 sha256sum "${OUT_QCOW2}" > "${OUT_QCOW2}.sha256"
-log "Snapshot complete: ${OUT_QCOW2} (SHA-256 saved to ${OUT_QCOW2}.sha256)"
+
+log "Snapshot complete:"
+"${PRINTF:-printf}" "  Image:    %s\n" "${OUT_QCOW2}"
+"${PRINTF:-printf}" "  Checksum: %s\n" "${OUT_QCOW2}.sha256"
+"${PRINTF:-printf}" "  Manifest: %s\n" "${OUT_QCOW2%.qcow2}.manifest"
+
