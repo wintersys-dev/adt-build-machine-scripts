@@ -11,6 +11,11 @@
 set -e
 umask 022
 
+/bin/echo "Are any cloud provider firewalls attached to the VPS you want to snapshot because it will likely block the process and cause it to fail"
+/bin/echo "So, detach any firewalls that are active using your cloud providers gui system whilst the snapshot is generating"
+/bin/echo "Press <enter> once that is done"
+read x
+
 if [ -r /home/buildhome.dat ]; then
         BUILD_HOME="$("${CAT:-cat}" /home/buildhome.dat)"
         [ -r "${BUILD_HOME}/helpers/services/Environment.sh" ] && . "${BUILD_HOME}/helpers/services/Environment.sh"
