@@ -31,4 +31,5 @@ sshpass
 sudo
 w3m
 whois
-network-manager
+#network-manager
+qemu-utils
