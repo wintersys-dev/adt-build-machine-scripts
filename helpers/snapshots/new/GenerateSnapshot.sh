@@ -3,7 +3,7 @@
 #: Purpose:     Pluggable golden snapshot orchestrator across Linode, Exoscale, DigitalOcean & Vultr
 #: Author:      Peter Winter
 #: Date:        28/12/2026
-#: Version:     2.0
+#: Version:     1.0
 #:
 #: Usage:       GenerateSnapshot.sh --provider PROVIDER --name MACHINE_NAME [--region REGION] [--out PATH] [--skip-generalise]
 set -eu
