@@ -6,6 +6,10 @@
 #: Version:     5.1
 
 driver_check_dependencies() {
+get_variable_value_script="${BUILD_HOME}/helpers/services/GetVariableValue.sh"
+        ACCESS_KEY="$("${get_variable_value_script}" ACCESS_KEY)"
+		SECRET_KEY="$("${get_variable_value_script}" SECRET_KEY)"
+
 	if [ -n "${RUNTIME_DIR:-}" ]; then
 		[ -z "${EXOSCALE_API_KEY:-}" ]    && [ -r "${RUNTIME_DIR}/ACCESS_KEY" ] && export EXOSCALE_API_KEY="$("${CAT:-cat}" "${RUNTIME_DIR}/ACCESS_KEY")"
 		[ -z "${EXOSCALE_API_SECRET:-}" ] && [ -r "${RUNTIME_DIR}/SECRET_KEY" ] && export EXOSCALE_API_SECRET="$("${CAT:-cat}" "${RUNTIME_DIR}/SECRET_KEY")"
