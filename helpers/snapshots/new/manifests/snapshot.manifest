@@ -1,0 +1,7 @@
+# Wintersys ADT Golden Snapshot Batch Manifest
+# Format: ROLE|PROVIDER|MACHINE_NAME|REGION|OUTPUT_FILE|SKIP_GENERALISE
+
+webserver|linode|ws-gb-lon-golden-01|eu-west|${OUT_DIR}/wintersys-adt-webserver-${DATE_TAG}.qcow2|0
+database|linode|db-gb-lon-golden-01|eu-west|${OUT_DIR}/wintersys-adt-database-${DATE_TAG}.qcow2|0
+reverseproxy|linode|rp-gb-lon-golden-01|eu-west|${OUT_DIR}/wintersys-adt-reverseproxy-${DATE_TAG}.qcow2|0
+autoscaler|linode|as-gb-lon-golden-01|eu-west|${OUT_DIR}/wintersys-adt-autoscaler-${DATE_TAG}.qcow2|0
