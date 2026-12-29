@@ -23,7 +23,7 @@ if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
 fi
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-PROVIDERS_DIR="${PROVIDERS_DIR:-${SCRIPT_DIR}/importers}"
+PROVIDERS_DIR="${PROVIDERS_DIR:-${SCRIPT_DIR}/providers}"
 GET_VAR_SCRIPT="${BUILD_HOME}/helpers/services/GetVariableValue.sh"
 
 PROVIDER=""
@@ -59,7 +59,6 @@ SUBSCRIPT="${PROVIDERS_DIR}/${PROVIDER}/ImportSnapshot.sh"
 
 export BUILD_HOME BUILD_ID REGION
 
-# 1. Generic lookup call
 EXISTING_ID="$("${SUBSCRIPT}" lookup "${SNAPSHOT_NAME}" "${REGION}" || true)"
 if [ -n "${EXISTING_ID}" ] && [ "${EXISTING_ID}" != "null" ]; then
 	log "Found existing ${PROVIDER} image for '${SNAPSHOT_NAME}': ${EXISTING_ID}"
@@ -67,11 +66,11 @@ if [ -n "${EXISTING_ID}" ] && [ "${EXISTING_ID}" != "null" ]; then
 	exit 0
 fi
 
-# 2. Generic import call
 log "Importing '${SNAPSHOT_NAME}' into ${PROVIDER} (${REGION})"
 NEW_ID="$("${SUBSCRIPT}" import "${SNAPSHOT_NAME}" "${IMAGE_URL}" "${REGION}")"
 [ -n "${NEW_ID}" ] && [ "${NEW_ID}" != "null" ] || die "Failed to import '${SNAPSHOT_NAME}' on ${PROVIDER}"
 
 log "Registered new ${PROVIDER} image ID: ${NEW_ID}"
 "${PRINTF:-printf}" '%s\n' "${NEW_ID}"
+
 
