@@ -46,8 +46,8 @@ machine_id="$("${list_server_ids_script}" "${machine_type}-${REGION}-${BUILD_IDE
 
 export BUILD_HOME CLOUDHOST REGION BUILD_IDENTIFIER
 
-UNIQUE_ID="$(date -u +%Y%m%d%H%M%S)-$(head -c 32 /dev/urandom | tr -dc 'a-zA-Z0-9' | head -c 4)"
-SNAP_LABEL="wintersys-adt-${CLOUDHOST}-${machine_label}-${BUILD_IDENTIFIER}-${UNIQUE_ID}"
+Create native cloud snapshot via provider driver and print snapshot ID
+SNAP_LABEL="wintersys-adt-${CLOUDHOST}-${machine_label}-${BUILD_IDENTIFIER}"
 log "Creating native ${CLOUDHOST} snapshot '${SNAP_LABEL}'..."
 SNAPSHOT_ID="$("${DRIVER_SCRIPT}" snapshot "${machine_id}" "${SNAP_LABEL}")"
 [ -n "${SNAPSHOT_ID}" ] && [ "${SNAPSHOT_ID}" != "null" ] || die "Snapshot creation failed on ${CLOUDHOST}"
