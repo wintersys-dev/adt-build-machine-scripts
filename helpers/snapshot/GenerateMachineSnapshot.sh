@@ -46,7 +46,7 @@ machine_id="$("${list_server_ids_script}" "${machine_type}-${REGION}-${BUILD_IDE
 
 export BUILD_HOME CLOUDHOST REGION BUILD_IDENTIFIER
 
-Create native cloud snapshot via provider driver and print snapshot ID
+#Create native cloud snapshot via provider driver and print snapshot ID
 SNAP_LABEL="wintersys-adt-${CLOUDHOST}-${machine_label}-${BUILD_IDENTIFIER}"
 log "Creating native ${CLOUDHOST} snapshot '${SNAP_LABEL}'..."
 SNAPSHOT_ID="$("${DRIVER_SCRIPT}" snapshot "${machine_id}" "${SNAP_LABEL}")"
