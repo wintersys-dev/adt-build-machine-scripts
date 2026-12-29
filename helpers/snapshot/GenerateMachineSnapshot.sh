@@ -1,10 +1,10 @@
 #!/bin/sh
 #: Name:        GenerateMachineSnapshot.sh
-#: Purpose:     Creates a native in-account cloud snapshot via a provider driver
+#: Purpose:     Creates a uniquely named native in-account cloud snapshot via a provider driver
 #:              and prints the resulting snapshot ID to stdout.
 #: Author:      Peter Winter
 #: Date:        29/12/2026
-#: Version:     1.0
+#: Version:     1.1
 set -e
 
 BUILD_HOME="$(cat /home/buildhome.dat)"
@@ -46,9 +46,11 @@ machine_id="$("${list_server_ids_script}" "${machine_type}-${REGION}-${BUILD_IDE
 
 export BUILD_HOME CLOUDHOST REGION BUILD_IDENTIFIER
 
-SNAP_LABEL="wintersys-adt-${CLOUDHOST}-${machine_label}-${BUILD_IDENTIFIER}"
+UNIQUE_ID="$(date -u +%Y%m%d%H%M%S)-$(head -c 32 /dev/urandom | tr -dc 'a-zA-Z0-9' | head -c 4)"
+SNAP_LABEL="wintersys-adt-${CLOUDHOST}-${machine_label}-${BUILD_IDENTIFIER}-${UNIQUE_ID}"
 log "Creating native ${CLOUDHOST} snapshot '${SNAP_LABEL}'..."
 SNAPSHOT_ID="$("${DRIVER_SCRIPT}" snapshot "${machine_id}" "${SNAP_LABEL}")"
 [ -n "${SNAPSHOT_ID}" ] && [ "${SNAPSHOT_ID}" != "null" ] || die "Snapshot creation failed on ${CLOUDHOST}"
 
 printf '%s\n' "${SNAPSHOT_ID}"
+
