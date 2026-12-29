@@ -55,10 +55,15 @@ hotswap_export_qcow2() {
         command -v udevadm >/dev/null 2>&1 && udevadm settle --timeout=10 || sleep 3
         [ -b "${VOL_DEV}" ] || die "Attached volume block device did not appear on Build Machine: ${VOL_DEV}"
 
-        log "4. Zeroing unallocated ext4 blocks & converting ${VOL_DEV} -> ${OUT_FILE}"
-        command -v zerofree >/dev/null 2>&1 && zerofree "${VOL_DEV}" >/dev/null 2>&1 || true
-        qemu-img convert -p -m 8 -W -f raw -O qcow2 -c "${VOL_DEV}" "${OUT_FILE}" \
-                || die "Local qemu-img convert failed on ${VOL_DEV}"
+	log "4. Converting ${VOL_DEV} locally into compressed bootable QCOW2 -> ${OUT_FILE}"
+	if command -v wrap_partitioned_disk_and_grub >/dev/null 2>&1; then
+		wrap_partitioned_disk_and_grub "${VOL_DEV}" "${OUT_FILE}"
+	else
+		command -v zerofree >/dev/null 2>&1 && zerofree "${VOL_DEV}" >/dev/null 2>&1 || true
+		qemu-img convert -p -m 8 -W -f raw -O qcow2 -c "${VOL_DEV}" "${OUT_FILE}" \
+			|| die "Local qemu-img convert failed on ${VOL_DEV}"
+	fi
+
 
         cleanup_hotswap_volume
         VOL_ID=""
