@@ -34,3 +34,7 @@ whois
 #network-manager
 qemu-utils
 zerofree
+parted 
+grub2-common 
+grub-pc-bin 
+e2fsprogs
