@@ -186,7 +186,7 @@ then
 	exit 1
 fi
 
-if ( [ "${machine_type}" = "webserver" ] )
+if ( [ "${machine_type}" = "adt-webserver" ] )
 then
 	image="private/43661468"
 fi
