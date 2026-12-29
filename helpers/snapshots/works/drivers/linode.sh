@@ -68,6 +68,92 @@ linode_api_call() {
         "${PRINTF:-printf}" '%s' "${HTTP_BODY}"
 }
 
+wrap_partitioned_disk_and_grub() {
+	RAW_SRC_DEV="$1"
+	FINAL_QCOW2="$2"
+
+	WRAP_WORK="/var/tmp/linode-wrap-$$"
+	WRAP_MNT="${WRAP_WORK}/mnt"
+	WRAP_DISK="${WRAP_WORK}/bootable-disk.raw"
+	WRAP_LOOP=""
+
+	cleanup_wrap() {
+		set +e
+		for MP in "${WRAP_MNT}/dev/pts" "${WRAP_MNT}/dev" "${WRAP_MNT}/proc" "${WRAP_MNT}/sys" "${WRAP_MNT}/run" "${WRAP_MNT}"; do
+			mountpoint -q "${MP}" && umount -lf "${MP}"
+		done
+		[ -n "${WRAP_LOOP}" ] && losetup -d "${WRAP_LOOP}" 2>/dev/null
+		rm -rf "${WRAP_WORK}"
+	}
+	trap cleanup_wrap EXIT
+
+	mkdir -p "${WRAP_MNT}"
+
+	SRC_BYTES="$(blockdev --getsize64 "${RAW_SRC_DEV}")"
+	DISK_BYTES="$(( SRC_BYTES + 16777216 ))"
+
+	log "4a. Creating MBR-partitioned disk image (${DISK_BYTES} bytes) from partitionless Linode disk"
+	truncate -s "${DISK_BYTES}" "${WRAP_DISK}"
+	parted -s "${WRAP_DISK}" mklabel msdos mkpart primary ext4 1MiB 100% set 1 boot on
+
+	WRAP_LOOP="$(losetup --find --show --partscan "${WRAP_DISK}")"
+	sleep 2
+	[ -b "${WRAP_LOOP}p1" ] || die "Partition ${WRAP_LOOP}p1 did not appear on loopback device"
+
+	log "4b. Copying root filesystem into ${WRAP_LOOP}p1 and verifying ext4"
+	dd if="${RAW_SRC_DEV}" of="${WRAP_LOOP}p1" bs=4M status=none
+	e2fsck -fy "${WRAP_LOOP}p1" >/dev/null 2>&1 || true
+	resize2fs "${WRAP_LOOP}p1" >/dev/null 2>&1 || true
+
+	ROOT_UUID="$(blkid -s UUID -o value "${WRAP_LOOP}p1")"
+	[ -n "${ROOT_UUID}" ] || die "Could not determine UUID of ${WRAP_LOOP}p1"
+
+	log "4c. Mounting ${WRAP_LOOP}p1 (UUID=${ROOT_UUID}) and installing GRUB2 MBR bootloader"
+	mount "${WRAP_LOOP}p1" "${WRAP_MNT}"
+
+	awk -v u="${ROOT_UUID}" '$2 == "/" { $1 = "UUID=" u } { print }' "${WRAP_MNT}/etc/fstab" > "${WRAP_MNT}/etc/fstab.new"
+	mv "${WRAP_MNT}/etc/fstab.new" "${WRAP_MNT}/etc/fstab"
+
+	if [ -d "${WRAP_MNT}/etc/default/grub.d" ]; then
+		find "${WRAP_MNT}/etc/default/grub.d" -type f -exec sed -i 's/^GRUB_DISABLE_LINUX_UUID=true/GRUB_DISABLE_LINUX_UUID=false/' {} + 2>/dev/null || true
+	fi
+	[ -f "${WRAP_MNT}/etc/default/grub" ] && sed -i 's/^GRUB_DISABLE_LINUX_UUID=true/GRUB_DISABLE_LINUX_UUID=false/' "${WRAP_MNT}/etc/default/grub"
+
+	if [ -d "${WRAP_MNT}/etc/initramfs-tools" ]; then
+		for MOD in virtio_blk virtio_scsi virtio_pci virtio_net sd_mod ext4; do
+			grep -qx "${MOD}" "${WRAP_MNT}/etc/initramfs-tools/modules" 2>/dev/null || printf '%s\n' "${MOD}" >> "${WRAP_MNT}/etc/initramfs-tools/modules"
+		done
+	fi
+
+	mount --bind /dev "${WRAP_MNT}/dev"
+	mount --bind /dev/pts "${WRAP_MNT}/dev/pts"
+	mount --bind /proc "${WRAP_MNT}/proc"
+	mount --bind /sys "${WRAP_MNT}/sys"
+	mount --bind /run "${WRAP_MNT}/run"
+
+	chroot "${WRAP_MNT}" /bin/sh -c '
+		command -v update-initramfs >/dev/null 2>&1 && update-initramfs -u >/dev/null 2>&1 || true
+		grub-install --target=i386-pc --recheck --force "'"${WRAP_LOOP}"'" >/dev/null 2>&1
+		update-grub >/dev/null 2>&1
+	'
+
+	for MP in "${WRAP_MNT}/dev/pts" "${WRAP_MNT}/dev" "${WRAP_MNT}/proc" "${WRAP_MNT}/sys" "${WRAP_MNT}/run" "${WRAP_MNT}"; do
+		umount "${MP}"
+	done
+
+	log "4d. Zeroing unallocated blocks and compressing full-disk QCOW2 -> ${FINAL_QCOW2}"
+	command -v zerofree >/dev/null 2>&1 && zerofree -v "${WRAP_LOOP}p1" >/dev/null 2>&1 || true
+	losetup -d "${WRAP_LOOP}"
+	WRAP_LOOP=""
+
+	qemu-img convert -p -m 8 -W -f raw -O qcow2 -c "${WRAP_DISK}" "${FINAL_QCOW2}" \
+		|| die "Local qemu-img convert failed on wrapped disk ${WRAP_DISK}"
+
+	cleanup_wrap
+	trap cleanup_hotswap_volume EXIT
+}
+
+
 driver_resolve_instance() {
         TARGET_NAME="$1"
         MATCH="$(linode_api_call GET "/v4/linode/instances"  | jq -c --arg n "${TARGET_NAME}" '[.data[] | select(.label == $n)][0]')"
