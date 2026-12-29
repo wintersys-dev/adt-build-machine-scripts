@@ -61,9 +61,7 @@ if [ -n "${APPLICATION_REPOSITORY_TOKEN:-}" ] && [ "${APPLICATION_REPOSITORY_TOK
 		-H "Accept: application/vnd.github+json" \
 		"${API_BASE}/repos/${repository_ownername}/${repository_name}/releases/tags/${release_tag}")"
 
-	ASSET_API_URL="$("${PRINTF:-printf}" '%s' "${RELEASE_JSON}" \
-
-		| jq -r --arg n "${asset_name}" '[.assets[] | select(.name == $n)][0].url // empty')"
+	ASSET_API_URL="$("${PRINTF:-printf}" '%s' "${RELEASE_JSON}" | jq -r --arg n "${asset_name}" '[.assets[] | select(.name == $n)][0].url // empty')"
 
 	if [ -z "${ASSET_API_URL}" ] || [ "${ASSET_API_URL}" = "null" ]; then
 		status "Error: Asset '${asset_name}' not found in release '${release_tag}' (${repository_ownername}/${repository_name})."
