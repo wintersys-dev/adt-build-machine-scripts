@@ -23,7 +23,7 @@ if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
 fi
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-PROVIDERS_DIR="${PROVIDERS_DIR:-${SCRIPT_DIR}/providers}"
+PROVIDERS_DIR="${PROVIDERS_DIR:-${SCRIPT_DIR}/importers}"
 GET_VAR_SCRIPT="${BUILD_HOME}/helpers/services/GetVariableValue.sh"
 
 PROVIDER=""
