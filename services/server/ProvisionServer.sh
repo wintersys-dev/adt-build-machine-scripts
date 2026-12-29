@@ -186,6 +186,11 @@ then
 	exit 1
 fi
 
+if ( [ "${machine_type}" = "webserver" ] )
+then
+	image="private/43661468"
+fi
+
 # Execute the provider-specific server provisioner with errexit paused to capture its exit code
 set +e
 "${provision_server_script}" "${REGION}" "${image}" "${server_size}" "${server_name}" "${user_data}" "${firewall_id}" "${snapshot_id}"
