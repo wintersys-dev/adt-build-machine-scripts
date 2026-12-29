@@ -50,9 +50,7 @@ fetch_asset_from_url() {
 
 case "${ACTION}" in
 	lookup)
-		curl -fsSL -H "Authorization: Bearer ${LINODE_TOKEN}" "$(api_url "/v4/images")" \
-
-			| jq -r --arg l "${SNAP_LABEL}" '[.data[] | select(.label == $l and .status == "available")][0].id // empty'
+		curl -fsSL -H "Authorization: Bearer ${LINODE_TOKEN}" "$(api_url "/v4/images")" | jq -r --arg l "${SNAP_LABEL}" '[.data[] | select(.label == $l and .status == "available")][0].id // empty'
 		;;
 	import)
 		DL_URL="${ARG3}"; TARGET_REGION="${ARG4}"
