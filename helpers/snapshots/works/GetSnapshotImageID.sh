@@ -54,7 +54,7 @@ case "${PROVIDER}" in *[!a-zA-Z0-9_-]*|"") die "Invalid provider: ${PROVIDER}" ;
 [ -n "${REGION}" ] || { [ -x "${GET_VAR_SCRIPT}" ] && REGION="$("${GET_VAR_SCRIPT}" REGION 2>/dev/null || true)"; }
 [ -n "${REGION}" ] || REGION="gb-lon"
 
-SUBSCRIPT="${PROVIDERS_DIR}/${PROVIDER}/ImportSnapshot.sh"
+SUBSCRIPT="${PROVIDERS_DIR}/${PROVIDER}/ImportSnapshotID.sh"
 [ -x "${SUBSCRIPT}" ] || die "Provider subscript not found or not executable: ${SUBSCRIPT}"
 
 export BUILD_HOME BUILD_ID REGION
