@@ -3,7 +3,7 @@
 #: Purpose:     Downloads a public or private GitHub Release asset via GitHub REST API v3 (pure curl).
 #: Author:      Peter Winter
 #: Date:        29/12/2026
-#: Version:     1.0
+#: Version:     1.2
 #:
 #: Usage:       get_release_asset.sh <repository_name> <repository_ownername> <release_tag> <asset_name> <output_path>
 ###################################################################################
@@ -24,11 +24,11 @@ set -e
 
 if [ -r /home/buildhome.dat ]
 then
-	BUILD_HOME="$(cat /home/buildhome.dat)"
-	[ -r "${BUILD_HOME}/helpers/services/Environment.sh" ] && . "${BUILD_HOME}/helpers/services/Environment.sh"
+        BUILD_HOME="$(cat /home/buildhome.dat)"
+        [ -r "${BUILD_HOME}/helpers/services/Environment.sh" ] && . "${BUILD_HOME}/helpers/services/Environment.sh"
 else
-	"${ECHO}" "Application framework configuration file missing at /home/buildhome.dat" >&2
-	exit 1
+        "${ECHO}" "Application framework configuration file missing at /home/buildhome.dat" >&2
+        exit 1
 fi
 
 log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
@@ -36,7 +36,7 @@ get_variable_value_script="${BUILD_HOME}/helpers/services/GetVariableValue.sh"
 
 status()
 {
-	"${log_status_messages_script}" "${1}" 2>/dev/null >&2
+        "${log_status_messages_script}" "${1}" 2>/dev/null >&2
 }
 
 repository_name="${1}"
@@ -46,7 +46,7 @@ asset_name="${4}"
 output_path="${5}"
 
 if [ -z "${APPLICATION_REPOSITORY_TOKEN:-}" ]; then
-	APPLICATION_REPOSITORY_TOKEN="$("${get_variable_value_script}" 'APPLICATION_REPOSITORY_TOKEN' 2>/dev/null || true)"
+        APPLICATION_REPOSITORY_TOKEN="$("${get_variable_value_script}" 'APPLICATION_REPOSITORY_TOKEN' 2>/dev/null || true)"
 fi
 
 P="https"; S="api"; D="github"; T="com"
@@ -56,25 +56,45 @@ WEB_BASE="${P}://${D}.${T}"
 "${MKDIR:-mkdir}" -p "$(dirname "${output_path}")"
 
 if [ -n "${APPLICATION_REPOSITORY_TOKEN:-}" ] && [ "${APPLICATION_REPOSITORY_TOKEN}" != "none" ]; then
-	RELEASE_JSON="$(curl -fsSL \
-		-H "Authorization: Bearer ${APPLICATION_REPOSITORY_TOKEN}" \
-		-H "Accept: application/vnd.github+json" \
-		"${API_BASE}/repos/${repository_ownername}/${repository_name}/releases/tags/${release_tag}")"
+        REL_URL="${API_BASE}/repos/${repository_ownername}/${repository_name}/releases/tags/${release_tag}"
+        RAW_REL="$(curl -sS -w '\n%{http_code}' \
+                -H "Authorization: Bearer ${APPLICATION_REPOSITORY_TOKEN}" \
+                -H "Accept: application/vnd.github+json" \
+                "${REL_URL}")"
+        REL_CODE="$("${PRINTF:-printf}" '%s' "${RAW_REL}" | tail -n 1)"
+        RELEASE_JSON="$("${PRINTF:-printf}" '%s' "${RAW_REL}" | sed '$d')"
 
-	ASSET_API_URL="$("${PRINTF:-printf}" '%s' "${RELEASE_JSON}" | jq -r --arg n "${asset_name}" '[.assets[] | select(.name == $n)][0].url // empty')"
+        if [ "${REL_CODE}" -lt 200 ] || [ "${REL_CODE}" -ge 300 ]; then
+                "${PRINTF:-printf}" "ERROR: GitHub API GET %s failed (HTTP %s): %s\n" "${REL_URL}" "${REL_CODE}" "${RELEASE_JSON}" >&2
+                status "Error: GitHub API GET ${REL_URL} failed (HTTP ${REL_CODE})."
+                exit 1
+        fi
 
-	if [ -z "${ASSET_API_URL}" ] || [ "${ASSET_API_URL}" = "null" ]; then
-		status "Error: Asset '${asset_name}' not found in release '${release_tag}' (${repository_ownername}/${repository_name})."
-		exit 1
-	fi
+        ASSET_API_URL="$("${PRINTF:-printf}" '%s' "${RELEASE_JSON}"  | jq -r --arg n "${asset_name}" '[.assets[] | select(.name == $n)][0].url // empty')"
 
-	curl -fL --progress-bar \
-		-H "Authorization: Bearer ${APPLICATION_REPOSITORY_TOKEN}" \
-		-H "Accept: application/octet-stream" \
-		-o "${output_path}" "${ASSET_API_URL}"
+        if [ -z "${ASSET_API_URL}" ] || [ "${ASSET_API_URL}" = "null" ]; then
+                status "Error: Asset '${asset_name}' not found in release '${release_tag}' (${repository_ownername}/${repository_name})."
+                exit 1
+        fi
+
+        SIGNED_URL="$(curl -sS -o /dev/null -w '%{redirect_url}' \
+                -H "Authorization: Bearer ${APPLICATION_REPOSITORY_TOKEN}" \
+                -H "Accept: application/octet-stream" \
+                "${ASSET_API_URL}")"
+
+        if [ -z "${SIGNED_URL}" ]; then
+                status "Error: Failed to resolve signed download URL for '${asset_name}'."
+                exit 1
+        fi
+
+        curl -fL --progress-bar -o "${output_path}" "${SIGNED_URL}"
 else
-	curl -fL --progress-bar \
-		-o "${output_path}" "${WEB_BASE}/${repository_ownername}/${repository_name}/releases/download/${release_tag}/${asset_name}"
+        PUB_URL="${WEB_BASE}/${repository_ownername}/${repository_name}/releases/download/${release_tag}/${asset_name}"
+        PUB_CODE="$(curl -sS -fL --progress-bar -w '%{http_code}' -o "${output_path}" "${PUB_URL}" || true)"
+        if [ "${PUB_CODE}" != "200" ]; then
+                "${PRINTF:-printf}" "ERROR: Public download GET %s failed (HTTP %s). If private, set APPLICATION_REPOSITORY_TOKEN.\n" "${PUB_URL}" "${PUB_CODE}" >&2
+                exit 1
+        fi
 fi
 
 [ -s "${output_path}" ] || { status "Error: Downloaded release asset is missing or empty at ${output_path}"; exit 1; }
