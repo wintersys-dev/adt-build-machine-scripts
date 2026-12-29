@@ -186,11 +186,10 @@ then
 	exit 1
 fi
 
-#if ( [ "${machine_type}" = "adt-webserver" ] )
-#then
-#	image="private/43661468"
-#image="private/43663133"
-#fi
+if ( [ "${machine_type}" = "adt-webserver" ] )
+then
+	image="private/43664047"
+fi
 
 # Execute the provider-specific server provisioner with errexit paused to capture its exit code
 set +e
