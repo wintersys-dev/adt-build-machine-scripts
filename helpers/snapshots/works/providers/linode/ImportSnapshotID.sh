@@ -36,9 +36,7 @@ api_url() {
 
 case "${ACTION}" in
 	lookup)
-		curl -fsSL -H "Authorization: Bearer ${LINODE_TOKEN}" "$(api_url "/v4/images")" \
-
-			| jq -r --arg l "${SNAP_LABEL}" '[.data[] | select(.label == $l and .status == "available")][0].id // empty'
+		curl -fsSL -H "Authorization: Bearer ${LINODE_TOKEN}" "$(api_url "/v4/images")" | jq -r --arg l "${SNAP_LABEL}" '[.data[] | select(.label == $l and .status == "available")][0].id // empty'
 		;;
 	import)
 		DL_URL="${ARG3}"; TARGET_REGION="${ARG4}"
@@ -62,9 +60,8 @@ case "${ACTION}" in
 		qemu-img convert -f qcow2 -O raw "${QCOW_PATH}" - | gzip -1 > "${RAW_GZ_PATH}"
 
 		# Remove any stale pending_upload image with the same label before requesting an upload slot
-		STALE_IDS="$(curl -fsSL -H "Authorization: Bearer ${LINODE_TOKEN}" "$(api_url "/v4/images")" \
-
-			| jq -r --arg l "${SNAP_LABEL}" '.data[] | select(.label == $l and .status != "available") | .id')"
+		STALE_IDS="$(curl -fsSL -H "Authorization: Bearer ${LINODE_TOKEN}" "$(api_url "/v4/images")" | jq -r --arg l "${SNAP_LABEL}" '.data[] | select(.label == $l and .status != "available") | .id')"
+		
 		for S_ID in ${STALE_IDS}; do
 			ENC_ID="$(printf '%s' "${S_ID}" | sed 's|private/||')"
 			curl -fsSL -X DELETE -H "Authorization: Bearer ${LINODE_TOKEN}" "$(api_url "/v4/images/${ENC_ID}")" >/dev/null 2>&1 || true
