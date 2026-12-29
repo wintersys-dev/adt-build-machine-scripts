@@ -2,18 +2,32 @@
 #"${BUILD_HOME}/helpers/snapshots/works/GenerateSnapshot.sh" \
 #  --provider linode \
 #  --build-id "test-build" \
-#  --name "ws-gb-lon-test-build-0-XE6h-init-1"
+#  --name "ws-gb-lon-test-build-0-XnRv-init-1"
+
+
+#BUILD_HOME="$(cat /home/buildhome.dat)"
+#SNAP_DIR="/var/tmp/wintersys-snapshots"
+#SNAP_NAME="wintersys-adt-webserver-debian13-amd64"
+#
+#for EXT in "qcow2" "manifest"; do
+#        "${BUILD_HOME}/services/git/PublishRelease.sh" \
+#                "test" \
+#                "v1.0.1" \
+#                "${SNAP_DIR}/${SNAP_NAME}.${EXT}" \
+#                "github" \
+#                "adt-demos"
+#done
 
 BUILD_HOME="$(cat /home/buildhome.dat)"
-SNAP_DIR="/var/tmp/wintersys-snapshots"
-SNAP_NAME="wintersys-adt-webserver-debian13-amd64"
+P="https"; D="github"; T="com"
+SNAP_URL="${P}://${D}.${T}/adt-demos/test/releases/download/v1.0.1/wintersys-adt-webserver-debian13-amd64.qcow2"
 
-for EXT in "qcow2" "manifest"; do
-        "${BUILD_HOME}/services/git/PublishRelease.sh" \
-                "test" \
-                "v1.0.0" \
-                "${SNAP_DIR}/${SNAP_NAME}.${EXT}" \
-                "github" \
-                "adt-demos"
-done
+IMAGE_ID="$("${BUILD_HOME}/helpers/snapshots/works/GetSnapshotImageID.sh" \
+  --provider linode \
+  --region "gb-lon" \
+  --build-id "test-build" \
+  --name "wintersys-adt-webserver-debian13-amd64" \
+  --image-url "${SNAP_URL}")"
+
+echo "Linode Image ID: ${IMAGE_ID}"
 
