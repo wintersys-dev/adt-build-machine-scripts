@@ -23,7 +23,6 @@
 ############################################################################
 set -e
 
-
 if [ "${1}" != "" ]
 then
 	buildos="${1}"
@@ -38,39 +37,6 @@ then
 	exit 0
 fi
 
-manager=""
-options=""
-tail_options=""
-if [ "$(${GREP} "^PACKAGEMANAGER:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $NF}')" = "apt" ]
-then
-	manager="${APT}"
-	options="-o DPkg::Lock::Timeout=-1 -qq -o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-confdef -y --allow-downgrades --allow-remove-essential --allow-change-held-packages"
-elif [ "$(${GREP} "^PACKAGEMANAGER:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $NF}')" = "apt-get" ]
-then
-	manager="${APT_GET}"
-	options="-o DPkg::Lock::Timeout=-1 -qq -o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-confdef -y --allow-downgrades --allow-remove-essential --allow-change-held-packages"
-elif [ "$(${GREP} "^PACKAGEMANAGER:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $NF}')" = "nala" ]
-then
-	manager="${NALA}"
-	tail_options="-y"
-elif [ "$(${GREP} "^PACKAGEMANAGER:*" ${BUILD_HOME}/configuration/software.dat | ${AWK} -F':' '{print $NF}')" = "aptitude" ]
-then
-	manager="${APTITUDE}"
-	options="-y -o Dpkg::Options::='--force-confdef' -o Dpkg::Options::='--force-confold'"
-fi
+"${BUILD_HOME}/installation/nala_wrapper.sh" update
 
-export DEBIAN_FRONTEND=noninteractive
-update_command="${manager} ${options} update "
 
-if [ "${manager}" != "" ]
-then
-	if [ "${buildos}" = "ubuntu" ]
-	then
-		eval ${update_command}
-	fi
-
-	if [ "${buildos}" = "debian" ]
-	then
-		eval ${update_command}
-	fi
-fi
