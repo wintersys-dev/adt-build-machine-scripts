@@ -23,11 +23,13 @@
 ############################################################################
 set -e
 
+if [ "${1}" != "" ]
+then
+	buildos="${1}"
+fi
+
 BUILD_HOME="$(cat /home/buildhome.dat)"
 [ -r "${BUILD_HOME}/helpers/services/Environment.sh" ] && . "${BUILD_HOME}/helpers/services/Environment.sh"
-
-update_script="${BUILD_HOME}/installation/Update.sh"
-upgrade_script="${BUILD_HOME}/installation/Upgrade.sh"
 
 if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
@@ -35,5 +37,6 @@ then
 	exit 0
 fi
 
-"${update_script}" ${1}
-"${upgrade_script}" ${1}
+"${BUILD_HOME}/installation/nala_wrapper.sh" update
+"${BUILD_HOME}/installation/nala_wrapper.sh" upgrade
+
