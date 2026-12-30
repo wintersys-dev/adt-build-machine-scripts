@@ -271,21 +271,22 @@ fi
 		"${CP}" "${BUILD_HOME}/.rclone.cfg-${count}" "/root/.config/rclone/rclone.conf-${count}"
 		"${CP}" "${BUILD_HOME}/.rclone.cfg-${count}" "${BUILD_HOME}/.config/rclone/rclone.conf-${count}"
 	fi
-	# Verify datastore access using a temporary ad-hoc bucket
+	# Verify datastore access 
+	
 	set +e
-	"${mount_datastore_script}" "ad-hoc" "local" "1$$agile" 3>&1 2>/dev/null
-	mount_status="$?"
-	"${delete_datastore_script}" "ad-hoc" "local" "1$$agile" 3>&1 2>/dev/null
-	delete_status="$?"
+	"${list_datastore_script}" "all" >/dev/null 2>&1
+	list_status="$?"
 	set -e
 
-	if [ "${mount_status}" -ne 0 ] || [ "${delete_status}" -ne 0 ]
+	if [ "${list_status}" -ne 0 ]
 	then
-		status "I can't access your datastore, it isn't possible to continue. Please check the following settings in the template you are using:"
-		status "S3_ACCESS_KEY,S3_SECRET_KEY,S3_LOCATION and S3_HOST_BASE"
+		status "I can't access your datastore, it isn't possible to continue. Please check the following settings in the template you are using:\n" >&2
+		status "S3_ACCESS_KEY,S3_SECRET_KEY,S3_LOCATION and S3_HOST_BASE\n" >&2
 		exit 1
 	fi
 
+	status "Datastore successfully initiated.\n"
+	
 	# Handle multi-region primary datastore reset with user confirmation
 	if [ "${multi_region}" = "1" ] && [ "${primary_region}" = "1" ]
 	then
