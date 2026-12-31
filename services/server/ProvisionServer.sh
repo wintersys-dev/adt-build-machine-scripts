@@ -188,12 +188,12 @@ fi
 
 if ( [ "${machine_type}" = "adt-webserver" ] )
 then
-	image="private/43698573"
+	image="private/43689558"
 fi
 
 if ( [ "${machine_type}" = "adt-database" ] )
 then
-	image="private/43689558"
+	image="private/43698573"
 fi
 
 # Execute the provider-specific server provisioner with errexit paused to capture its exit code
