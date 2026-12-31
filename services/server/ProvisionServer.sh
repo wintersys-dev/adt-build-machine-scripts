@@ -188,7 +188,7 @@ fi
 
 if ( [ "${machine_type}" = "adt-webserver" ] )
 then
-	image="private/43689558"
+	image="private/43698625"
 fi
 
 if ( [ "${machine_type}" = "adt-database" ] )
