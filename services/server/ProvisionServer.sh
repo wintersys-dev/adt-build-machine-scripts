@@ -186,15 +186,26 @@ then
 	exit 1
 fi
 
-#if ( [ "${machine_type}" = "adt-webserver" ] )
-#then
-#	image="private/43698625"
-#fi
 
-#if ( [ "${machine_type}" = "adt-database" ] )
-#then#
-#	image="private/43698573"
-#fi
+if ( [ "${machine_type}" = "adt-autoscaler" ] )
+then
+	image="private/43720009"
+fi
+
+if ( [ "${machine_type}" = "adt-reverseproxy" ] )
+then
+	image="private/43719886"
+fi
+
+if ( [ "${machine_type}" = "adt-webserver" ] )
+then
+	image="private/43720043"
+fi
+
+if ( [ "${machine_type}" = "adt-database" ] )
+then#
+	image="private/43720101"
+fi
 
 # Execute the provider-specific server provisioner with errexit paused to capture its exit code
 set +e
