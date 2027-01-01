@@ -1,3 +1,244 @@
+WHEN THE MAIN CODING IS COMPLETE RUN THIS AGAINST ALL THE REPOSITORIES TO MAKE THEM MORE RESILIENT AND MORE PRETTY
+Here is the upgraded format_adt_scripts.py (v2.0) with automatic backtick-to-$() conversion and safe set -u unset-variable guards ($1 → ${1:-}, $2 → ${2:-}, etc., plus shellcheck verification).
 
-2. find . -path '*/.git' -prune -o -type f -name '*.sh' -exec sed -i -E 's/^#:[[:space:]]+Dependencies:/#: Dependencies:/' {} +
+How the Two New Automated Fixes Work
+
+1. Backticks → $() (convert_backticks):
+	• Converts legacy `cmd` substitutions to $(cmd) safely outside single-quoted strings ('...') and comments (#...), handling escaped inner backticks (```) cleanly.
+2. Unset Variable Guards (guard_unset_vars):
+	• Automatically rewrites bare positional arguments $1..$9 and ${1}..${9} in conditional tests ([ "$1" = ... ] → [ "${1:-}" = ... ]) so set -u never aborts when a script is called with fewer arguments than expected.
+	• Runs shellcheck -s sh -f gcc on every script and prints any remaining SC2154 (referenced-but-not-assigned variable) warnings with exact file and line numbers so you can inspect them safely without risking false-positive rewrites on Environment.sh globals (${CAT}, ${SED}, ${AWK}, etc.).
+
+Complete format_adt_scripts.py (v2.0)
+
+python
+#!/usr/bin/env python3
+#: Name:        format_adt_scripts.py
+#: Purpose:     Batch-formats Wintersys ADT POSIX shell scripts (tabs, next-line braces/then/do,
+#:              GPLv3 header, set -eu, backtick -> $() conversion, positional unset guards,
+#:              sh -n syntax check, and shellcheck audit).
+import argparse
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+
+GPL_BANNER = """###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+############################################################################"""
+
+
+def convert_backticks(text: str) -> str:
+	"""Convert legacy `cmd` substitutions to $(cmd) outside single quotes and comments."""
+	out = []
+	i = 0
+	n = len(text)
+	in_single = False
+	in_double = False
+	at_line_start = True
+
+	while i < n:
+		ch = text[i]
+
+		if ch == "\n":
+			in_single = False
+			at_line_start = True
+			out.append(ch)
+			i += 1
+			continue
+
+		if not in_single and not in_double and ch == "#" and (at_line_start or text[i - 1] in " \t"):
+			end = text.find("\n", i)
+			if end == -1:
+				out.append(text[i:])
+				break
+			out.append(text[i:end])
+			i = end
+			continue
+
+		if ch not in " \t":
+			at_line_start = False
+
+		if ch == "\\" and not in_single and i + 1 < n:
+			out.append(text[i : i + 2])
+			i += 2
+			continue
+
+		if ch == "'" and not in_double:
+			in_single = not in_single
+			out.append(ch)
+			i += 1
+			continue
+
+		if ch == '"' and not in_single:
+			in_double = not in_double
+			out.append(ch)
+			i += 1
+			continue
+
+		if ch == "`" and not in_single:
+			j = i + 1
+			inner = []
+			closed = False
+			while j < n and text[j] != "\n":
+				if text[j] == "\\" and j + 1 < n and text[j + 1] in ("`", "\\", "$"):
+					inner.append(text[j + 1])
+					j += 2
+					continue
+				if text[j] == "`":
+					closed = True
+					break
+				inner.append(text[j])
+				j += 1
+			if closed:
+				out.append("$(" + "".join(inner) + ")")
+				i = j + 1
+				continue
+
+		out.append(ch)
+		i += 1
+
+	return "".join(out)
+
+
+def guard_unset_vars(text: str) -> str:
+	"""Guard bare positional arguments ($1..$9) with ${N:-} for set -u safety."""
+	lines = []
+	for line in text.splitlines():
+		stripped = line.lstrip()
+		if stripped.startswith("#") or "<<" in line:
+			lines.append(line)
+			continue
+
+		# Guard "$1" or $1 inside [ ... ] / test expressions when not already braced with :- or :=
+		def repl_pos(match: re.Match) -> str:
+			prefix, num = match.group(1), match.group(2)
+			return f"{prefix}${{{num}:-}}"
+
+		line = re.sub(r'(^|[^\\$])\$([1-9])(?![0-9])', repl_pos, line)
+		line = re.sub(r'(^|[^\\$])\$\{([1-9])\}', repl_pos, line)
+		lines.append(line)
+
+	return "\n".join(lines) + "\n"
+
+
+def ensure_header_and_strict_mode(text: str, rel_path: str) -> str:
+	lines = text.splitlines()
+	if not lines or not lines[0].startswith("#!"):
+		lines.insert(0, "#!/bin/sh")
+
+	for idx, line in enumerate(lines[:15]):
+		if line.startswith("#: Name:") and not any(l.startswith("#: Path:") for l in lines[:15]):
+			lines.insert(idx + 1, f"#: Path:        {rel_path}")
+			break
+
+	if "License Agreement:" not in "\n".join(lines[:40]):
+		insert_at = 1
+		while insert_at < len(lines) and lines[insert_at].startswith("#:"):
+			insert_at += 1
+		lines.insert(insert_at, GPL_BANNER)
+
+	head_block = "\n".join(lines[:45])
+	if not re.search(r"^\s*set\s+-[a-zA-Z]*e[a-zA-Z]*u|^\s*set\s+-eu", head_block, re.M):
+		for idx, line in enumerate(lines):
+			if idx > 0 and not line.startswith("#") and line.strip():
+				lines.insert(idx, "set -eu\n")
+				break
+
+	return "\n".join(lines) + "\n"
+
+
+def format_script(path: pathlib.Path, repo_root: pathlib.Path, dry_run: bool, has_shellcheck: bool) -> bool:
+	original = path.read_text(encoding="utf-8", errors="surrogateescape")
+	rel_path = str(path.relative_to(repo_root)) if repo_root.is_dir() else path.name
+
+	text = convert_backticks(original)
+	text = guard_unset_vars(text)
+	text = ensure_header_and_strict_mode(text, rel_path)
+
+	res = subprocess.run(
+		["shfmt", "-ln", "posix", "-i", "0", "-fn", "-ci"],
+		input=text,
+		text=True,
+		capture_output=True,
+	)
+	if res.returncode != 0:
+		print(f"[SKIP - shfmt parse error] {rel_path}: {res.stderr.strip()}", file=sys.stderr)
+		return False
+
+	text = res.stdout
+
+	# Place 'then' and 'do' on the next line preserving leading tab indentation
+	text = re.sub(
+		r"^(\t*)((?:if|elif|while|until|for)\b[^\n;#]*?);\s*(then|do)\b",
+		r"\1\2\n\1\3",
+		text,
+		flags=re.M,
+	)
+
+	chk = subprocess.run(["sh", "-n"], input=text, text=True, capture_output=True)
+	if chk.returncode != 0:
+		print(f"[SKIP - sh -n failed] {rel_path}: {chk.stderr.strip()}", file=sys.stderr)
+		return False
+
+	if has_shellcheck:
+		sc = subprocess.run(
+			["shellcheck", "-s", "sh", "-f", "gcc", "-i", "SC2154,SC2006", "-"],
+			input=text,
+			text=True,
+			capture_output=True,
+		)
+		if sc.stdout.strip():
+			for warn in sc.stdout.strip().splitlines():
+				print(f"[AUDIT] {rel_path}:{warn}", file=sys.stderr)
+
+	if not dry_run and text != original:
+		path.write_text(text, encoding="utf-8", errors="surrogateescape")
+	return True
+
+
+def main() -> None:
+	parser = argparse.ArgumentParser(description="Batch-format Wintersys ADT shell scripts.")
+	parser.add_argument("target", help="Repo directory or .sh file to format")
+	parser.add_argument("--dry-run", action="store_true", help="Preview checks without modifying files")
+	args = parser.parse_args()
+
+	if not shutil.which("shfmt"):
+		sys.exit("ERROR: shfmt is not installed (run: apt-get install -y shfmt shellcheck)")
+
+	has_shellcheck = bool(shutil.which("shellcheck"))
+	root = pathlib.Path(args.target).resolve()
+	files = [root] if root.is_file() else sorted(root.rglob("*.sh"))
+
+	ok = sum(format_script(f, root, args.dry_run, has_shellcheck) for f in files)
+	print(f"Formatted & verified {ok}/{len(files)} scripts.")
+
+
+if __name__ == "__main__":
+	main()
+Use code with caution.
+
+Recommended Execution Order
+
+1. Dry-run audit across all 1,200 scripts first (no files modified, prints any [AUDIT] unset variables or syntax issues):bash
+python3 format_adt_scripts.py --dry-run /path/to/repo 2> audit-report.txt
+Use code with caution.
+2. Apply formatting on a dedicated git branch and inspect git diff --stat:bash
+git checkout -b chore/format-shell-scripts
+python3 format_adt_scripts.py /path/to/repo
+Use code with caution.
+Would you like to test format_adt_scripts.py on a folder first, or move on to Step 2 (Golden Snapshot Cut & Fast-Track Boot Test)?
+
 
