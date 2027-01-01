@@ -1,0 +1,80 @@
+Yes, SSH is a great fit here—your #cloud-config already generates and installs the build SSH keypair (id_XXXXALGORITHMXXXX_AGILE_DEPLOYMENT_BUILD_KEY_XXXXBUILD_IDENTIFIERXXXX), so you don't need to open any new HTTP ports or run a separate web listener on the build machine.
+To keep it secure and instant (zero polling), pair a restricted authorized_keys command on the build machine with inotifywait (from inotify-tools) to wake up the exact millisecond the callback arrives.
+
+1. Build Machine Setup (One-Time Per Build)
+
+
+A. Authorize the Build Key With a Forced Command
+
+In ~/.ssh/authorized_keys on the build machine, restrict the temporary build key so it cannot open a shell, forward ports, or run arbitrary commands—it can only record a callback payload:
+text
+command="/usr/local/bin/adt-callback-receiver.sh",no-port-forwarding,no-X11-forwarding,no-agent-forwarding,no-pty ssh-ed25519 AAAA... build-key-XXXXBUILD_IDENTIFIERXXXX
+Use code with caution.
+
+B. Receiver Script (/usr/local/bin/adt-callback-receiver.sh)
+
+This reads the JSON status line piped over SSH stdin and atomically writes it into /tmp/adt-callbacks/<build_id>/<hostname>.json:
+sh
+#!/bin/sh
+set -eu
+
+CALLBACK_DIR="/tmp/adt-callbacks"
+mkdir -p "${CALLBACK_DIR}"
+
+read -r PAYLOAD
+HOST="$(printf '%s' "${PAYLOAD}" | sed -n 's/.*"hostname":"\([^"]*\)".*/\1/p')"
+[ -n "${HOST}" ] || HOST="unknown-$$"
+
+printf '%s\n' "${PAYLOAD}" > "${CALLBACK_DIR}/${HOST}.json.tmp"
+mv -f "${CALLBACK_DIR}/${HOST}.json.tmp" "${CALLBACK_DIR}/${HOST}.json"
+Use code with caution.
+
+C. Event-Driven Wait on the Build Machine (Zero Polling)
+
+Instead of a sleep loop, use inotifywait in your build script to block at the kernel level until the .json file is moved into /tmp/adt-callbacks/:
+sh
+mkdir -p /tmp/adt-callbacks
+# Blocks with 0% CPU until the callback file appears (with a 600s safety timeout)
+inotifywait -t 600 -e moved_to --include 'ws-.*\.json$' /tmp/adt-callbacks
+cat /tmp/adt-callbacks/ws-*.json
+Use code with caution.
+
+2. Cloud-Init runcmd Callback Block
+
+Replace the final runcmd block in your #cloud-config with this:
+yaml
+  - |
+    export HOME="/home/XXXXSERVER_USERXXXX"
+    STATUS="ok"
+    FAILED_STEP=""
+    if ! sh "${HOME}/installation/InstallSoftware.sh"; then
+      STATUS="error"
+      FAILED_STEP="InstallSoftware.sh"
+    elif ! sh "${HOME}/ws.sh"; then
+      STATUS="error"
+      FAILED_STEP="ws.sh"
+    fi
+    SERVER_IP="$(hostname -I | awk '{print $1}')"
+    KEY_PATH="/home/XXXXSERVER_USERXXXX/.ssh/id_XXXXALGORITHMXXXX_AGILE_DEPLOYMENT_BUILD_KEY_XXXXBUILD_IDENTIFIERXXXX"
+    PAYLOAD="{\"build_id\":\"XXXXBUILD_IDENTIFIERXXXX\",\"hostname\":\"XXXXHOSTNAMEXXXX\",\"ip\":\"${SERVER_IP}\",\"status\":\"${STATUS}\",\"failed_step\":\"${FAILED_STEP}\"}"
+    for ATTEMPT in 1 2 3 4 5; do
+      if printf '%s\n' "${PAYLOAD}" | ssh -i "${KEY_PATH}" \
+        -p XXXXBUILD_SSH_PORTXXXX \
+        -o BatchMode=yes \
+        -o StrictHostKeyChecking=no \
+        -o UserKnownHostsFile=/dev/null \
+        -o ConnectTimeout=10 \
+        XXXXBUILD_USERXXXX@XXXXBUILD_MACHINE_IPXXXX; then
+        break
+      fi
+      sleep 3
+    done
+Use code with caution.
+
+Why This SSH Pattern Works Well
+
+• Zero extra ports: Reuses your existing SSH port (XXXXBUILD_SSH_PORTXXXX) and ephemeral build keypair.
+• Least privilege: command="..." + no-pty + no-port-forwarding guarantees a compromised guest can never execute commands or pivot onto the build machine.
+• True push notification: inotifywait -e moved_to wakes your build orchestrator immediately when mv -f finishes writing the file.
+Would you like me to:
+Integrate this SSH callback block directly into your full #cloud-config templateWrite a multi-node inotifywait helper for the build machine that waits for db-*, ws-*, *-rp-*, and *-auth-* in parallel
