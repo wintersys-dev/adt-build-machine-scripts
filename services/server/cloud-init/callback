@@ -1,0 +1,1319 @@
+Here is the complete, end-to-end Zero-Polling SSH Boot Callback Architecture split into clean, copy-pasteable blocks under 200 lines each.
+
+Component 1: Build Machine Receiver (/usr/local/bin/adt-callback-receiver.sh) & authorized_keys
+
+
+A. Forced-Command Entry in ~/.ssh/authorized_keys (on the Build Machine)
+
+Restricts the ephemeral build key so the booting node can only pipe a JSON status payload to the receiver script—no shell, no PTY, no port forwarding:
+text
+command="/usr/local/bin/adt-callback-receiver.sh",no-port-forwarding,no-X11-forwarding,no-agent-forwarding,no-pty ssh-ed25519 AAAA... build-key-XXXXBUILD_IDENTIFIERXXXX
+Use code with caution.
+
+B. Receiver Script (/usr/local/bin/adt-callback-receiver.sh)
+
+sh
+#!/bin/sh
+#: Name:        adt-callback-receiver.sh
+#: Path:        /usr/local/bin/adt-callback-receiver.sh
+#: Purpose:     Restricted SSH forced-command receiver that captures JSON boot
+#:              callbacks from cloud-init and atomically writes them into
+#:              /tmp/adt-callbacks/<build_id>/<hostname>.json for inotifywait.
+#: Author:      Peter Winter
+#: Date:        01/01/2027
+#: Version:     1.0
+set -eu
+
+CALLBACK_BASE="/tmp/adt-callbacks"
+
+# Read single-line JSON payload piped over SSH stdin
+read -r PAYLOAD
+
+# Extract build_id and hostname safely without external JSON dependencies
+BUILD_ID="$(printf '%s' "${PAYLOAD}" | sed -n 's/.*"build_id":"\([^"]*\)".*/\1/p' | tr -cd 'a-zA-Z0-9._-')"
+HOST="$(printf '%s' "${PAYLOAD}" | sed -n 's/.*"hostname":"\([^"]*\)".*/\1/p' | tr -cd 'a-zA-Z0-9._-')"
+
+[ -n "${BUILD_ID}" ] || BUILD_ID="default"
+[ -n "${HOST}" ] || HOST="unknown-$$"
+
+TARGET_DIR="${CALLBACK_BASE}/${BUILD_ID}"
+mkdir -p "${TARGET_DIR}"
+chmod 700 "${TARGET_DIR}"
+
+# Write to a temporary file first and atomically move into place so inotifywait triggers on complete JSON
+TMP_FILE="${TARGET_DIR}/.${HOST}.json.tmp.$$"
+FINAL_FILE="${TARGET_DIR}/${HOST}.json"
+
+printf '%s\n' "${PAYLOAD}" > "${TMP_FILE}"
+mv -f "${TMP_FILE}" "${FINAL_FILE}"
+Use code with caution.
+
+Component 2: Build Machine Event-Driven Waiter (WaitForBootCallbacks.sh)
+
+(Part 1 of 2 — Lines 1–135)
+sh
+#!/bin/sh
+#: Name:        WaitForBootCallbacks.sh
+#: Path:        utilities/orchestration/WaitForBootCallbacks.sh
+#: Purpose:     Event-driven multi-node boot callback waiter using inotifywait.
+#:              Blocks with zero CPU polling until expected db-*, ws-*, *-rp-*,
+#:              and *-auth-* nodes report completion or immediately aborts on error.
+#: Author:      Peter Winter
+#: Date:        01/01/2027
+#: Version:     1.1
+#:
+#: Usage:       WaitForBootCallbacks.sh --build-id ID [--db N] [--ws N] [--rp N] [--auth N] [--timeout SEC]
+#:              WaitForBootCallbacks.sh [-h|--help]
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+############################################################################
+set -eu
+umask 022
+
+if [ -r /home/homedir.dat ]
+then
+	HOME="$("${CAT:-cat}" /home/homedir.dat)"
+	[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+elif [ -r /home/buildhome.dat ]
+then
+	HOME="$("${CAT:-cat}" /home/buildhome.dat)"
+	[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+else
+	HOME="/root"
+fi
+
+if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]
+then
+	"${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+	exit 0
+fi
+
+BUILD_ID=""
+EXPECT_DB=0
+EXPECT_WS=0
+EXPECT_RP=0
+EXPECT_AUTH=0
+TIMEOUT_SEC=900
+CALLBACK_BASE="/tmp/adt-callbacks"
+
+die()
+{
+	"${PRINTF:-printf}" "ERROR: %s\n" "$*" >&2
+	exit 1
+}
+
+log()
+{
+	"${PRINTF:-printf}" "==> %s\n" "$*"
+}
+
+while [ "$#" -gt 0 ]
+do
+	case "$1" in
+		--build-id)
+			[ "$#" -ge 2 ] || die "Missing --build-id argument."
+			BUILD_ID="$2"
+			shift 2
+			;;
+		--db)
+			[ "$#" -ge 2 ] || die "Missing --db count."
+			EXPECT_DB="$2"
+			shift 2
+			;;
+		--ws)
+			[ "$#" -ge 2 ] || die "Missing --ws count."
+			EXPECT_WS="$2"
+			shift 2
+			;;
+		--rp)
+			[ "$#" -ge 2 ] || die "Missing --rp count."
+			EXPECT_RP="$2"
+			shift 2
+			;;
+		--auth)
+			[ "$#" -ge 2 ] || die "Missing --auth count."
+			EXPECT_AUTH="$2"
+			shift 2
+			;;
+		--timeout)
+			[ "$#" -ge 2 ] || die "Missing --timeout value."
+			TIMEOUT_SEC="$2"
+			shift 2
+			;;
+		*)
+			die "Unknown argument: $1"
+			;;
+	esac
+done
+
+[ -n "${BUILD_ID}" ] || die "--build-id is required."
+command -v inotifywait >/dev/null 2>&1 || die "inotifywait not found (install inotify-tools)."
+
+TOTAL_EXPECTED=$((EXPECT_DB + EXPECT_WS + EXPECT_RP + EXPECT_AUTH))
+[ "${TOTAL_EXPECTED}" -gt 0 ] || exit 0
+
+WATCH_DIR="${CALLBACK_BASE}/${BUILD_ID}"
+"${MKDIR:-mkdir}" -p "${WATCH_DIR}"
+"${CHMOD:-chmod}" 700 "${WATCH_DIR}"
+Use code with caution.
+
+Component 2: WaitForBootCallbacks.sh
+
+(Part 2 of 2 — Lines 136–260)
+sh
+GOT_DB=0
+GOT_WS=0
+GOT_RP=0
+GOT_AUTH=0
+SEEN_HOSTS=""
+INOTIFY_PID=""
+
+cleanup()
+{
+	if [ -n "${INOTIFY_PID}" ]
+	then
+		kill "${INOTIFY_PID}" >/dev/null 2>&1 || true
+	fi
+}
+trap cleanup EXIT INT TERM
+
+json_field()
+{
+	FILE_PATH="$1"
+	FIELD_NAME="$2"
+	"${SED:-sed}" -n "s/.*\"${FIELD_NAME}\":\"\([^\"]*\)\".*/\1/p" "${FILE_PATH}" | "${HEAD:-head}" -n 1
+}
+
+all_nodes_ready()
+{
+	[ "${GOT_DB}" -ge "${EXPECT_DB}" ] && \
+	[ "${GOT_WS}" -ge "${EXPECT_WS}" ] && \
+	[ "${GOT_RP}" -ge "${EXPECT_RP}" ] && \
+	[ "${GOT_AUTH}" -ge "${EXPECT_AUTH}" ]
+}
+
+process_callback_file()
+{
+	CB_FILE="$1"
+	[ -f "${CB_FILE}" ] || return 0
+
+	HOST="$(json_field "${CB_FILE}" "hostname")"
+	STATUS="$(json_field "${CB_FILE}" "status")"
+	IP_ADDR="$(json_field "${CB_FILE}" "ip")"
+	FAILED_STEP="$(json_field "${CB_FILE}" "failed_step")"
+
+	[ -n "${HOST}" ] || HOST="$(basename "${CB_FILE}" .json)"
+
+	case " ${SEEN_HOSTS} " in
+		*" ${HOST} "*) return 0 ;;
+	esac
+
+	if [ "${STATUS}" = "error" ]
+	then
+		die "Node ${HOST} (${IP_ADDR}) reported boot failure at step: ${FAILED_STEP:-unknown}"
+	fi
+
+	if [ "${STATUS}" != "completed" ]
+	then
+		log "Progress: ${HOST} (${IP_ADDR}) -> ${STATUS}"
+		return 0
+	fi
+
+	SEEN_HOSTS="${SEEN_HOSTS} ${HOST}"
+
+	case "${HOST}" in
+		db-*|*-db-*)
+			GOT_DB=$((GOT_DB + 1))
+			;;
+		ws-*|*-ws-*)
+			GOT_WS=$((GOT_WS + 1))
+			;;
+		*-rp-*|rp-*)
+			GOT_RP=$((GOT_RP + 1))
+			;;
+		*-auth-*|auth-*)
+			GOT_AUTH=$((GOT_AUTH + 1))
+			;;
+		*)
+			log "Received callback from unclassified host: ${HOST} (${IP_ADDR})"
+			;;
+	esac
+
+	log "Completed: ${HOST} (${IP_ADDR}) [db:${GOT_DB}/${EXPECT_DB} ws:${GOT_WS}/${EXPECT_WS} rp:${GOT_RP}/${EXPECT_RP} auth:${GOT_AUTH}/${EXPECT_AUTH}]"
+}
+
+log "Waiting up to ${TIMEOUT_SEC}s for callbacks in ${WATCH_DIR} (db=${EXPECT_DB}, ws=${EXPECT_WS}, rp=${EXPECT_RP}, auth=${EXPECT_AUTH})"
+
+FIFO_PATH="${WATCH_DIR}/.events.fifo"
+"${RM:-rm}" -f "${FIFO_PATH}"
+mkfifo "${FIFO_PATH}"
+
+timeout "${TIMEOUT_SEC}" inotifywait -q -m -e moved_to -e close_write --format '%f' "${WATCH_DIR}" > "${FIFO_PATH}" &
+INOTIFY_PID=$!
+
+for EXISTING_FILE in "${WATCH_DIR}"/*.json
+do
+	[ -f "${EXISTING_FILE}" ] || continue
+	process_callback_file "${EXISTING_FILE}"
+	if all_nodes_ready
+	then
+		log "All ${TOTAL_EXPECTED} nodes booted and verified."
+		exit 0
+	fi
+done
+
+while IFS= read -r EVENT_FILE
+do
+	case "${EVENT_FILE}" in
+		*.json)
+			process_callback_file "${WATCH_DIR}/${EVENT_FILE}"
+			if all_nodes_ready
+			then
+				log "All ${TOTAL_EXPECTED} nodes booted and verified."
+				exit 0
+			fi
+			;;
+	esac
+done < "${FIFO_PATH}"
+
+die "Timed out after ${TIMEOUT_SEC}s waiting for callbacks (db:${GOT_DB}/${EXPECT_DB} ws:${GOT_WS}/${EXPECT_WS} rp:${GOT_RP}/${EXPECT_RP} auth:${GOT_AUTH}/${EXPECT_AUTH})."
+Use code with caution.
+
+Component 3: Target Node #cloud-config Template
+
+(Lines 1–180)
+yaml
+#cloud-config
+manage_resolv_conf: true 
+resolv_conf:
+  nameservers:
+    - '9.9.9.9'
+    - '1.1.1.2'
+    - '8.8.8.8'
+    - '8.8.4.4'
+
+users:
+  - name: XXXXSERVER_USERXXXX
+    passwd: 'XXXXSERVER_USER_PASSWORDXXXX'
+    groups: [sudo]
+    shell: /bin/bash
+    lock_passwd: false
+    ssh_authorized_keys:
+      - 'XXXXSSH_PUBLIC_KEYXXXX'
+
+ssh_pwauth: false
+
+ssh_keys:
+  XXXXALGORITHMXXXX_private: |
+    -----BEGIN OPENSSH PRIVATE KEY-----
+    XXXXSSH_PRIVATE_KEYXXXX
+    -----END OPENSSH PRIVATE KEY-----
+
+timezone: 'XXXXTIMEZONEXXXX'
+hostname: XXXXHOSTNAMEXXXX
+manage_etc_hosts: true
+
+keyboard:
+  layout: gb
+  model: pc105
+
+bootcmd:
+  - mkdir -p /home/XXXXSERVER_USERXXXX/runtime
+  - mkdir -p /home/XXXXSERVER_USERXXXX/.ssh
+  - chown -R 1000:1000 /home/XXXXSERVER_USERXXXX 
+  - [ sh, -c, "if [ -f /etc/locale.gen ]; then sed -i 's/^# *en_GB.UTF-8 UTF-8/en_GB.UTF-8 UTF-8/' /etc/locale.gen && locale-gen en_GB.UTF-8; fi" ]
+
+packages:
+  - locales
+
+write_files:
+  - content: |
+      Port XXXXSSH_PORTXXXX
+    owner: root:root
+    path: /etc/ssh/sshd_config.d/99-hardening.conf
+    permissions: '0600'
+    
+  - content: /home/XXXXSERVER_USERXXXX
+    owner: root:root
+    path: /home/homedir.dat
+    permissions: '0644'
+
+  - content: |
+      ClientAliveInterval 60
+      ClientAliveCountMax 2
+    owner: XXXXSERVER_USERXXXX:root
+    path: /home/XXXXSERVER_USERXXXX/.ssh/config
+    permissions: '0600'
+    defer: true
+
+  - encoding: gzip+b64
+    content: XXXXWEBSERVER_CONFIGURATIONXXXX
+    owner: XXXXSERVER_USERXXXX:root
+    path: /home/XXXXSERVER_USERXXXX/runtime/webserver_configuration_settings.dat
+    permissions: '0640'
+    defer: true
+
+  - encoding: gzip+b64
+    content: XXXXBUILDSTYLES_SETTINGSXXXX
+    owner: XXXXSERVER_USERXXXX:root
+    path: /home/XXXXSERVER_USERXXXX/runtime/software.dat
+    permissions: '0640'
+    defer: true
+
+  - encoding: gzip+b64
+    content: XXXXFIREWALL_PORT_SETTINGSXXXX
+    owner: XXXXSERVER_USERXXXX:root
+    path: /home/XXXXSERVER_USERXXXX/runtime/firewall.dat
+    permissions: '0640'
+    defer: true
+
+  - encoding: gzip+b64
+    content: XXXXAPPLICATION_SETTINGSXXXX
+    owner: XXXXSERVER_USERXXXX:root
+    path: /home/XXXXSERVER_USERXXXX/runtime/application.dat
+    permissions: '0640'
+    defer: true
+
+  - path: /etc/default/locale
+    owner: root:root
+    permissions: '0644'
+    defer: true
+    content: |
+      LANG=en_GB.UTF-8
+      LANGUAGE=en_GB.UTF-8
+      LC_ALL=en_GB.UTF-8
+
+locale: en_GB.UTF-8
+
+runcmd:
+  - [ sh, -c, "DEBIAN_FRONTEND=noninteractive dpkg --configure -a --force-confold" ]
+  - [ sh, -c, "DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=120 update -y && DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=120 install -y git rsync" ]
+  - chown -R XXXXSERVER_USERXXXX:root /home/XXXXSERVER_USERXXXX
+  - chown -R XXXXSERVER_USERXXXX:root /home/XXXXSERVER_USERXXXX/.ssh
+  - cp /etc/ssh/ssh_host_XXXXALGORITHMXXXX_key /home/XXXXSERVER_USERXXXX/.ssh/id_XXXXALGORITHMXXXX_AGILE_DEPLOYMENT_BUILD_KEY_XXXXBUILD_IDENTIFIERXXXX
+  - cp /etc/ssh/ssh_host_XXXXALGORITHMXXXX_key.pub /home/XXXXSERVER_USERXXXX/.ssh/id_XXXXALGORITHMXXXX_AGILE_DEPLOYMENT_BUILD_KEY_XXXXBUILD_IDENTIFIERXXXX.pub
+  - git clone -b XXXXGIT_BRANCHXXXX --single-branch https://XXXXGIT_PROVIDER_DOMAINXXXX/XXXXINFRASTRUCTURE_REPOSITORY_OWNERXXXX/adt-webserver-scripts.git /home/XXXXSERVER_USERXXXX/clone
+  - rsync -a --chmod=D750,F750 --remove-source-files /home/XXXXSERVER_USERXXXX/clone/ /home/XXXXSERVER_USERXXXX && rm -r /home/XXXXSERVER_USERXXXX/clone
+  - /home/XXXXSERVER_USERXXXX/utilities/security/EnforcePermissions.sh
+  - chmod 700 /home/XXXXSERVER_USERXXXX/.ssh
+  - chmod 600 /home/XXXXSERVER_USERXXXX/.ssh/authorized_keys /home/XXXXSERVER_USERXXXX/.ssh/config /home/XXXXSERVER_USERXXXX/.ssh/id_XXXXALGORITHMXXXX_AGILE_DEPLOYMENT_BUILD_KEY_XXXXBUILD_IDENTIFIERXXXX 2>/dev/null || true
+  - chmod 644 /home/XXXXSERVER_USERXXXX/.ssh/id_XXXXALGORITHMXXXX_AGILE_DEPLOYMENT_BUILD_KEY_XXXXBUILD_IDENTIFIERXXXX.pub 2>/dev/null || true
+  - chown -R XXXXSERVER_USERXXXX:root /home/XXXXSERVER_USERXXXX
+  - /home/XXXXSERVER_USERXXXX/utilities/processing/RunServiceCommand.sh "ssh" restart
+  - |
+    export HOME="/home/XXXXSERVER_USERXXXX"
+    SERVER_IP="$(hostname -I | awk '{print $1}')"
+    KEY_PATH="/home/XXXXSERVER_USERXXXX/.ssh/id_XXXXALGORITHMXXXX_AGILE_DEPLOYMENT_BUILD_KEY_XXXXBUILD_IDENTIFIERXXXX"
+    LOG_FILE="/var/log/adt-boot.log"
+    STEP_FILE="/var/run/adt-current-step"
+
+    get_error_detail()
+    {
+      FALLBACK="$1"
+      STEP="$([ -r "${STEP_FILE}" ] && cat "${STEP_FILE}" || printf '%s' "${FALLBACK}")"
+      DETAIL="$(grep -E 'ERROR:|die:' "${LOG_FILE}" 2>/dev/null | tail -n 1 | tr -d '\r\n"\\' | cut -c 1-160)"
+      if [ -n "${DETAIL}" ]
+      then
+        printf '%s (%s)' "${STEP}" "${DETAIL}"
+      else
+        printf '%s' "${STEP}"
+      fi
+    }
+
+    send_status()
+    {
+      STAGE="$1"
+      FAILED_STEP="${2:-}"
+      PAYLOAD='{"build_id":"XXXXBUILD_IDENTIFIERXXXX","hostname":"XXXXHOSTNAMEXXXX","ip":"'"${SERVER_IP}"'","status":"'"${STAGE}"'","failed_step":"'"${FAILED_STEP}"'"}'
+      for ATTEMPT in 1 2 3 4 5
+      do
+        if printf '%s\n' "${PAYLOAD}" | ssh -i "${KEY_PATH}" \
+          -p XXXXBUILD_SSH_PORTXXXX \
+          -o BatchMode=yes \
+          -o StrictHostKeyChecking=no \
+          -o UserKnownHostsFile=/dev/null \
+          -o ConnectTimeout=10 \
+          XXXXBUILD_USERXXXX@XXXXBUILD_MACHINE_IPXXXX
+        then
+          return 0
+        fi
+        sleep 2
+      done
+      return 1
+    }
+
+    send_status "installing and configuring"
+    if ! sh "${HOME}/installation/InstallSoftware.sh" > "${LOG_FILE}" 2>&1
+    then
+      send_status "error" "$(get_error_detail "InstallSoftware.sh")"
+      exit 1
+    fi
+
+    rm -f "${STEP_FILE}"
+    if ! sh "${HOME}/XXXXROLE_ENTRYPOINTXXXX" >> "${LOG_FILE}" 2>&1
+    then
+      send_status "error" "$(get_error_detail "XXXXROLE_ENTRYPOINTXXXX")"
+      exit 1
+    fi
+
+    send_status "completed"
+Use code with caution.
+(Replace XXXXROLE_ENTRYPOINTXXXX with ws.sh, rp.sh, auth.sh, or db.sh per role template.)
+
+Component 4: Step-Tracking Helper Used Inside Orchestrators (InstallSoftware.sh, ws.sh, rp.sh, auth.sh)
+
+sh
+STEP_FILE="/var/run/adt-current-step"
+
+# Record active sub-script name so cloud-init reports the exact leaf script on failure
+run_step()
+{
+	STEP_SCRIPT="$1"
+	shift
+	"${PRINTF:-printf}" '%s' "$(basename "${STEP_SCRIPT}")" > "${STEP_FILE}"
+	"${STEP_SCRIPT}" "$@"
+}
+Use code with caution.
+(And in ws.sh, rp.sh, and auth.sh where exec 2>>"${ERR_LOG_PATH}" redirects stderr to disk, exec 4>&2 + trap on_exit EXIT writes ERROR: <step> failed (exit <code>): <last error line> back to fd 4 so /var/log/adt-boot.log captures it for get_error_detail.)
+Would you like to:
+Wire db.sh into this exact step-tracking pattern so all four node types (db, ws, rp, auth) are coveredOr test the SSH callback + WaitForBootCallbacks.sh flow on a live build now
+
+Here are all six webserver-side orchestrator and installer scripts we updated to support the fine-grained step-tracking callback mechanism (/var/run/adt-current-step + fd 4 error surfacing), presented in clean blocks under 200 lines each.
+
+Summary of All Updated Webserver-Side Scripts
+
+1. installation/InstallSoftware.sh (v2.3) — Top-level installer orchestrator (run_install_step writes sub-script names to /var/run/adt-current-step and echoes the last ERROR: line on failure).
+2. installation/InstallBaseSoftwarePackages.sh (v1.1) — Tracks InstallBaseSoftwarePackages.sh (nala batch) and InstallFail2Ban.sh.
+3. installation/InstallOptionalSoftware.sh (v1.1) — Tracks InstallApplicationLanguage.sh, InstallWebserver.sh, InstallReverseProxy.sh, InstallAuthenticator.sh, InstallFail2Ban.sh, etc.
+4. installation/InstallWebserver.sh (v1.2) — Tracks InstallWebserver.sh (SSL fetch), Install<Engine>.sh, and Configure<Engine>.sh.
+5. installation/InstallReverseProxy.sh (v3.2) — Tracks InstallReverseProxy.sh (SSL fetch), Install<Engine>.sh, and Configure<Engine>.sh.
+6. installation/InstallAuthenticator.sh (v3.2) — Tracks InstallAuthenticator.sh (SSL fetch), Install<Engine>.sh, and Configure<Engine>.sh.
+7. Role entrypoints (ws.sh, rp.sh, auth.sh) — Already shown in full above with exec 4>&2, trap on_exit EXIT, and run_step.
+
+1. installation/InstallSoftware.sh (v2.3 — 126 lines)
+
+sh
+#!/bin/sh
+#: Name:        InstallSoftware.sh
+#: Path:        installation/InstallSoftware.sh
+#: Purpose:     Core software installer orchestrator with /etc/wintersys-golden-image fast-path,
+#:              granular step tracking (/var/run/adt-current-step) for boot callbacks,
+#:              and post-build AuditInstalledSoftware.sh marker generation.
+#: Author:      Peter Winter
+#: Date:        01/01/2027
+#: Version:     2.3
+#:
+#: Usage:       InstallSoftware.sh
+#:              InstallSoftware.sh [-h|--help]
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+############################################################################
+set -eu
+set -x
+
+if [ -r /home/homedir.dat ]
+then
+	HOME="$("${CAT:-cat}" /home/homedir.dat)"
+	[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+elif [ -r /home/buildhome.dat ]
+then
+	HOME="$("${CAT:-cat}" /home/buildhome.dat)"
+	[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+else
+	HOME="/root"
+fi
+
+if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]
+then
+	"${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+	exit 0
+fi
+
+if [ ! -d "${HOME}/logs/installation" ]
+then
+	"${MKDIR:-mkdir}" -p "${HOME}/logs/installation"
+fi
+
+check_build_style_script="${HOME}/utilities/config/CheckBuildStyle.sh"
+nala_wrapper="${HOME}/installation/nala_wrapper.sh"
+initialise_datastore_settings_script="${HOME}/services/datastore/InitialiseDatastoreSettings.sh"
+audit_installed_software_script="${HOME}/installation/AuditInstalledSoftware.sh"
+install_log="${HOME}/logs/installation/core_install-$("${DATE:-date}" +%Y%m%d%H%M%S).log"
+install_log_optional="${HOME}/logs/installation/optional_install-$("${DATE:-date}" +%Y%m%d%H%M%S).log"
+STEP_FILE="/var/run/adt-current-step"
+
+run_install_step()
+{
+	STEP_CMD="$1"
+	STEP_LOG="$2"
+	shift 2
+	STEP_NAME="$(basename "${STEP_CMD}")"
+	"${PRINTF:-printf}" '%s' "${STEP_NAME}" > "${STEP_FILE}"
+
+	if ! "${STEP_CMD}" "$@" >>"${STEP_LOG}" 2>&1
+	then
+		ERR_LINE="$("${GREP:-grep}" -E 'ERROR:|die:' "${STEP_LOG}" 2>/dev/null | "${TAIL:-tail}" -n 1 || true)"
+		[ -n "${ERR_LINE}" ] || ERR_LINE="$("${TAIL:-tail}" -n 1 "${STEP_LOG}" 2>/dev/null || true)"
+		"${PRINTF:-printf}" 'ERROR: %s failed: %s\n' "${STEP_NAME}" "${ERR_LINE}" >&2
+		return 1
+	fi
+}
+
+trap '[ -r "${audit_installed_software_script}" ] && /bin/sh "${audit_installed_software_script}" >>"${install_log}" 2>&1 || true' EXIT
+
+if [ -f /etc/wintersys-golden-image ]
+then
+	"${PRINTF:-printf}" "GOLDEN IMAGE DETECTED: Running fast-track runtime configuration...\n"
+	run_install_step "${initialise_datastore_settings_script}" "${install_log}"
+
+	HOST_NAME="$("${HOSTNAME:-hostname}")"
+	case "${HOST_NAME}" in
+		ws-*)
+			run_install_step "${HOME}/installation/InstallApplicationLanguage.sh" "${install_log_optional}"
+			run_install_step "${HOME}/installation/InstallWebserver.sh" "${install_log_optional}"
+			"${HOME}/application/InstallApplication.sh" >>"${install_log_optional}" 2>&1 &
+			;;
+		*-rp-*)
+			run_install_step "${HOME}/installation/InstallReverseProxy.sh" "${install_log_optional}"
+			;;
+		*-auth-*)
+			run_install_step "${HOME}/installation/InstallApplicationLanguage.sh" "${install_log_optional}"
+			run_install_step "${HOME}/installation/InstallAuthenticator.sh" "${install_log_optional}"
+			;;
+	esac
+
+	"${RM:-rm}" -f "${STEP_FILE}"
+	"${PRINTF:-printf}" "GOLDEN IMAGE FAST-TRACK COMPLETE.\n"
+	exit 0
+fi
+
+"${PRINTF:-printf}" "INSTALLING BASE SOFTWARE, status of the upgrade process is located at %s\n" "${install_log}"
+"${PRINTF:-printf}" "THIS WILL TAKE A FEW MINUTES, PLEASE WAIT\n"
+
+run_install_step "${nala_wrapper}" "${install_log}" update
+run_install_step "${nala_wrapper}" "${install_log}" install -y nala eatmydata apt-utils
+
+if [ "$("${check_build_style_script}" 'FIREWALL:ufw')" = "1" ]
+then
+	run_install_step "${HOME}/installation/InstallUFW.sh" "${install_log}"
+elif [ "$("${check_build_style_script}" 'FIREWALL:iptables')" = "1" ]
+then
+	run_install_step "${HOME}/installation/InstallIPTables.sh" "${install_log}"
+fi
+
+run_install_step "${nala_wrapper}" "${install_log}" install -y --no-install-recommends curl jq psmisc s3cmd rclone python3 python3-venv python3-pip
+
+run_install_step "${HOME}/installation/InstallS5CMD.sh" "${install_log}"
+run_install_step "${initialise_datastore_settings_script}" "${install_log}"
+run_install_step "${HOME}/installation/InstallBaseSoftwarePackages.sh" "${install_log}"
+run_install_step "${HOME}/installation/InstallOptionalSoftware.sh" "${install_log_optional}"
+
+"${RM:-rm}" -f "${STEP_FILE}"
+"${PRINTF:-printf}" "STANDARD FRESH BUILD COMPLETED.\n"
+exit 0
+Use code with caution.
+
+2. installation/InstallBaseSoftwarePackages.sh (v1.1 — 100 lines)
+
+sh
+#!/bin/sh
+#: Name:        InstallBaseSoftwarePackages.sh
+#: Path:        installation/InstallBaseSoftwarePackages.sh
+#: Purpose:     Copies the base software package manifest into the active configuration
+#:              directory and installs all listed packages in a single batch via nala_wrapper.sh.
+#: Author:      Peter Winter
+#: Date:        01/01/2027
+#: Version:     1.1
+#:
+#: Usage:       InstallBaseSoftwarePackages.sh [-h|--help]
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+set -eu
+
+if [ -r /home/homedir.dat ]
+then
+	HOME="$("${CAT:-cat}" /home/homedir.dat)"
+	[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+elif [ -r /home/buildhome.dat ]
+then
+	HOME="$("${CAT:-cat}" /home/buildhome.dat)"
+	[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+else
+	HOME="/root"
+fi
+
+if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]
+then
+	"${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+	exit 0
+fi
+
+if [ ! -d "${HOME}/logs/installation" ]
+then
+	"${MKDIR:-mkdir}" -p "${HOME}/logs/installation"
+fi
+
+install_log="${HOME}/logs/installation/base_install-$("${DATE:-date}" +%Y%m%d%H%M%S).log"
+STEP_FILE="/var/run/adt-current-step"
+
+if [ -f "${HOME}/installation/software_packages.dat" ]
+then
+	"${CP:-cp}" "${HOME}/installation/software_packages.dat" "${HOME}/runtime/"
+else
+	"${PRINTF:-printf}" "ERROR: Failed to obtain base software package list\n" >&2
+	exit 1
+fi
+
+all_packages=""
+
+while IFS= read -r line || [ -n "${line}" ]
+do
+	packages="$("${PRINTF:-printf}" "%s" "${line}" | "${SED:-sed}" 's/#.*//; s/^[[:space:]]*//; s/[[:space:]]*$//')"
+	if [ -n "${packages}" ]
+	then
+		all_packages="${all_packages} ${packages}"
+	fi
+done < "${HOME}/runtime/software_packages.dat"
+
+if [ -n "${all_packages}" ]
+then
+	"${PRINTF:-printf}" 'InstallBaseSoftwarePackages.sh (nala batch)' > "${STEP_FILE}"
+	if ! "${HOME}/installation/nala_wrapper.sh" install ${all_packages} -y --no-install-recommends >>"${install_log}" 2>&1
+	then
+		ERR_LINE="$("${GREP:-grep}" -E 'ERROR:|E:' "${install_log}" 2>/dev/null | "${TAIL:-tail}" -n 1 || true)"
+		"${PRINTF:-printf}" "ERROR: Base package batch install failed: %s\n" "${ERR_LINE}" >&2
+		exit 1
+	fi
+fi
+
+check_build_style_script="${HOME}/utilities/config/CheckBuildStyle.sh"
+
+if [ "$("${check_build_style_script}" 'FAIL2BAN')" = "1" ]
+then
+	"${PRINTF:-printf}" 'InstallFail2Ban.sh' > "${STEP_FILE}"
+	if ! "${HOME}/installation/InstallFail2Ban.sh" >>"${install_log}" 2>&1
+	then
+		ERR_LINE="$("${GREP:-grep}" -E 'ERROR:|die:' "${install_log}" 2>/dev/null | "${TAIL:-tail}" -n 1 || true)"
+		"${PRINTF:-printf}" "ERROR: InstallFail2Ban.sh failed: %s\n" "${ERR_LINE}" >&2
+		exit 1
+	fi
+fi
+Use code with caution.
+
+3. installation/InstallOptionalSoftware.sh (v1.1 — 110 lines)
+
+sh
+#!/bin/sh
+#: Name:        InstallOptionalSoftware.sh
+#: Path:        installation/InstallOptionalSoftware.sh
+#: Purpose:     Installs role-specific runtime software (webservers, reverse proxies,
+#:              authenticators, PHP/language libraries, FUSE/datastore tools, Fail2Ban,
+#:              and mail utilities) while tracking active steps for boot callbacks.
+#: Author:      Peter Winter
+#: Date:        01/01/2027
+#: Version:     1.1
+#:
+#: Usage:       InstallOptionalSoftware.sh [options]
+#:              InstallOptionalSoftware.sh [-h|--help]
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+############################################################################
+set -eu
+
+if [ -r /home/homedir.dat ]
+then
+	HOME="$("${CAT:-cat}" /home/homedir.dat)"
+	[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+elif [ -r /home/buildhome.dat ]
+then
+	HOME="$("${CAT:-cat}" /home/buildhome.dat)"
+	[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+else
+	HOME="/root"
+fi
+
+if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]
+then
+	"${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+	exit 0
+fi
+
+if [ ! -d "${HOME}/installation/logs" ]
+then
+	"${MKDIR:-mkdir}" -p "${HOME}/installation/logs"
+fi
+
+check_build_style_script="${HOME}/utilities/config/CheckBuildStyle.sh"
+extract_config_value_script="${HOME}/utilities/config/ExtractConfigValue.sh"
+nala_wrapper="${HOME}/installation/nala_wrapper.sh"
+STEP_FILE="/var/run/adt-current-step"
+
+run_step()
+{
+	STEP_SCRIPT="$1"
+	shift
+	"${PRINTF:-printf}" '%s' "$(basename "${STEP_SCRIPT}")" > "${STEP_FILE}"
+	"${STEP_SCRIPT}" "$@"
+}
+
+PHP_VERSION="$("${extract_config_value_script}" 'PHPVERSION' || true)"
+HOST_NAME="$("${HOSTNAME:-hostname}")"
+
+case "${HOST_NAME}" in
+	ws-*|*-ws-*)
+		"${HOME}/application/InstallApplication.sh" &
+		if [ "$("${check_build_style_script}" 'PHP:')" = "1" ]
+		then
+			run_step "${HOME}/installation/InstallApplicationLanguage.sh"
+			run_step "${HOME}/installation/InstallApplicationLanguageLibraries.sh"
+		fi
+		run_step "${HOME}/installation/InstallWebserver.sh"
+		;;
+	*-rp-*|rp-*)
+		run_step "${HOME}/installation/InstallReverseProxy.sh"
+		;;
+	*-auth-*|auth-*)
+		if [ "$("${check_build_style_script}" 'PHP:')" = "1" ]
+		then
+			run_step "${HOME}/installation/InstallApplicationLanguage.sh"
+			run_step "${HOME}/installation/InstallApplicationLanguageLibraries.sh"
+		fi
+		run_step "${HOME}/installation/InstallAuthenticator.sh"
+		;;
+esac
+
+run_step "${HOME}/installation/InstallApplicationTooling.sh"
+run_step "${HOME}/installation/InstallDatastoreMountTools.sh"
+run_step "${HOME}/installation/InstallFuse3.sh"
+
+if [ "$("${check_build_style_script}" 'FAIL2BAN:active')" = "1" ]
+then
+	run_step "${HOME}/installation/InstallFail2Ban.sh"
+fi
+
+if [ "$("${check_build_style_script}" 'EMAILUTIL:sendemail')" = "1" ]
+then
+	"${PRINTF:-printf}" 'InstallOptionalSoftware.sh (sendemail)' > "${STEP_FILE}"
+	"${nala_wrapper}" install -y --no-install-recommends sendemail libnet-ssleay-perl libio-socket-ssl-perl
+elif [ "$("${check_build_style_script}" 'EMAILUTIL:ssmtp')" = "1" ]
+then
+	"${PRINTF:-printf}" 'InstallOptionalSoftware.sh (msmtp)' > "${STEP_FILE}"
+	"${nala_wrapper}" install -y --no-install-recommends msmtp msmtp-mta mailutils
+fi
+Use code with caution.
+
+4. installation/InstallWebserver.sh (v1.2 — 148 lines)
+
+sh
+#!/bin/sh
+#: Name:        InstallWebserver.sh
+#: Path:        installation/InstallWebserver.sh
+#: Purpose:     Fetches SSL certificates from datastore and runs both the configured webserver
+#:              installer and vhost/SSL configurator sequentially with step tracking.
+#: Author:      Peter Winter
+#: Date:        01/01/2027
+#: Version:     1.2
+#:
+#: Usage:       InstallWebserver.sh
+#:              InstallWebserver.sh [-h|--help]
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+############################################################################
+set -eu
+
+if [ -r /home/homedir.dat ]
+then
+	HOME="$("${CAT:-cat}" /home/homedir.dat)"
+	[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+elif [ -r /home/buildhome.dat ]
+then
+	HOME="$("${CAT:-cat}" /home/buildhome.dat)"
+	[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+else
+	HOME="/root"
+fi
+
+if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]
+then
+	"${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+	exit 0
+fi
+
+die()
+{
+	"${PRINTF:-printf}" "ERROR: %s\n" "$*" >&2
+	exit 1
+}
+
+get_from_datastore_script="${HOME}/services/datastore/operations/GetFromDatastore.sh"
+send_email_script="${HOME}/services/email/SendEmail.sh"
+extract_config_value_script="${HOME}/utilities/config/ExtractConfigValue.sh"
+STEP_FILE="/var/run/adt-current-step"
+
+WEBSITE_URL="$("${extract_config_value_script}" WEBSITEURL)"
+WEBSERVER_CHOICE="$("${extract_config_value_script}" WEBSERVERCHOICE || "${PRINTF:-printf}" 'nginx')"
+APPLICATION="$("${extract_config_value_script}" APPLICATION || "${PRINTF:-printf}" 'joomla')"
+
+SSL_DIR="${HOME}/ssl/live/${WEBSITE_URL}"
+CERT_FILE="${SSL_DIR}/fullchain.pem"
+KEY_FILE="${SSL_DIR}/privkey.pem"
+
+"${PRINTF:-printf}" "%s %s: Setting up the SSL certificates and keys\n" "$0" "$("${DATE:-date}")"
+"${PRINTF:-printf}" 'InstallWebserver.sh (SSL fetch)' > "${STEP_FILE}"
+
+[ -d "${SSL_DIR}" ] || "${MKDIR:-mkdir}" -p "${SSL_DIR}"
+
+"${PRINTF:-printf}" "%s Configuring SSL certificate\n" "$0"
+count=0
+while [ "${count}" -lt 5 ] && { [ ! -s "${CERT_FILE}" ] || [ ! -s "${KEY_FILE}" ]; }
+do
+	"${get_from_datastore_script}" ssl fullchain.pem "${SSL_DIR}" || true
+	"${get_from_datastore_script}" ssl privkey.pem "${SSL_DIR}" || true
+	count=$((count + 1))
+	[ -s "${CERT_FILE}" ] && [ -s "${KEY_FILE}" ] && break
+	"${SLEEP:-sleep}" 2
+done
+
+if [ ! -s "${CERT_FILE}" ] || [ ! -s "${KEY_FILE}" ]
+then
+	"${send_email_script}" "SSL CERTIFICATES NOT SUCCESSFULLY INSTALLED" "The ssl certificates for a webserver have not been successfully installed" "ERROR" || true
+	die "SSL certificates could not be retrieved from datastore"
+fi
+
+"${CHOWN:-chown}" -R www-data:www-data "${HOME}/ssl"
+"${CHMOD:-chmod}" 750 "${HOME}/ssl" "${HOME}/ssl/live" "${SSL_DIR}"
+"${CHMOD:-chmod}" 640 "${CERT_FILE}"
+"${CHMOD:-chmod}" 400 "${KEY_FILE}"
+
+APEX_DOMAIN="$("${PRINTF:-printf}" '%s' "${WEBSITE_URL}" | "${SED:-sed}" 's/^www\.//')"
+if [ "${WEBSITE_URL}" != "${APEX_DOMAIN}" ]
+then
+	SERVER_NAMES="${WEBSITE_URL} ${APEX_DOMAIN}"
+else
+	SERVER_NAMES="${WEBSITE_URL}"
+fi
+
+WEBSERVER_LOWER="$("${PRINTF:-printf}" '%s' "${WEBSERVER_CHOICE}" | "${TR:-tr}" '[:upper:]' '[:lower:]')"
+[ "${WEBSERVER_LOWER}" = "apache2" ] && WEBSERVER_LOWER="apache"
+APP_LOWER="$("${PRINTF:-printf}" '%s' "${APPLICATION}" | "${TR:-tr}" '[:upper:]' '[:lower:]')"
+WEBROOT="/var/www/html/${APP_LOWER}"
+
+case "${WEBSERVER_LOWER}" in
+	nginx|apache|lighttpd) ;;
+	*)
+		"${send_email_script}" "UNSUPPORTED WEBSERVER" "The webserver choice ${WEBSERVER_CHOICE} is not supported." "ERROR" || true
+		die "Unsupported webserver choice: ${WEBSERVER_CHOICE}"
+		;;
+esac
+
+WEBSERVER_CONFIG="${HOME}/installation/${WEBSERVER_LOWER}/webserver.conf"
+[ -r "${WEBSERVER_CONFIG}" ] || die "Missing webserver config: ${WEBSERVER_CONFIG}"
+
+CMD_LINE="$("${GREP:-grep}" -vE '^[[:space:]]*(#|$)' "${WEBSERVER_CONFIG}" | "${HEAD:-head}" -n 1 || true)"
+[ -n "${CMD_LINE}" ] || die "No command defined in ${WEBSERVER_CONFIG}"
+
+eval "set -- ${CMD_LINE}"
+INSTALL_BIN="$1"
+shift
+[ -x "${INSTALL_BIN}" ] || die "Webserver installer not executable: ${INSTALL_BIN}"
+
+"${PRINTF:-printf}" '%s' "$(basename "${INSTALL_BIN}")" > "${STEP_FILE}"
+"${INSTALL_BIN}" "$@" \
+	--webroot "${WEBROOT}" \
+	--app "${APP_LOWER}" \
+	--server-name "${SERVER_NAMES}" \
+	--ssl-cert "${CERT_FILE}" \
+	--ssl-key "${KEY_FILE}"
+
+INSTALL_DIR="$(dirname "${INSTALL_BIN}")"
+INSTALL_BASE="$(basename "${INSTALL_BIN}")"
+CONFIG_BIN="${INSTALL_DIR}/Configure${INSTALL_BASE#Install}"
+
+if [ -x "${CONFIG_BIN}" ]
+then
+	"${PRINTF:-printf}" '%s' "$(basename "${CONFIG_BIN}")" > "${STEP_FILE}"
+	"${CONFIG_BIN}" "$@" \
+		--webroot "${WEBROOT}" \
+		--app "${APP_LOWER}" \
+		--server-name "${SERVER_NAMES}" \
+		--ssl-cert "${CERT_FILE}" \
+		--ssl-key "${KEY_FILE}"
+else
+	die "Missing or non-executable webserver configurator: ${CONFIG_BIN}"
+fi
+
+case "${APP_LOWER}" in
+	html|static|custom)
+		"${PRINTF:-printf}" "%s %s: Keeping index.html for %s application\n" "$0" "$("${DATE:-date}")" "${APP_LOWER}"
+		;;
+	*)
+		if [ -f "${WEBROOT}/index.html" ] && [ -f "${WEBROOT}/index.php" ]
+		then
+			"${PRINTF:-printf}" "%s %s: Removing %s/index.html so index.php is served\n" "$0" "$("${DATE:-date}")" "${WEBROOT}"
+			"${RM:-rm}" -f "${WEBROOT}/index.html"
+		fi
+		;;
+esac
+Use code with caution.
+
+5. installation/InstallReverseProxy.sh (v3.2 — 132 lines)
+
+sh
+#!/bin/sh
+#: Name:        InstallReverseProxy.sh
+#: Path:        installation/InstallReverseProxy.sh
+#: Purpose:     Fetches SSL certificates from datastore and runs both the configured webserver
+#:              installer and vhost/SSL configurator for a reverse proxy node with step tracking.
+#: Author:      Peter Winter
+#: Date:        01/01/2027
+#: Version:     3.2
+#:
+#: Usage:       InstallReverseProxy.sh
+#:              InstallReverseProxy.sh [-h|--help]
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+############################################################################
+set -eu
+
+if [ -r /home/homedir.dat ]
+then
+	HOME="$("${CAT:-cat}" /home/homedir.dat)"
+	[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+elif [ -r /home/buildhome.dat ]
+then
+	HOME="$("${CAT:-cat}" /home/buildhome.dat)"
+	[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+else
+	HOME="/root"
+fi
+
+if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]
+then
+	"${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+	exit 0
+fi
+
+die()
+{
+	"${PRINTF:-printf}" "ERROR: %s\n" "$*" >&2
+	exit 1
+}
+
+get_from_datastore_script="${HOME}/services/datastore/operations/GetFromDatastore.sh"
+send_email_script="${HOME}/services/email/SendEmail.sh"
+extract_config_value_script="${HOME}/utilities/config/ExtractConfigValue.sh"
+STEP_FILE="/var/run/adt-current-step"
+
+WEBSITE_URL="$("${extract_config_value_script}" WEBSITEURL)"
+WEBSERVER_CHOICE="$("${extract_config_value_script}" WEBSERVERCHOICE || "${PRINTF:-printf}" 'nginx')"
+
+SSL_DIR="${HOME}/ssl/live/${WEBSITE_URL}"
+CERT_FILE="${SSL_DIR}/fullchain.pem"
+KEY_FILE="${SSL_DIR}/privkey.pem"
+
+"${PRINTF:-printf}" "%s %s: Setting up the SSL certificates and keys for reverse proxy\n" "$0" "$("${DATE:-date}")"
+"${PRINTF:-printf}" 'InstallReverseProxy.sh (SSL fetch)' > "${STEP_FILE}"
+
+[ -d "${SSL_DIR}" ] || "${MKDIR:-mkdir}" -p "${SSL_DIR}"
+
+count=0
+while [ "${count}" -lt 5 ] && { [ ! -s "${CERT_FILE}" ] || [ ! -s "${KEY_FILE}" ]; }
+do
+	"${get_from_datastore_script}" ssl fullchain.pem "${SSL_DIR}" || true
+	"${get_from_datastore_script}" ssl privkey.pem "${SSL_DIR}" || true
+	count=$((count + 1))
+	[ -s "${CERT_FILE}" ] && [ -s "${KEY_FILE}" ] && break
+	"${SLEEP:-sleep}" 2
+done
+
+if [ ! -s "${CERT_FILE}" ] || [ ! -s "${KEY_FILE}" ]
+then
+	"${send_email_script}" "SSL CERTIFICATES NOT SUCCESSFULLY INSTALLED" "The ssl certificates for a reverse proxy have not been successfully installed" "ERROR" || true
+	die "SSL certificates could not be retrieved from datastore"
+fi
+
+"${CHOWN:-chown}" -R www-data:www-data "${HOME}/ssl"
+"${CHMOD:-chmod}" 750 "${HOME}/ssl" "${HOME}/ssl/live" "${SSL_DIR}"
+"${CHMOD:-chmod}" 640 "${CERT_FILE}"
+"${CHMOD:-chmod}" 400 "${KEY_FILE}"
+
+APEX_DOMAIN="$("${PRINTF:-printf}" '%s' "${WEBSITE_URL}" | "${SED:-sed}" 's/^www\.//')"
+if [ "${WEBSITE_URL}" != "${APEX_DOMAIN}" ]
+then
+	SERVER_NAMES="${WEBSITE_URL} ${APEX_DOMAIN}"
+else
+	SERVER_NAMES="${WEBSITE_URL}"
+fi
+
+WEBSERVER_LOWER="$("${PRINTF:-printf}" '%s' "${WEBSERVER_CHOICE}" | "${TR:-tr}" '[:upper:]' '[:lower:]')"
+[ "${WEBSERVER_LOWER}" = "apache2" ] && WEBSERVER_LOWER="apache"
+WEBROOT="/var/www/html/reverseproxy"
+
+case "${WEBSERVER_LOWER}" in
+	nginx|apache|lighttpd) ;;
+	*)
+		"${send_email_script}" "UNSUPPORTED WEBSERVER" "The webserver choice ${WEBSERVER_CHOICE} is not supported." "ERROR" || true
+		die "Unsupported webserver choice: ${WEBSERVER_CHOICE}"
+		;;
+esac
+
+WEBSERVER_CONFIG="${HOME}/installation/${WEBSERVER_LOWER}/webserver.conf"
+[ -r "${WEBSERVER_CONFIG}" ] || die "Missing webserver config: ${WEBSERVER_CONFIG}"
+
+CMD_LINE="$("${GREP:-grep}" -vE '^[[:space:]]*(#|$)' "${WEBSERVER_CONFIG}" | "${HEAD:-head}" -n 1 || true)"
+[ -n "${CMD_LINE}" ] || die "No command defined in ${WEBSERVER_CONFIG}"
+
+eval "set -- ${CMD_LINE}"
+INSTALL_BIN="$1"
+shift
+[ -x "${INSTALL_BIN}" ] || die "Webserver installer not executable: ${INSTALL_BIN}"
+
+"${PRINTF:-printf}" '%s' "$(basename "${INSTALL_BIN}")" > "${STEP_FILE}"
+"${INSTALL_BIN}" "$@" \
+	--webroot "${WEBROOT}" \
+	--app "reverseproxy" \
+	--server-name "${SERVER_NAMES}" \
+	--ssl-cert "${CERT_FILE}" \
+	--ssl-key "${KEY_FILE}"
+
+INSTALL_DIR="$(dirname "${INSTALL_BIN}")"
+INSTALL_BASE="$(basename "${INSTALL_BIN}")"
+CONFIG_BIN="${INSTALL_DIR}/Configure${INSTALL_BASE#Install}"
+
+if [ -x "${CONFIG_BIN}" ]
+then
+	"${PRINTF:-printf}" '%s' "$(basename "${CONFIG_BIN}")" > "${STEP_FILE}"
+	"${CONFIG_BIN}" "$@" \
+		--webroot "${WEBROOT}" \
+		--app "reverseproxy" \
+		--server-name "${SERVER_NAMES}" \
+		--ssl-cert "${CERT_FILE}" \
+		--ssl-key "${KEY_FILE}"
+else
+	die "Missing or non-executable webserver configurator: ${CONFIG_BIN}"
+fi
+Use code with caution.
+
+6. installation/InstallAuthenticator.sh (v3.2 — 133 lines)
+
+sh
+#!/bin/sh
+#: Name:        InstallAuthenticator.sh
+#: Path:        installation/InstallAuthenticator.sh
+#: Purpose:     Fetches SSL certificates from datastore and runs both the configured webserver
+#:              installer and vhost/SSL configurator for an authenticator node with step tracking.
+#: Author:      Peter Winter
+#: Date:        01/01/2027
+#: Version:     3.2
+#:
+#: Usage:       InstallAuthenticator.sh
+#:              InstallAuthenticator.sh [-h|--help]
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+############################################################################
+set -eu
+
+if [ -r /home/homedir.dat ]
+then
+	HOME="$("${CAT:-cat}" /home/homedir.dat)"
+	[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+elif [ -r /home/buildhome.dat ]
+then
+	HOME="$("${CAT:-cat}" /home/buildhome.dat)"
+	[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+else
+	HOME="/root"
+fi
+
+if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]
+then
+	"${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+	exit 0
+fi
+
+die()
+{
+	"${PRINTF:-printf}" "ERROR: %s\n" "$*" >&2
+	exit 1
+}
+
+get_from_datastore_script="${HOME}/services/datastore/operations/GetFromDatastore.sh"
+send_email_script="${HOME}/services/email/SendEmail.sh"
+extract_config_value_script="${HOME}/utilities/config/ExtractConfigValue.sh"
+STEP_FILE="/var/run/adt-current-step"
+
+WEBSITE_URL="$("${extract_config_value_script}" WEBSITEURL)"
+WEBSERVER_CHOICE="$("${extract_config_value_script}" WEBSERVERCHOICE || "${PRINTF:-printf}" 'nginx')"
+APPLICATION="$("${extract_config_value_script}" APPLICATION || "${PRINTF:-printf}" 'authenticator')"
+
+SSL_DIR="${HOME}/ssl/live/${WEBSITE_URL}"
+CERT_FILE="${SSL_DIR}/fullchain.pem"
+KEY_FILE="${SSL_DIR}/privkey.pem"
+
+"${PRINTF:-printf}" "%s %s: Setting up the SSL certificates and keys for authenticator\n" "$0" "$("${DATE:-date}")"
+"${PRINTF:-printf}" 'InstallAuthenticator.sh (SSL fetch)' > "${STEP_FILE}"
+
+[ -d "${SSL_DIR}" ] || "${MKDIR:-mkdir}" -p "${SSL_DIR}"
+
+count=0
+while [ "${count}" -lt 5 ] && { [ ! -s "${CERT_FILE}" ] || [ ! -s "${KEY_FILE}" ]; }
+do
+	"${get_from_datastore_script}" ssl fullchain.pem "${SSL_DIR}" || true
+	"${get_from_datastore_script}" ssl privkey.pem "${SSL_DIR}" || true
+	count=$((count + 1))
+	[ -s "${CERT_FILE}" ] && [ -s "${KEY_FILE}" ] && break
+	"${SLEEP:-sleep}" 2
+done
+
+if [ ! -s "${CERT_FILE}" ] || [ ! -s "${KEY_FILE}" ]
+then
+	"${send_email_script}" "SSL CERTIFICATES NOT SUCCESSFULLY INSTALLED" "The ssl certificates for an authenticator have not been successfully installed" "ERROR" || true
+	die "SSL certificates could not be retrieved from datastore"
+fi
+
+"${CHOWN:-chown}" -R www-data:www-data "${HOME}/ssl"
+"${CHMOD:-chmod}" 750 "${HOME}/ssl" "${HOME}/ssl/live" "${SSL_DIR}"
+"${CHMOD:-chmod}" 640 "${CERT_FILE}"
+"${CHMOD:-chmod}" 400 "${KEY_FILE}"
+
+APEX_DOMAIN="$("${PRINTF:-printf}" '%s' "${WEBSITE_URL}" | "${SED:-sed}" 's/^www\.//')"
+if [ "${WEBSITE_URL}" != "${APEX_DOMAIN}" ]
+then
+	SERVER_NAMES="${WEBSITE_URL} ${APEX_DOMAIN}"
+else
+	SERVER_NAMES="${WEBSITE_URL}"
+fi
+
+WEBSERVER_LOWER="$("${PRINTF:-printf}" '%s' "${WEBSERVER_CHOICE}" | "${TR:-tr}" '[:upper:]' '[:lower:]')"
+[ "${WEBSERVER_LOWER}" = "apache2" ] && WEBSERVER_LOWER="apache"
+APP_LOWER="$("${PRINTF:-printf}" '%s' "${APPLICATION}" | "${TR:-tr}" '[:upper:]' '[:lower:]')"
+WEBROOT="/var/www/html/${APP_LOWER}"
+
+case "${WEBSERVER_LOWER}" in
+	nginx|apache|lighttpd) ;;
+	*)
+		"${send_email_script}" "UNSUPPORTED WEBSERVER" "The webserver choice ${WEBSERVER_CHOICE} is not supported." "ERROR" || true
+		die "Unsupported webserver choice: ${WEBSERVER_CHOICE}"
+		;;
+esac
+
+WEBSERVER_CONFIG="${HOME}/installation/${WEBSERVER_LOWER}/webserver.conf"
+[ -r "${WEBSERVER_CONFIG}" ] || die "Missing webserver config: ${WEBSERVER_CONFIG}"
+
+CMD_LINE="$("${GREP:-grep}" -vE '^[[:space:]]*(#|$)' "${WEBSERVER_CONFIG}" | "${HEAD:-head}" -n 1 || true)"
+[ -n "${CMD_LINE}" ] || die "No command defined in ${WEBSERVER_CONFIG}"
+
+eval "set -- ${CMD_LINE}"
+INSTALL_BIN="$1"
+shift
+[ -x "${INSTALL_BIN}" ] || die "Webserver installer not executable: ${INSTALL_BIN}"
+
+"${PRINTF:-printf}" '%s' "$(basename "${INSTALL_BIN}")" > "${STEP_FILE}"
+"${INSTALL_BIN}" "$@" \
+	--webroot "${WEBROOT}" \
+	--app "${APP_LOWER}" \
+	--server-name "${SERVER_NAMES}" \
+	--ssl-cert "${CERT_FILE}" \
+	--ssl-key "${KEY_FILE}"
+
+INSTALL_DIR="$(dirname "${INSTALL_BIN}")"
+INSTALL_BASE="$(basename "${INSTALL_BIN}")"
+CONFIG_BIN="${INSTALL_DIR}/Configure${INSTALL_BASE#Install}"
+
+if [ -x "${CONFIG_BIN}" ]
+then
+	"${PRINTF:-printf}" '%s' "$(basename "${CONFIG_BIN}")" > "${STEP_FILE}"
+	"${CONFIG_BIN}" "$@" \
+		--webroot "${WEBROOT}" \
+		--app "${APP_LOWER}" \
+		--server-name "${SERVER_NAMES}" \
+		--ssl-cert "${CERT_FILE}" \
+		--ssl-key "${KEY_FILE}"
+else
+	die "Missing or non-executable webserver configurator: ${CONFIG_BIN}"
+fi
+Use code with caution.
+Would you like to:
+Wire db.sh into this exact callback & step-tracking pattern as wellOr test the SSH callback + WaitForBootCallbacks.sh flow on a live build now
+
+
+
+
