@@ -1315,5 +1315,618 @@ Would you like to:
 Wire db.sh into this exact callback & step-tracking pattern as wellOr test the SSH callback + WaitForBootCallbacks.sh flow on a live build now
 
 
+Here is the complete ProvisionFleet.sh script (v1.0) along with the updated WaitForBootCallbacks.sh (v1.2 with --as N Autoscaler tracking), formatted to your Wintersys standard (full GPLv3 header, hard tabs, next-line { / then / do, zero backticks, and set -eu safe).
+
+1. orchestration/ProvisionFleet.sh (v1.0)
+
+• Parses your Key:Value topology manifest (Authenticators, Autoscalers, ReverseProxies, Webservers, Database, AutoscaledWebservers), ignoring comments and blank lines and defaulting any omitted role to 0.
+• Validates topology invariants before calling any cloud APIs.
+• Launches all core tiers (Database, Authenticators, ReverseProxies, init Webservers, Autoscalers) simultaneously at t = 0 in parallel, blocks on a single inotifywait callback barrier, and then launches AutoscaledWebservers in parallel once the init tier is verified completed.
+sh
+#!/bin/sh
+#: Name:        ProvisionFleet.sh
+#: Path:        orchestration/ProvisionFleet.sh
+#: Purpose:     Parses a declarative Key:Value fleet topology manifest and provisions
+#:              Database, Authenticator, Reverse Proxy, init Webserver, Autoscaler, and
+#:              Autoscaled Webserver nodes in parallel using event-driven SSH callbacks.
+#: Author:      Peter Winter
+#: Date:        01/01/2027
+#: Version:     1.0
+#:
+#: Usage:       ProvisionFleet.sh <fleet-manifest-file> [--timeout SEC]
+#:              ProvisionFleet.sh [-h|--help]
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+############################################################################
+set -eu
+umask 022
+
+# Resolve the Wintersys ADT HOME directory and load standard command environment wrappers
+if [ -r /home/homedir.dat ]
+then
+	HOME="$("${CAT:-cat}" /home/homedir.dat)"
+	[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+elif [ -r /home/buildhome.dat ]
+then
+	HOME="$("${CAT:-cat}" /home/buildhome.dat)"
+	[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+else
+	HOME="/root"
+fi
+
+# Display header documentation when invoked with -h or --help
+if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]
+then
+	"${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+	exit 0
+fi
+
+die()
+{
+	"${PRINTF:-printf}" "ERROR: %s\n" "$*" >&2
+	exit 1
+}
+
+log()
+{
+	"${PRINTF:-printf}" "\n==> %s\n" "$*"
+}
+
+MANIFEST=""
+TIMEOUT_SEC=900
+
+while [ "$#" -gt 0 ]
+do
+	case "$1" in
+		--timeout)
+			[ "$#" -ge 2 ] || die "Missing --timeout argument."
+			TIMEOUT_SEC="$2"
+			shift 2
+			;;
+		-*)
+			die "Unknown option: $1"
+			;;
+		*)
+			[ -z "${MANIFEST}" ] || die "Unexpected extra argument: $1"
+			MANIFEST="$1"
+			shift
+			;;
+	esac
+done
+
+[ -n "${MANIFEST}" ] || die "Usage: ProvisionFleet.sh <fleet-manifest-file> [--timeout SEC]"
+[ -r "${MANIFEST}" ] || die "Topology manifest not readable: ${MANIFEST}"
+
+# Default all roles to 0 so omitted keys are cleanly skipped
+COUNT_AUTH=0
+COUNT_AS=0
+COUNT_RP=0
+COUNT_WS=0
+COUNT_DB=0
+COUNT_AS_WS=0
+
+# Parse Key:Value topology specification (ignoring blank lines and # comments)
+while IFS= read -r LINE || [ -n "${LINE}" ]
+do
+	CLEAN="$("${PRINTF:-printf}" '%s' "${LINE}" | "${SED:-sed}" 's/#.*//; s/[[:space:]]//g')"
+	[ -n "${CLEAN}" ] || continue
+
+	case "${CLEAN}" in
+		*:*) ;;
+		*) die "Malformed line in ${MANIFEST}: ${LINE}" ;;
+	esac
+
+	KEY="${CLEAN%%:*}"
+	VAL="${CLEAN#*:}"
+
+	case "${VAL}" in
+		*[!0-9]*|"") die "Invalid numeric count for ${KEY}: ${VAL}" ;;
+	esac
+
+	case "${KEY}" in
+		Authenticators)       COUNT_AUTH="${VAL}" ;;
+		Autoscalers)          COUNT_AS="${VAL}" ;;
+		ReverseProxies)       COUNT_RP="${VAL}" ;;
+		Webservers)           COUNT_WS="${VAL}" ;;
+		Database)             COUNT_DB="${VAL}" ;;
+		AutoscaledWebservers) COUNT_AS_WS="${VAL}" ;;
+		*)                    die "Unknown topology key in ${MANIFEST}: ${KEY}" ;;
+	esac
+done < "${MANIFEST}"
+
+# Validate topology invariants before invoking any cloud APIs
+TOTAL_CORE=$((COUNT_DB + COUNT_AUTH + COUNT_RP + COUNT_WS + COUNT_AS))
+[ $((TOTAL_CORE + COUNT_AS_WS)) -gt 0 ] || die "Fleet manifest specifies 0 servers."
+[ "${COUNT_DB}" -le 1 ] || die "Database count cannot exceed 1 (got ${COUNT_DB})."
+
+if [ "${COUNT_AS_WS}" -gt 0 ] && [ "${COUNT_AS}" -eq 0 ]
+then
+	die "AutoscaledWebservers (${COUNT_AS_WS}) requires Autoscalers >= 1."
+fi
+
+if [ "${COUNT_AS_WS}" -gt 0 ] && [ "${COUNT_WS}" -eq 0 ]
+then
+	die "AutoscaledWebservers (${COUNT_AS_WS}) requires at least 1 init Webserver (Webservers >= 1)."
+fi
+
+BUILD_ID="$("${CAT:-cat}" "${HOME}/runtime/BUILD_IDENTIFIER" 2>/dev/null || "${DATE:-date}" +%Y%m%d%H%M%S)"
+WAIT_SCRIPT="${HOME}/utilities/orchestration/WaitForBootCallbacks.sh"
+STORE_CONFIG="${HOME}/utilities/config/StoreConfigValue.sh"
+
+[ -x "${WAIT_SCRIPT}" ] || die "Missing callback waiter script: ${WAIT_SCRIPT}"
+
+log "Fleet Topology Summary (Build ID: ${BUILD_ID})"
+"${PRINTF:-printf}" "  Database:             %s\n" "${COUNT_DB}"
+"${PRINTF:-printf}" "  Authenticators:       %s\n" "${COUNT_AUTH}"
+"${PRINTF:-printf}" "  ReverseProxies:       %s\n" "${COUNT_RP}"
+"${PRINTF:-printf}" "  Webservers (init):    %s\n" "${COUNT_WS}"
+"${PRINTF:-printf}" "  Autoscalers:          %s\n" "${COUNT_AS}"
+"${PRINTF:-printf}" "  AutoscaledWebservers: %s\n" "${COUNT_AS_WS}"
+
+# Persist target autoscaled pool count in datastore so Autoscalers know desired fleet size
+if [ -x "${STORE_CONFIG}" ]
+then
+	"${STORE_CONFIG}" "AUTOSCALEDWEBSERVERS" "${COUNT_AS_WS}" || true
+fi
+
+# Launch all core fleet nodes simultaneously at t=0 for maximum parallelism
+if [ "${TOTAL_CORE}" -gt 0 ]
+then
+	log "Launching ${TOTAL_CORE} core fleet node(s) in parallel..."
+
+	if [ "${COUNT_DB}" -eq 1 ]
+	then
+		"${HOME}/providerscripts/server/CreateDatabase.sh" &
+	fi
+
+	IDX=1
+	while [ "${IDX}" -le "${COUNT_AUTH}" ]
+	do
+		"${HOME}/providerscripts/server/CreateAuthenticator.sh" "${IDX}" &
+		IDX=$((IDX + 1))
+	done
+
+	IDX=1
+	while [ "${IDX}" -le "${COUNT_RP}" ]
+	do
+		"${HOME}/providerscripts/server/CreateReverseProxy.sh" "${IDX}" &
+		IDX=$((IDX + 1))
+	done
+
+	IDX=1
+	while [ "${IDX}" -le "${COUNT_WS}" ]
+	do
+		"${HOME}/providerscripts/server/CreateWebserver.sh" "${IDX}" "init" &
+		IDX=$((IDX + 1))
+	done
+
+	IDX=1
+	while [ "${IDX}" -le "${COUNT_AS}" ]
+	do
+		"${HOME}/providerscripts/server/CreateAutoscaler.sh" "${IDX}" &
+		IDX=$((IDX + 1))
+	done
+
+	wait
+
+	# Block on kernel inotify events until all core nodes report completion
+	"${WAIT_SCRIPT}" \
+		--build-id "${BUILD_ID}" \
+		--db "${COUNT_DB}" \
+		--auth "${COUNT_AUTH}" \
+		--rp "${COUNT_RP}" \
+		--ws "${COUNT_WS}" \
+		--as "${COUNT_AS}" \
+		--timeout "${TIMEOUT_SEC}"
+fi
+
+# Launch initial AutoscaledWebservers in parallel once init Webservers, DB, and RPs are live
+if [ "${COUNT_AS_WS}" -gt 0 ]
+then
+	log "Launching ${COUNT_AS_WS} initial AutoscaledWebserver(s) in parallel..."
+
+	IDX=1
+	while [ "${IDX}" -le "${COUNT_AS_WS}" ]
+	do
+		"${HOME}/providerscripts/server/CreateWebserver.sh" "${IDX}" "autoscaled" &
+		IDX=$((IDX + 1))
+	done
+
+	wait
+
+	"${WAIT_SCRIPT}" \
+		--build-id "${BUILD_ID}" \
+		--ws $((COUNT_WS + COUNT_AS_WS)) \
+		--timeout "${TIMEOUT_SEC}"
+fi
+
+log "All $((TOTAL_CORE + COUNT_AS_WS)) fleet server(s) provisioned and verified!"
+Use code with caution.
+
+2. Updated utilities/orchestration/WaitForBootCallbacks.sh (v1.2 — Adds --as N)
+
+(Part 1 of 2 — Lines 1–145)
+sh
+#!/bin/sh
+#: Name:        WaitForBootCallbacks.sh
+#: Path:        utilities/orchestration/WaitForBootCallbacks.sh
+#: Purpose:     Event-driven multi-node boot callback waiter using inotifywait.
+#:              Blocks with zero CPU polling until expected db-*, ws-*, *-rp-*,
+#:              *-auth-*, and *-as-* nodes report completion or immediately aborts on error.
+#: Author:      Peter Winter
+#: Date:        01/01/2027
+#: Version:     1.2
+#:
+#: Usage:       WaitForBootCallbacks.sh --build-id ID [--db N] [--ws N] [--rp N] [--auth N] [--as N] [--timeout SEC]
+#:              WaitForBootCallbacks.sh [-h|--help]
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+############################################################################
+set -eu
+umask 022
+
+if [ -r /home/homedir.dat ]
+then
+	HOME="$("${CAT:-cat}" /home/homedir.dat)"
+	[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+elif [ -r /home/buildhome.dat ]
+then
+	HOME="$("${CAT:-cat}" /home/buildhome.dat)"
+	[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+else
+	HOME="/root"
+fi
+
+if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]
+then
+	"${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+	exit 0
+fi
+
+BUILD_ID=""
+EXPECT_DB=0
+EXPECT_WS=0
+EXPECT_RP=0
+EXPECT_AUTH=0
+EXPECT_AS=0
+TIMEOUT_SEC=900
+CALLBACK_BASE="/tmp/adt-callbacks"
+
+die()
+{
+	"${PRINTF:-printf}" "ERROR: %s\n" "$*" >&2
+	exit 1
+}
+
+log()
+{
+	"${PRINTF:-printf}" "==> %s\n" "$*"
+}
+
+while [ "$#" -gt 0 ]
+do
+	case "$1" in
+		--build-id)
+			[ "$#" -ge 2 ] || die "Missing --build-id argument."
+			BUILD_ID="$2"
+			shift 2
+			;;
+		--db)
+			[ "$#" -ge 2 ] || die "Missing --db count."
+			EXPECT_DB="$2"
+			shift 2
+			;;
+		--ws)
+			[ "$#" -ge 2 ] || die "Missing --ws count."
+			EXPECT_WS="$2"
+			shift 2
+			;;
+		--rp)
+			[ "$#" -ge 2 ] || die "Missing --rp count."
+			EXPECT_RP="$2"
+			shift 2
+			;;
+		--auth)
+			[ "$#" -ge 2 ] || die "Missing --auth count."
+			EXPECT_AUTH="$2"
+			shift 2
+			;;
+		--as)
+			[ "$#" -ge 2 ] || die "Missing --as count."
+			EXPECT_AS="$2"
+			shift 2
+			;;
+		--timeout)
+			[ "$#" -ge 2 ] || die "Missing --timeout value."
+			TIMEOUT_SEC="$2"
+			shift 2
+			;;
+		*)
+			die "Unknown argument: $1"
+			;;
+	esac
+done
+
+[ -n "${BUILD_ID}" ] || die "--build-id is required."
+command -v inotifywait >/dev/null 2>&1 || die "inotifywait not found (install inotify-tools)."
+
+TOTAL_EXPECTED=$((EXPECT_DB + EXPECT_WS + EXPECT_RP + EXPECT_AUTH + EXPECT_AS))
+[ "${TOTAL_EXPECTED}" -gt 0 ] || exit 0
+
+WATCH_DIR="${CALLBACK_BASE}/${BUILD_ID}"
+"${MKDIR:-mkdir}" -p "${WATCH_DIR}"
+"${CHMOD:-chmod}" 700 "${WATCH_DIR}"
+Use code with caution.
+
+WaitForBootCallbacks.sh
+
+(Part 2 of 2 — Lines 146–285)
+sh
+GOT_DB=0
+GOT_WS=0
+GOT_RP=0
+GOT_AUTH=0
+GOT_AS=0
+SEEN_HOSTS=""
+INOTIFY_PID=""
+
+cleanup()
+{
+	if [ -n "${INOTIFY_PID}" ]
+	then
+		kill "${INOTIFY_PID}" >/dev/null 2>&1 || true
+	fi
+}
+trap cleanup EXIT INT TERM
+
+json_field()
+{
+	FILE_PATH="$1"
+	FIELD_NAME="$2"
+	"${SED:-sed}" -n "s/.*\"${FIELD_NAME}\":\"\([^\"]*\)\".*/\1/p" "${FILE_PATH}" | "${HEAD:-head}" -n 1
+}
+
+all_nodes_ready()
+{
+	[ "${GOT_DB}" -ge "${EXPECT_DB}" ] && \
+	[ "${GOT_WS}" -ge "${EXPECT_WS}" ] && \
+	[ "${GOT_RP}" -ge "${EXPECT_RP}" ] && \
+	[ "${GOT_AUTH}" -ge "${EXPECT_AUTH}" ] && \
+	[ "${GOT_AS}" -ge "${EXPECT_AS}" ]
+}
+
+process_callback_file()
+{
+	CB_FILE="$1"
+	[ -f "${CB_FILE}" ] || return 0
+
+	HOST="$(json_field "${CB_FILE}" "hostname")"
+	STATUS="$(json_field "${CB_FILE}" "status")"
+	IP_ADDR="$(json_field "${CB_FILE}" "ip")"
+	FAILED_STEP="$(json_field "${CB_FILE}" "failed_step")"
+
+	[ -n "${HOST}" ] || HOST="$(basename "${CB_FILE}" .json)"
+
+	case " ${SEEN_HOSTS} " in
+		*" ${HOST} "*) return 0 ;;
+	esac
+
+	if [ "${STATUS}" = "error" ]
+	then
+		die "Node ${HOST} (${IP_ADDR}) reported boot failure at step: ${FAILED_STEP:-unknown}"
+	fi
+
+	if [ "${STATUS}" != "completed" ]
+	then
+		log "Progress: ${HOST} (${IP_ADDR}) -> ${STATUS}"
+		return 0
+	fi
+
+	SEEN_HOSTS="${SEEN_HOSTS} ${HOST}"
+
+	case "${HOST}" in
+		db-*|*-db-*)
+			GOT_DB=$((GOT_DB + 1))
+			;;
+		ws-*|*-ws-*)
+			GOT_WS=$((GOT_WS + 1))
+			;;
+		*-rp-*|rp-*)
+			GOT_RP=$((GOT_RP + 1))
+			;;
+		*-auth-*|auth-*)
+			GOT_AUTH=$((GOT_AUTH + 1))
+			;;
+		*-as-*|as-*)
+			GOT_AS=$((GOT_AS + 1))
+			;;
+		*)
+			log "Received callback from unclassified host: ${HOST} (${IP_ADDR})"
+			;;
+	esac
+
+	log "Completed: ${HOST} (${IP_ADDR}) [db:${GOT_DB}/${EXPECT_DB} ws:${GOT_WS}/${EXPECT_WS} rp:${GOT_RP}/${EXPECT_RP} auth:${GOT_AUTH}/${EXPECT_AUTH} as:${GOT_AS}/${EXPECT_AS}]"
+}
+
+log "Waiting up to ${TIMEOUT_SEC}s for callbacks in ${WATCH_DIR} (db=${EXPECT_DB}, ws=${EXPECT_WS}, rp=${EXPECT_RP}, auth=${EXPECT_AUTH}, as=${EXPECT_AS})"
+
+FIFO_PATH="${WATCH_DIR}/.events.fifo"
+"${RM:-rm}" -f "${FIFO_PATH}"
+mkfifo "${FIFO_PATH}"
+
+timeout "${TIMEOUT_SEC}" inotifywait -q -m -e moved_to -e close_write --format '%f' "${WATCH_DIR}" > "${FIFO_PATH}" &
+INOTIFY_PID=$!
+
+for EXISTING_FILE in "${WATCH_DIR}"/*.json
+do
+	[ -f "${EXISTING_FILE}" ] || continue
+	process_callback_file "${EXISTING_FILE}"
+	if all_nodes_ready
+	then
+		log "All ${TOTAL_EXPECTED} nodes booted and verified."
+		exit 0
+	fi
+done
+
+while IFS= read -r EVENT_FILE
+do
+	case "${EVENT_FILE}" in
+		*.json)
+			process_callback_file "${WATCH_DIR}/${EVENT_FILE}"
+			if all_nodes_ready
+			then
+				log "All ${TOTAL_EXPECTED} nodes booted and verified."
+				exit 0
+			fi
+			;;
+	esac
+done < "${FIFO_PATH}"
+
+die "Timed out after ${TIMEOUT_SEC}s waiting for callbacks (db:${GOT_DB}/${EXPECT_DB} ws:${GOT_WS}/${EXPECT_WS} rp:${GOT_RP}/${EXPECT_RP} auth:${GOT_AUTH}/${EXPECT_AUTH} as:${GOT_AS}/${EXPECT_AS})."
+Use code with caution.
+Would you like to:
+• Adapt the CreateDatabase.sh / CreateWebserver.sh / CreateReverseProxy.sh invocations inside ProvisionFleet.sh to match your exact providerscripts/ filenames and arguments
+• Or move on to testing your Golden Snapshot Cut & Fast-Track Boot (GeneraliseADTServer.sh --yes)
+
+
+EXTRACT_CONFIG="${HOME}/utilities/config/ExtractConfigValue.sh"
+STORE_CONFIG="${HOME}/utilities/config/StoreConfigValue.sh"
+WAIT_SCRIPT="${HOME}/utilities/orchestration/WaitForBootCallbacks.sh"
+CREATE_SERVER="${HOME}/providerscripts/server/CreateServer.sh"
+
+[ -x "${WAIT_SCRIPT}" ] || die "Missing callback waiter script: ${WAIT_SCRIPT}"
+[ -x "${CREATE_SERVER}" ] || die "Missing server creation script: ${CREATE_SERVER}"
+
+BUILD_ID="$("${CAT:-cat}" "${HOME}/runtime/BUILD_IDENTIFIER" 2>/dev/null || "${EXTRACT_CONFIG}" "BUILDIDENTIFIER")"
+CLOUDHOST="$("${EXTRACT_CONFIG}" "CLOUDHOST" | "${TR:-tr}" '[:upper:]' '[:lower:]')"
+REGION="$("${EXTRACT_CONFIG}" "REGION" | "${TR:-tr}" '[:upper:]' '[:lower:]')"
+
+# Generate a 4-character alphanumeric suffix for unique webserver hostnames
+rand_suffix()
+{
+	"${TR:-tr}" -dc 'a-zA-Z0-9' < /dev/urandom | "${HEAD:-head}" -c 4
+}
+
+log "Fleet Topology Summary (Build ID: ${BUILD_ID}, Cloud: ${CLOUDHOST}, Region: ${REGION})"
+"${PRINTF:-printf}" "  Database:             %s\n" "${COUNT_DB}"
+"${PRINTF:-printf}" "  Authenticators:       %s\n" "${COUNT_AUTH}"
+"${PRINTF:-printf}" "  ReverseProxies:       %s\n" "${COUNT_RP}"
+"${PRINTF:-printf}" "  Webservers (init):    %s\n" "${COUNT_WS}"
+"${PRINTF:-printf}" "  Autoscalers:          %s\n" "${COUNT_AS}"
+"${PRINTF:-printf}" "  AutoscaledWebservers: %s\n" "${COUNT_AS_WS}"
+
+if [ -x "${STORE_CONFIG}" ]
+then
+	"${STORE_CONFIG}" "AUTOSCALEDWEBSERVERS" "${COUNT_AS_WS}" || true
+fi
+
+# Launch all core fleet nodes simultaneously at t=0
+if [ "${TOTAL_CORE}" -gt 0 ]
+then
+	log "Launching ${TOTAL_CORE} core fleet node(s) in parallel..."
+
+	if [ "${COUNT_DB}" -eq 1 ]
+	then
+		HOST_NAME="db-${REGION}-${CLOUDHOST}-${BUILD_ID}"
+		log "  -> Queuing Database: ${HOST_NAME}"
+		"${CREATE_SERVER}" --role "database" --hostname "${HOST_NAME}" &
+	fi
+
+	IDX=1
+	while [ "${IDX}" -le "${COUNT_AUTH}" ]
+	do
+		HOST_NAME="NO-${IDX}-auth-${REGION}-${CLOUDHOST}-${BUILD_ID}"
+		log "  -> Queuing Authenticator ${IDX}: ${HOST_NAME}"
+		"${CREATE_SERVER}" --role "authenticator" --hostname "${HOST_NAME}" &
+		IDX=$((IDX + 1))
+	done
+
+	IDX=1
+	while [ "${IDX}" -le "${COUNT_RP}" ]
+	do
+		HOST_NAME="NO-${IDX}-rp-${REGION}-${CLOUDHOST}-${BUILD_ID}"
+		log "  -> Queuing ReverseProxy ${IDX}: ${HOST_NAME}"
+		"${CREATE_SERVER}" --role "reverseproxy" --hostname "${HOST_NAME}" &
+		IDX=$((IDX + 1))
+	done
+
+	IDX=1
+	while [ "${IDX}" -le "${COUNT_WS}" ]
+	do
+		HOST_NAME="ws-${REGION}-${CLOUDHOST}-${BUILD_ID}-0-$(rand_suffix)-init-${IDX}"
+		log "  -> Queuing init Webserver ${IDX}: ${HOST_NAME}"
+		"${CREATE_SERVER}" --role "webserver" --hostname "${HOST_NAME}" &
+		IDX=$((IDX + 1))
+	done
+
+	IDX=1
+	while [ "${IDX}" -le "${COUNT_AS}" ]
+	do
+		HOST_NAME="as-${REGION}-${CLOUDHOST}-${BUILD_ID}-${IDX}"
+		log "  -> Queuing Autoscaler ${IDX}: ${HOST_NAME}"
+		"${CREATE_SERVER}" --role "autoscaler" --hostname "${HOST_NAME}" &
+		IDX=$((IDX + 1))
+	done
+
+	wait
+
+	"${WAIT_SCRIPT}" \
+		--build-id "${BUILD_ID}" \
+		--db "${COUNT_DB}" \
+		--auth "${COUNT_AUTH}" \
+		--rp "${COUNT_RP}" \
+		--ws "${COUNT_WS}" \
+		--as "${COUNT_AS}" \
+		--timeout "${TIMEOUT_SEC}"
+fi
+
+# Launch initial AutoscaledWebservers in parallel once init Webservers, DB, and RPs are live
+if [ "${COUNT_AS_WS}" -gt 0 ]
+then
+	log "Launching ${COUNT_AS_WS} initial AutoscaledWebserver(s) in parallel..."
+
+	IDX=1
+	while [ "${IDX}" -le "${COUNT_AS_WS}" ]
+	do
+		HOST_NAME="ws-${REGION}-${CLOUDHOST}-${BUILD_ID}-1-$(rand_suffix)-as-${IDX}"
+		log "  -> Queuing AutoscaledWebserver ${IDX}: ${HOST_NAME}"
+		"${CREATE_SERVER}" --role "webserver" --hostname "${HOST_NAME}" &
+		IDX=$((IDX + 1))
+	done
+
+	wait
+
+	"${WAIT_SCRIPT}" \
+		--build-id "${BUILD_ID}" \
+		--ws $((COUNT_WS + COUNT_AS_WS)) \
+		--timeout "${TIMEOUT_SEC}"
+fi
+
+log "All $((TOTAL_CORE + COUNT_AS_WS)) fleet server(s) provisioned and verified!"
+
+
+
 
 
