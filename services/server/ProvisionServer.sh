@@ -203,7 +203,7 @@ then
 fi
 
 if ( [ "${machine_type}" = "adt-database" ] )
-then#
+then
 	image="private/43720101"
 fi
 
