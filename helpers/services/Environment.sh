@@ -24,17 +24,20 @@
 # Global Execution Mode Overrides (Fail-Fast & Debug Tracing)
 # ------------------------------------------------------------------------------
 # 1. Fail-Fast Override: disables `set -e` when a user needs to bypass a non-fatal hurdle
-if [ -f "${BUILD_HOME}/${CLOUDHOST}/${BUILD_IDENTIFIER}/runtime/DISABLE_FAIL_FAST" ] 
+if [ -n "${CLOUDHOST:-}" ] && [ -n "${BUILD_IDENTIFIER:-}" ]
 then
-	set +e
-else
-	set -e
-fi
+        if [ -f "${BUILD_HOME}/${CLOUDHOST}/${BUILD_IDENTIFIER}/runtime/DISABLE_FAIL_FAST" ] 
+        then
+                set +e
+        else
+                set -e
+        fi
 
-# 2. Debug Trace Override: enables `set -x` across all scripts without editing files
-if [ -f "${BUILD_HOME}/${CLOUDHOST}/${BUILD_IDENTIFIER}/runtime/ENABLE_DEBUG_TRACE" ] 
-then
-	set -x
+        # 2. Debug Trace Override: enables `set -x` across all scripts without editing files
+        if [ -f "${BUILD_HOME}/${CLOUDHOST}/${BUILD_IDENTIFIER}/runtime/ENABLE_DEBUG_TRACE" ] 
+        then
+                set -x
+        fi
 fi
 
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
