@@ -5,7 +5,7 @@
 #:              four explicit phases: Installing, Initialising, Building, and Finalising.
 #: Author:      Peter Winter
 #: Date:        02/01/2027
-#: Version:     3.4
+#: Version:     3.5
 #:
 #: Usage:       ExpeditedAgileDeploymentToolkit.sh [CONFIG_FILE]
 #:              ExpeditedAgileDeploymentToolkit.sh [-h|--help]
@@ -46,6 +46,12 @@ then
 fi
 
 get_variable_value_script="${BUILD_HOME}/helpers/services/GetVariableValue.sh"
+log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
+
+status()
+{
+	"${log_status_messages_script}" "$1" "${2:-}"
+}
 
 # Locate incoming deployment config in /home (or optional $1 path)
 INCOMING_CONFIG="${1:-/home/deployment.conf}"
@@ -92,53 +98,12 @@ do
 	[ -e "${stale_entry}" ] && "${RM:-rm}" -rf "${stale_entry}"
 done
 
-# Move incoming config into the isolated per-build runtime directory so concurrent builds never overwrite it
+# Move incoming config into isolated per-build runtime directory so concurrent builds never collide
 export DEPLOYMENT_CONFIG_FILE="${RUNTIME_BUILD_DIR}/deployment.conf"
 "${MV:-mv}" -f "${INCOMING_CONFIG}" "${DEPLOYMENT_CONFIG_FILE}"
 
 exec 1>>"${out_file}"
 exec 2>>"${err_file}"
-
-# Script path registry
-log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
-install_software_script="${BUILD_HOME}/installation/InstallSoftware.sh"
-install_optional_software_script="${BUILD_HOME}/installation/InstallOptionalSoftware.sh"
-initialise_long_lasting_connection_script="${BUILD_HOME}/initialisation/InitialiseLongLastingConnection.sh"
-initialise_compatibility_checks_script="${BUILD_HOME}/initialisation/InitialiseCompatibilityChecks.sh"
-initialise_private_networking_script="${BUILD_HOME}/initialisation/InitialisePrivateNetworking.sh"
-initialise_directory_structure_script="${BUILD_HOME}/initialisation/InitialiseDirectoryStructure.sh"
-initialise_cloudhost_config_script="${BUILD_HOME}/initialisation/InitialiseCloudhostConfig.sh"
-select_smtp_settings_script="${BUILD_HOME}/selection/SelectSMTPSettings.sh"
-initialise_server_user_credentials_script="${BUILD_HOME}/initialisation/InitialiseServerUserCredentials.sh"
-initialise_snapshots_script="${BUILD_HOME}/initialisation/InitialiseSnapshots.sh"
-initialise_unique_config_datastore_script="${BUILD_HOME}/initialisation/InitialiseUniqueConfigDatastore.sh"
-pre_flight_checks_script="${BUILD_HOME}/initialisation/PreFlightChecks.sh"
-check_build_machine_vpc_script="${BUILD_HOME}/services/server/CheckBuildMachineVPC.sh"
-pre_processing_messages_script="${BUILD_HOME}/processing/PreProcessingMessages.sh"
-interrogate_application_type_script="${BUILD_HOME}/application/InterrogateApplicationType.sh"
-initialise_security_keys_script="${BUILD_HOME}/initialisation/InitialiseSecurityKeys.sh"
-provision_dbaas_script="${BUILD_HOME}/services/database/dbaas/ProvisionDBaaS.sh"
-adjust_dbaas_firewall_script="${BUILD_HOME}/services/database/dbaas/AdjustDBaaSFirewall.sh"
-initialise_self_managed_credentials_script="${BUILD_HOME}/services/database/selfmanaged/InitialiseCredentials.sh"
-initialise_cloud_init_script="${BUILD_HOME}/initialisation/InitialiseCloudInit.sh"
-initialise_new_ssl_certificate_script="${BUILD_HOME}/initialisation/InitialiseNewSSLCertificate.sh"
-perform_standard_build_chain_script="${BUILD_HOME}/buildservers/PerformStandardBuildChain.sh"
-build_webserver_script="${BUILD_HOME}/buildservers/BuildWebserver.sh"
-build_database_script="${BUILD_HOME}/buildservers/BuildDatabase.sh"
-finalise_build_processing_script="${BUILD_HOME}/buildservers/FinaliseBuildProcessing.sh"
-initialise_crontabs_script="${BUILD_HOME}/services/cron/InitialiseCrontabs.sh"
-post_processing_messages_script="${BUILD_HOME}/processing/PostProcessingMessages.sh"
-
-status()
-{
-	"${log_status_messages_script}" "$1" "${2:-}"
-}
-
-software_updated="0"
-if [ -e ~/UPDATEDSOFTWARE ] && [ -n "$("${FIND:-find}" ~/UPDATEDSOFTWARE -mmin -20 -print 2>/dev/null || true)" ]
-then
-	software_updated="1"
-fi
 
 # ==============================================================================
 # PHASE 1: INSTALLING (Build-machine base & optional software packages)
@@ -146,8 +111,8 @@ fi
 phase_installing()
 {
 	status "=== PHASE 1: INSTALLING ==="
-	"${install_software_script}"
-	"${install_optional_software_script}"
+	"${BUILD_HOME}/installation/InstallSoftware.sh"
+	"${BUILD_HOME}/installation/InstallOptionalSoftware.sh"
 }
 # ==============================================================================
 # PHASE 2: INITIALISING (Keepalive, compatibility, networking, config, DB & SSL)
@@ -156,9 +121,9 @@ phase_initialising()
 {
 	status "=== PHASE 2: INITIALISING ==="
 
-	"${initialise_long_lasting_connection_script}"
-	"${initialise_compatibility_checks_script}"
-	"${initialise_private_networking_script}" "${CLOUDHOST}"
+	"${BUILD_HOME}/initialisation/InitialiseLongLastingConnection.sh"
+	"${BUILD_HOME}/initialisation/InitialiseCompatibilityChecks.sh"
+	"${BUILD_HOME}/initialisation/InitialisePrivateNetworking.sh" "${CLOUDHOST}"
 
 	SSH_PORT="$("${get_variable_value_script}" SSH_PORT)"
 	WEBSITE_DISPLAY_NAME="$("${get_variable_value_script}" WEBSITE_DISPLAY_NAME | "${SED:-sed}" "s/'//g; s/ /_/g")"
@@ -172,23 +137,23 @@ phase_initialising()
 	"${RM:-rm}" -f "${BUILD_HOME}/runtime/BUILDMACHINEPORT:"*
 	"${TOUCH:-touch}" "${BUILD_HOME}/runtime/BUILDMACHINEPORT:${SSH_PORT}"
 
-	"${initialise_directory_structure_script}" "${CLOUDHOST}" "${BUILD_IDENTIFIER}"
-	"${initialise_cloudhost_config_script}"
-	"${select_smtp_settings_script}"
-	"${initialise_server_user_credentials_script}"
+	"${BUILD_HOME}/initialisation/InitialiseDirectoryStructure.sh" "${CLOUDHOST}" "${BUILD_IDENTIFIER}"
+	"${BUILD_HOME}/initialisation/InitialiseCloudhostConfig.sh"
+	"${BUILD_HOME}/selection/SelectSMTPSettings.sh"
+	"${BUILD_HOME}/initialisation/InitialiseServerUserCredentials.sh"
 
 	if [ "${BUILD_FROM_SNAPSHOT:-0}" = "1" ]
 	then
-		export SNAPSHOT_ID="$("${initialise_snapshots_script}")"
+		export SNAPSHOT_ID="$("${BUILD_HOME}/initialisation/InitialiseSnapshots.sh")"
 	fi
 
-	"${initialise_unique_config_datastore_script}"
-	"${pre_flight_checks_script}"
+	"${BUILD_HOME}/initialisation/InitialiseUniqueConfigDatastore.sh"
+	"${BUILD_HOME}/initialisation/PreFlightChecks.sh"
 
 	if [ "${BUILD_MACHINE_VPC:-0}" = "1" ]
 	then
 		status "Checking build machine VPC network"
-		if ! "${check_build_machine_vpc_script}" "${BUILD_MACHINE_IP}"
+		if ! "${BUILD_HOME}/services/server/CheckBuildMachineVPC.sh" "${BUILD_MACHINE_IP}"
 		then
 			status "ERROR: Build machine is not attached to a VPC when BUILD_MACHINE_VPC=1"
 			exit 1
@@ -198,12 +163,12 @@ phase_initialising()
 		"${RM:-rm}" -f "${RUNTIME_BUILD_DIR}/VPC-ACTIVE"
 	fi
 
-	"${pre_processing_messages_script}"
+	"${BUILD_HOME}/processing/PreProcessingMessages.sh"
 
 	if [ "${BUILD_ARCHIVE_CHOICE}" != "virgin" ]
 	then
 		status "Interrogating application type"
-		if ! "${interrogate_application_type_script}"
+		if ! "${BUILD_HOME}/application/InterrogateApplicationType.sh"
 		then
 			status "ERROR: Application interrogation failed"
 			exit 1
@@ -212,26 +177,26 @@ phase_initialising()
 
 	if [ "${BUILD_FROM_SNAPSHOT:-0}" != "1" ]
 	then
-		"${initialise_security_keys_script}"
+		"${BUILD_HOME}/initialisation/InitialiseSecurityKeys.sh"
 	fi
 
 	DATABASE_INSTALLATION_TYPE="$("${get_variable_value_script}" DATABASE_INSTALLATION_TYPE)"
 	if [ "${DATABASE_INSTALLATION_TYPE}" = "DBaaS" ]
 	then
-		"${provision_dbaas_script}"
-		"${adjust_dbaas_firewall_script}"
+		"${BUILD_HOME}/services/database/dbaas/ProvisionDBaaS.sh"
+		"${BUILD_HOME}/services/database/dbaas/AdjustDBaaSFirewall.sh"
 	else
-		"${initialise_self_managed_credentials_script}"
+		"${BUILD_HOME}/services/database/selfmanaged/InitialiseCredentials.sh"
 	fi
 
-	"${initialise_cloud_init_script}"
+	"${BUILD_HOME}/initialisation/InitialiseCloudInit.sh"
 
 	if [ "${NO_AUTHENTICATORS:-0}" != "0" ]
 	then
-		"${initialise_new_ssl_certificate_script}" "yes" || { status "ERROR: Failed to initialise Authenticator SSL Certificate"; exit 1; }
+		"${BUILD_HOME}/initialisation/InitialiseNewSSLCertificate.sh" "yes" || { status "ERROR: Failed to initialise Authenticator SSL Certificate"; exit 1; }
 	fi
 
-	"${initialise_new_ssl_certificate_script}" "no" || { status "ERROR: Failed to initialise SSL Certificate"; exit 1; }
+	"${BUILD_HOME}/initialisation/InitialiseNewSSLCertificate.sh" "no" || { status "ERROR: Failed to initialise SSL Certificate"; exit 1; }
 
 	# Persist complete resolved environment once for downstream helpers
 	"${ENV:-env}" > "${RUNTIME_BUILD_DIR}/build_environment" 2>/dev/null || true
@@ -249,13 +214,13 @@ phase_building()
 
 	case "${BUILD_CHAIN_TYPE}" in
 		standard)
-			"${perform_standard_build_chain_script}"
+			"${BUILD_HOME}/buildservers/PerformStandardBuildChain.sh"
 			;;
 		webserver)
-			"${build_webserver_script}"
+			"${BUILD_HOME}/buildservers/BuildWebserver.sh"
 			;;
 		database)
-			"${build_database_script}"
+			"${BUILD_HOME}/buildservers/BuildDatabase.sh"
 			;;
 		fleet)
 			"${BUILD_HOME}/orchestration/ProvisionFleet.sh" "${BUILD_HOME}/configuration/fleet.conf"
@@ -274,16 +239,17 @@ phase_finalising()
 {
 	status "=== PHASE 4: FINALISING ==="
 
-	"${finalise_build_processing_script}"
-	"${initialise_crontabs_script}"
+	"${BUILD_HOME}/buildservers/FinaliseBuildProcessing.sh"
+	"${BUILD_HOME}/services/cron/InitialiseCrontabs.sh"
 
 	if [ "$("${HOSTNAME:-hostname}")" != "build-machine" ]
 	then
-		"${SED:-sed}" -i '/^127.0.0.1/a 127.0.0.1          build-machine' /etc/hosts
+		"${GREP:-grep}" -qE '[[:space:]]build-machine([[:space:]]|$)' /etc/hosts || \
+			"${SED:-sed}" -i '/^127.0.0.1/a 127.0.0.1          build-machine' /etc/hosts
 		"${HOSTNAMECTL:-hostnamectl}" set-hostname build-machine
 	fi
 
-	"${post_processing_messages_script}"
+	"${BUILD_HOME}/processing/PostProcessingMessages.sh"
 
 	SERVER_USER="$("${get_variable_value_script}" SERVER_USER)"
 	SERVER_USER_PASSWORD="$("${get_variable_value_script}" SERVER_USER_PASSWORD)"
@@ -296,7 +262,7 @@ phase_finalising()
 	runtime="$((BUILD_END_EPOCH - BUILD_START_EPOCH))"
 	status "Completed at $("${DATE:-date}") in $("${DATE:-date}" -u -d @"${runtime}" +"%T")"
 
-	if [ "${software_updated}" = "1" ]
+	if [ -e ~/UPDATEDSOFTWARE ] && [ -n "$("${FIND:-find}" ~/UPDATEDSOFTWARE -mmin -20 -print 2>/dev/null || true)" ]
 	then
 		status "Rebooting build machine to apply software updates"
 		"${SLEEP:-sleep}" 5 && "${SHUTDOWN:-shutdown}" -r now
@@ -308,3 +274,4 @@ phase_installing
 phase_initialising
 phase_building
 phase_finalising
+
