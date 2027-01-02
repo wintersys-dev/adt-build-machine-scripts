@@ -1,0 +1,310 @@
+#!/bin/sh
+#: Name:        ExpeditedAgileDeploymentToolkit.sh
+#: Path:        ExpeditedAgileDeploymentToolkit.sh
+#: Purpose:     Non-interactive, config-driven build-machine orchestrator structured into
+#:              four explicit phases: Installing, Initialising, Building, and Finalising.
+#: Author:      Peter Winter
+#: Date:        02/01/2027
+#: Version:     3.4
+#:
+#: Usage:       ExpeditedAgileDeploymentToolkit.sh [CONFIG_FILE]
+#:              ExpeditedAgileDeploymentToolkit.sh [-h|--help]
+###################################################################################
+# License Agreement:
+# This file is part of The Wintersys Agile Deployment Toolkit.
+# The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# The Agile Deployment Toolkit is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+############################################################################
+set -eu
+
+script_dir="$(CDPATH= cd -P -- "$(dirname -- "$0")" && pwd -P)"
+current_dir="$(pwd -P)"
+
+if [ "${script_dir}" = "${current_dir}" ]
+then
+	BUILD_HOME="$(pwd)"
+	printf '%s\n' "${BUILD_HOME}" > /home/buildhome.dat
+else
+	printf 'ERROR: Run this script from its own directory (%s), not %s.\n' "${script_dir}" "${current_dir}" >&2
+	exit 1
+fi
+
+[ -r "${BUILD_HOME}/helpers/services/Environment.sh" ] && . "${BUILD_HOME}/helpers/services/Environment.sh"
+
+if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]
+then
+	"${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
+	exit 0
+fi
+
+get_variable_value_script="${BUILD_HOME}/helpers/services/GetVariableValue.sh"
+
+# Locate incoming deployment config in /home (or optional $1 path)
+INCOMING_CONFIG="${1:-/home/deployment.conf}"
+[ -r "${INCOMING_CONFIG}" ] || { printf 'ERROR: Deployment config not readable: %s\n' "${INCOMING_CONFIG}" >&2; exit 1; }
+
+export DEPLOYMENT_CONFIG_FILE="${INCOMING_CONFIG}"
+
+CLOUDHOST="$("${get_variable_value_script}" CLOUDHOST)"
+BUILDOS="$("${get_variable_value_script}" BUILDOS)"
+BUILD_IDENTIFIER="$("${get_variable_value_script}" BUILD_IDENTIFIER)"
+
+[ -n "${CLOUDHOST}" ]        || { printf 'ERROR: CLOUDHOST missing in %s\n' "${INCOMING_CONFIG}" >&2; exit 1; }
+[ -n "${BUILDOS}" ]          || { printf 'ERROR: BUILDOS missing in %s\n' "${INCOMING_CONFIG}" >&2; exit 1; }
+[ -n "${BUILD_IDENTIFIER}" ] || { printf 'ERROR: BUILD_IDENTIFIER missing in %s\n' "${INCOMING_CONFIG}" >&2; exit 1; }
+
+export CLOUDHOST BUILDOS BUILD_IDENTIFIER
+export USER="$("${WHOAMI:-whoami}")"
+export PUBLIC_KEY_NAME="AGILE_TOOLKIT_PUBLIC_KEY"
+
+"${CHMOD:-chmod}" -R 700 "${BUILD_HOME}/."
+export BUILD_MACHINE_IP="$("${BUILD_HOME}/helpers/services/GetBuildMachineIP.sh")"
+
+# Prepare build-specific runtime directory and archive any previous run logs
+RUNTIME_BUILD_DIR="${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}"
+"${MKDIR:-mkdir}" -p "${RUNTIME_BUILD_DIR}/logs"
+
+out_file="${RUNTIME_BUILD_DIR}/logs/build_output_stream.log"
+err_file="${RUNTIME_BUILD_DIR}/logs/build_error_stream.log"
+status_file="${RUNTIME_BUILD_DIR}/logs/build_status_stream.log"
+
+if [ -f "${out_file}" ] || [ -f "${err_file}" ] || [ -f "${status_file}" ]
+then
+	archive_dir="${RUNTIME_BUILD_DIR}/logs/archive/$("${DATE:-date}" +%Y%m%d-%H%M%S)"
+	"${MKDIR:-mkdir}" -p "${archive_dir}"
+	for log_path in "${out_file}" "${err_file}" "${status_file}"
+	do
+		[ -f "${log_path}" ] && "${MV:-mv}" "${log_path}" "${archive_dir}/"
+	done
+fi
+
+for stale_entry in "${RUNTIME_BUILD_DIR:?}/"*
+do
+	[ "${stale_entry}" = "${RUNTIME_BUILD_DIR}/logs" ] && continue
+	[ -e "${stale_entry}" ] && "${RM:-rm}" -rf "${stale_entry}"
+done
+
+# Move incoming config into the isolated per-build runtime directory so concurrent builds never overwrite it
+export DEPLOYMENT_CONFIG_FILE="${RUNTIME_BUILD_DIR}/deployment.conf"
+"${MV:-mv}" -f "${INCOMING_CONFIG}" "${DEPLOYMENT_CONFIG_FILE}"
+
+exec 1>>"${out_file}"
+exec 2>>"${err_file}"
+
+# Script path registry
+log_status_messages_script="${BUILD_HOME}/helpers/services/LogStatusMessages.sh"
+install_software_script="${BUILD_HOME}/installation/InstallSoftware.sh"
+install_optional_software_script="${BUILD_HOME}/installation/InstallOptionalSoftware.sh"
+initialise_long_lasting_connection_script="${BUILD_HOME}/initialisation/InitialiseLongLastingConnection.sh"
+initialise_compatibility_checks_script="${BUILD_HOME}/initialisation/InitialiseCompatibilityChecks.sh"
+initialise_private_networking_script="${BUILD_HOME}/initialisation/InitialisePrivateNetworking.sh"
+initialise_directory_structure_script="${BUILD_HOME}/initialisation/InitialiseDirectoryStructure.sh"
+initialise_cloudhost_config_script="${BUILD_HOME}/initialisation/InitialiseCloudhostConfig.sh"
+select_smtp_settings_script="${BUILD_HOME}/selection/SelectSMTPSettings.sh"
+initialise_server_user_credentials_script="${BUILD_HOME}/initialisation/InitialiseServerUserCredentials.sh"
+initialise_snapshots_script="${BUILD_HOME}/initialisation/InitialiseSnapshots.sh"
+initialise_unique_config_datastore_script="${BUILD_HOME}/initialisation/InitialiseUniqueConfigDatastore.sh"
+pre_flight_checks_script="${BUILD_HOME}/initialisation/PreFlightChecks.sh"
+check_build_machine_vpc_script="${BUILD_HOME}/services/server/CheckBuildMachineVPC.sh"
+pre_processing_messages_script="${BUILD_HOME}/processing/PreProcessingMessages.sh"
+interrogate_application_type_script="${BUILD_HOME}/application/InterrogateApplicationType.sh"
+initialise_security_keys_script="${BUILD_HOME}/initialisation/InitialiseSecurityKeys.sh"
+provision_dbaas_script="${BUILD_HOME}/services/database/dbaas/ProvisionDBaaS.sh"
+adjust_dbaas_firewall_script="${BUILD_HOME}/services/database/dbaas/AdjustDBaaSFirewall.sh"
+initialise_self_managed_credentials_script="${BUILD_HOME}/services/database/selfmanaged/InitialiseCredentials.sh"
+initialise_cloud_init_script="${BUILD_HOME}/initialisation/InitialiseCloudInit.sh"
+initialise_new_ssl_certificate_script="${BUILD_HOME}/initialisation/InitialiseNewSSLCertificate.sh"
+perform_standard_build_chain_script="${BUILD_HOME}/buildservers/PerformStandardBuildChain.sh"
+build_webserver_script="${BUILD_HOME}/buildservers/BuildWebserver.sh"
+build_database_script="${BUILD_HOME}/buildservers/BuildDatabase.sh"
+finalise_build_processing_script="${BUILD_HOME}/buildservers/FinaliseBuildProcessing.sh"
+initialise_crontabs_script="${BUILD_HOME}/services/cron/InitialiseCrontabs.sh"
+post_processing_messages_script="${BUILD_HOME}/processing/PostProcessingMessages.sh"
+
+status()
+{
+	"${log_status_messages_script}" "$1" "${2:-}"
+}
+
+software_updated="0"
+if [ -e ~/UPDATEDSOFTWARE ] && [ -n "$("${FIND:-find}" ~/UPDATEDSOFTWARE -mmin -20 -print 2>/dev/null || true)" ]
+then
+	software_updated="1"
+fi
+
+# ==============================================================================
+# PHASE 1: INSTALLING (Build-machine base & optional software packages)
+# ==============================================================================
+phase_installing()
+{
+	status "=== PHASE 1: INSTALLING ==="
+	"${install_software_script}"
+	"${install_optional_software_script}"
+}
+# ==============================================================================
+# PHASE 2: INITIALISING (Keepalive, compatibility, networking, config, DB & SSL)
+# ==============================================================================
+phase_initialising()
+{
+	status "=== PHASE 2: INITIALISING ==="
+
+	"${initialise_long_lasting_connection_script}"
+	"${initialise_compatibility_checks_script}"
+	"${initialise_private_networking_script}" "${CLOUDHOST}"
+
+	SSH_PORT="$("${get_variable_value_script}" SSH_PORT)"
+	WEBSITE_DISPLAY_NAME="$("${get_variable_value_script}" WEBSITE_DISPLAY_NAME | "${SED:-sed}" "s/'//g; s/ /_/g")"
+	BUILD_FROM_SNAPSHOT="$("${get_variable_value_script}" BUILD_FROM_SNAPSHOT)"
+	BUILD_MACHINE_VPC="$("${get_variable_value_script}" BUILD_MACHINE_VPC)"
+	BUILD_ARCHIVE_CHOICE="$("${get_variable_value_script}" BUILD_ARCHIVE_CHOICE)"
+	NO_AUTHENTICATORS="$("${get_variable_value_script}" NO_AUTHENTICATORS)"
+
+	export WEBSITE_DISPLAY_NAME
+
+	"${RM:-rm}" -f "${BUILD_HOME}/runtime/BUILDMACHINEPORT:"*
+	"${TOUCH:-touch}" "${BUILD_HOME}/runtime/BUILDMACHINEPORT:${SSH_PORT}"
+
+	"${initialise_directory_structure_script}" "${CLOUDHOST}" "${BUILD_IDENTIFIER}"
+	"${initialise_cloudhost_config_script}"
+	"${select_smtp_settings_script}"
+	"${initialise_server_user_credentials_script}"
+
+	if [ "${BUILD_FROM_SNAPSHOT:-0}" = "1" ]
+	then
+		export SNAPSHOT_ID="$("${initialise_snapshots_script}")"
+	fi
+
+	"${initialise_unique_config_datastore_script}"
+	"${pre_flight_checks_script}"
+
+	if [ "${BUILD_MACHINE_VPC:-0}" = "1" ]
+	then
+		status "Checking build machine VPC network"
+		if ! "${check_build_machine_vpc_script}" "${BUILD_MACHINE_IP}"
+		then
+			status "ERROR: Build machine is not attached to a VPC when BUILD_MACHINE_VPC=1"
+			exit 1
+		fi
+		"${TOUCH:-touch}" "${RUNTIME_BUILD_DIR}/VPC-ACTIVE"
+	else
+		"${RM:-rm}" -f "${RUNTIME_BUILD_DIR}/VPC-ACTIVE"
+	fi
+
+	"${pre_processing_messages_script}"
+
+	if [ "${BUILD_ARCHIVE_CHOICE}" != "virgin" ]
+	then
+		status "Interrogating application type"
+		if ! "${interrogate_application_type_script}"
+		then
+			status "ERROR: Application interrogation failed"
+			exit 1
+		fi
+	fi
+
+	if [ "${BUILD_FROM_SNAPSHOT:-0}" != "1" ]
+	then
+		"${initialise_security_keys_script}"
+	fi
+
+	DATABASE_INSTALLATION_TYPE="$("${get_variable_value_script}" DATABASE_INSTALLATION_TYPE)"
+	if [ "${DATABASE_INSTALLATION_TYPE}" = "DBaaS" ]
+	then
+		"${provision_dbaas_script}"
+		"${adjust_dbaas_firewall_script}"
+	else
+		"${initialise_self_managed_credentials_script}"
+	fi
+
+	"${initialise_cloud_init_script}"
+
+	if [ "${NO_AUTHENTICATORS:-0}" != "0" ]
+	then
+		"${initialise_new_ssl_certificate_script}" "yes" || { status "ERROR: Failed to initialise Authenticator SSL Certificate"; exit 1; }
+	fi
+
+	"${initialise_new_ssl_certificate_script}" "no" || { status "ERROR: Failed to initialise SSL Certificate"; exit 1; }
+
+	# Persist complete resolved environment once for downstream helpers
+	"${ENV:-env}" > "${RUNTIME_BUILD_DIR}/build_environment" 2>/dev/null || true
+}
+
+# ==============================================================================
+# PHASE 3: BUILDING (Fleet provisioning & readiness synchronization)
+# ==============================================================================
+phase_building()
+{
+	status "=== PHASE 3: BUILDING ==="
+	BUILD_START_EPOCH="$("${DATE:-date}" +%s)"
+
+	BUILD_CHAIN_TYPE="$("${GREP:-grep}" "^BUILDCHAINTYPE:*" "${BUILD_HOME}/configuration/software.dat" | "${AWK:-awk}" -F':' '{print $NF}')"
+
+	case "${BUILD_CHAIN_TYPE}" in
+		standard)
+			"${perform_standard_build_chain_script}"
+			;;
+		webserver)
+			"${build_webserver_script}"
+			;;
+		database)
+			"${build_database_script}"
+			;;
+		fleet)
+			"${BUILD_HOME}/orchestration/ProvisionFleet.sh" "${BUILD_HOME}/configuration/fleet.conf"
+			;;
+		*)
+			status "ERROR: Unknown BUILDCHAINTYPE: ${BUILD_CHAIN_TYPE}"
+			exit 1
+			;;
+	esac
+}
+
+# ==============================================================================
+# PHASE 4: FINALISING (Post-build cleanup, cron, credentials & runtime summary)
+# ==============================================================================
+phase_finalising()
+{
+	status "=== PHASE 4: FINALISING ==="
+
+	"${finalise_build_processing_script}"
+	"${initialise_crontabs_script}"
+
+	if [ "$("${HOSTNAME:-hostname}")" != "build-machine" ]
+	then
+		"${SED:-sed}" -i '/^127.0.0.1/a 127.0.0.1          build-machine' /etc/hosts
+		"${HOSTNAMECTL:-hostnamectl}" set-hostname build-machine
+	fi
+
+	"${post_processing_messages_script}"
+
+	SERVER_USER="$("${get_variable_value_script}" SERVER_USER)"
+	SERVER_USER_PASSWORD="$("${get_variable_value_script}" SERVER_USER_PASSWORD)"
+
+	status "Deployment complete."
+	status "SERVER USERNAME : ${SERVER_USER} (${RUNTIME_BUILD_DIR}/credentials/SERVERUSER)"
+	status "SERVER PASSWORD : ${SERVER_USER_PASSWORD} (${RUNTIME_BUILD_DIR}/credentials/SERVERUSERPASSWORD)"
+
+	BUILD_END_EPOCH="$("${DATE:-date}" +%s)"
+	runtime="$((BUILD_END_EPOCH - BUILD_START_EPOCH))"
+	status "Completed at $("${DATE:-date}") in $("${DATE:-date}" -u -d @"${runtime}" +"%T")"
+
+	if [ "${software_updated}" = "1" ]
+	then
+		status "Rebooting build machine to apply software updates"
+		"${SLEEP:-sleep}" 5 && "${SHUTDOWN:-shutdown}" -r now
+	fi
+}
+
+# Execute non-interactive deployment lifecycle
+phase_installing
+phase_initialising
+phase_building
+phase_finalising
