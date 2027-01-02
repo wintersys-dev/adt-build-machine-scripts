@@ -64,6 +64,13 @@ status()
 	"${log_status_messages_script}" "$1" "${2:-}"
 }
 
+####################added
+
+/bin/cp /root/build_environment /home/deployment.conf
+
+######################added
+
+
 # Atomically claim incoming deployment config into a PID-scoped environment file
 INCOMING_CONFIG="${1:-/home/deployment.conf}"
 [ -r "${INCOMING_CONFIG}" ] || { printf 'ERROR: Deployment config not readable: %s\n' "${INCOMING_CONFIG}" >&2; exit 1; }
