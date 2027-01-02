@@ -1,11 +1,14 @@
 #!/bin/sh
 #: Name:        GetVariableValue.sh
-#: Purpose:     Wintersys Agile Deployment Toolkit script (GetVariableValue.sh).
+#: Path:        helpers/services/GetVariableValue.sh
+#: Purpose:     Resolves configuration and runtime environment variables for the active
+#:              build by walking /proc parent PIDs to locate build_environment.<PID>,
+#:              falling back to the latest build_environment.* for standalone/cron calls.
 #: Author:      Peter Winter
-#: Date:        16/12/2026
-#: Version:     1.0
+#: Date:        02/01/2027
+#: Version:     2.0
 #:
-#: Usage:       GetVariableValue.sh [options]
+#: Usage:       GetVariableValue.sh <VARIABLE_NAME>
 #:              GetVariableValue.sh [-h|--help]
 ###################################################################################
 # License Agreement:
@@ -21,30 +24,38 @@
 # You should have received a copy of the GNU General Public License
 # along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ############################################################################
-set -e
+set -eu
 
-
-BUILD_HOME="$(cat /home/buildhome.dat)"
+BUILD_HOME="$("${CAT:-cat}" /home/buildhome.dat)"
 [ -r "${BUILD_HOME}/helpers/services/Environment.sh" ] && . "${BUILD_HOME}/helpers/services/Environment.sh"
 
-if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]
 then
 	"${GREP:-grep}" '^#:' "$0" | "${CUT:-cut}" -c 4-
 	exit 0
 fi
 
-CLOUDHOST="$(${CAT} ${BUILD_HOME}/runtime/ACTIVE_CLOUDHOST)"
-BUILD_IDENTIFIER="$(${CAT} ${BUILD_HOME}/runtime/ACTIVE_BUILD_IDENTIFIER)"
-BUILD_ENVIRONMENT="${BUILD_HOME}/runtime/${CLOUDHOST}/${BUILD_IDENTIFIER}/build_environment"
+[ -n "${1:-}" ] || exit 0
 
-if [ ! -f ${BUILD_ENVIRONMENT} ]
+# Walk parent PIDs to match the exact ExpeditedAgileDeploymentToolkit.sh instance that spawned this process
+ENV_FILE=""
+CUR_PID=$$
+while [ -n "${CUR_PID}" ] && [ "${CUR_PID}" -gt 1 ]
+do
+	if [ -f "${BUILD_HOME}/runtime/build_environment.${CUR_PID}" ]
+	then
+		ENV_FILE="${BUILD_HOME}/runtime/build_environment.${CUR_PID}"
+		break
+	fi
+	CUR_PID="$("${AWK:-awk}" '/^PPid:/ {print $2}' "/proc/${CUR_PID}/status" 2>/dev/null || true)"
+done
+
+# Fallback to most recently updated build_environment.* when invoked from cron or standalone CLI
+if [ -z "${ENV_FILE}" ]
 then
-	BUILD_ENVIRONMENT="/root/build_environment"
+	ENV_FILE="$("${LS:-ls}" -t "${BUILD_HOME}/runtime/build_environment."* 2>/dev/null | "${HEAD:-head}" -n 1 || true)"
 fi
 
-if [ "${1}" = "" ]
-then
-	exit
-fi
+[ -n "${ENV_FILE}" ] && [ -r "${ENV_FILE}" ] || exit 1
 
-"${GREP}" "^${1}=" ${BUILD_ENVIRONMENT} | "${SED}" -e 's/"//g' -e 's/[^=]*=//'
+"${GREP:-grep}" -E "^(export[[:space:]]+)?${1}=" "${ENV_FILE}" | "${TAIL:-tail}" -n 1 | "${SED:-sed}" -e 's/"//g' -e "s/'//g" -e 's/[^=]*=//'
