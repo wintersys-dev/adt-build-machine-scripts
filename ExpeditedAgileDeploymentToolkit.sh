@@ -1,10 +1,10 @@
-Removing those scattered filesystem marker files (ACTIVE_CLOUDHOST, ACTIVE_BUILD_IDENTIFIER, /root/HARDCORE, /root/PARAMETER, BUILDING_ON_LAPTOP) is going to make the codebase dramatically cleaner.
-When you jump into that cleanup tomorrow, a quick grep -rnE 'ACTIVE_CLOUDHOST|ACTIVE_BUILD_IDENTIFIER|HARDCORE|PARAMETER|BUILDING_ON_LAPTOP' . across your build scripts will give you the exact checklist of every remaining reference to replace with GetVariableValue.sh.
-Sleep well tonight—we'll pick right back up with that cleanup whenever you're ready!
-Tomorrow when you're ready, we can:
-• Audit and strip out all remaining ACTIVE_CLOUDHOST / ACTIVE_BUILD_IDENTIFIER / HARDCORE / PARAMETER marker-file references across your helper scripts
-• Test the 4-phase ExpeditedAgileDeploymentToolkit.sh + /proc GetVariableValue.sh flow
-• Test the SSH Boot Callbacks + ProvisionFleet.sh pipeline
+#Removing those scattered filesystem marker files (ACTIVE_CLOUDHOST, ACTIVE_BUILD_IDENTIFIER, /root/HARDCORE, /root/PARAMETER, BUILDING_ON_LAPTOP) is going to make the codebase dramatically cleaner.
+#When you jump into that cleanup tomorrow, a quick grep -rnE 'ACTIVE_CLOUDHOST|ACTIVE_BUILD_IDENTIFIER|HARDCORE|PARAMETER|BUILDING_ON_LAPTOP' . across your build scripts will give you the exact checklist of every remaining reference to replace with GetVariableValue.sh.
+#Sleep well tonight—we'll pick right back up with that cleanup whenever you're ready!
+#Tomorrow when you're ready, we can:
+#• Audit and strip out all remaining ACTIVE_CLOUDHOST / ACTIVE_BUILD_IDENTIFIER / HARDCORE / PARAMETER marker-file references across your helper scripts
+#• Test the 4-phase ExpeditedAgileDeploymentToolkit.sh + /proc GetVariableValue.sh flow
+#• Test the SSH Boot Callbacks + ProvisionFleet.sh pipeline
 
 
 
