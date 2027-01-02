@@ -1,0 +1,171 @@
+I’d pick Wintersys Verney (wintersys-verney).
+
+Why Wintersys Verney Wins With That Meaning
+
+• Built-In Brand Story (Winter → Vernal): Pairing Wintersys with Verney (vernal / spring) creates a clever seasonal contrast—replacing heavy, complex, bloated DevOps stacks with a clean, lightweight, zero-bloat POSIX shell approach that brings fresh life to multi-cloud deployment.
+• Complete Name Ownership: wintersys-verney and verney are virtually collision-free across GitHub, package managers, and search engines, so your toolkit owns its identity outright.
+• Refined & Memorable: Unlike generic tech names, it has character, subtle wordplay, and looks great in repos (verney-webserver-scripts, verney-build-scripts) and system paths (/etc/verney-golden-image, verney provision fleet.conf).
+Would you like to:
+• Keep Wintersys Verney locked in as your new project identity for a future rename pass
+• Or jump back into testing your Lighttpd Golden Snapshot or SSH Boot Callbacks / ProvisionFleet.sh
+
+Honestly, no—it's actually very clean to migrate if you do it in one scripted pass on a dedicated branch, provided you keep an eye on the few places where adt is baked into external paths or existing cloud snapshots.
+
+What Makes It Easy (95% of the Work)
+
+Because adt is a rare 3-letter string, a case-aware search-and-replace across your repos handles almost everything in seconds:
+• ADT → VERNEY (e.g., GeneraliseADTServer.sh → GeneraliseVerneyServer.sh)
+• adt → verney (e.g., /etc/adt-*, /var/lib/adt-config, adt-webserver-scripts, adt-probe.php, adt-callback-receiver.sh)
+• Agile Deployment Toolkit → Wintersys Verney (in GPLv3 headers and docs)
+
+The Only 4 "Gotchas" to Watch Out For
+
+1. Existing Golden Snapshots: Any VM snapshot cut before the rename still has /etc/wintersys-golden-image (which is brand-neutral!)—just make sure /var/lib/adt-config vs /var/lib/verney-config and /usr/local/bin/verney-callback-receiver.sh match on both the build machine and the target scripts.
+2. Git Repository URLs in #cloud-config & Build Scripts: Remember to rename your GitHub/GitLab repositories (adt-build-scripts → verney-build-scripts, adt-webserver-scripts → verney-webserver-scripts, adt-autoscaler-scripts → verney-autoscaler-scripts) at the exact same time you update the git clone URLs in #cloud-config.
+3. Datastore Bucket / Object Prefixes: If any S3/B2/R2 bucket names or config keys hardcode adt-, either migrate them on a fresh deployment or support a transitional fallback.
+4. False Positives on Substrings: Make sure your replace script matches whole tokens (\badt\b / ADT / adt- / -adt), not accidental substrings inside words like update or read (none of which contain adt, so adt is unusually safe anyway!).
+
+Best Timing
+
+Finish your current Golden Snapshot + Callback test first while everything is green, then run a single automated git mv + token-replacement script on a chore/rename-to-verney branch when you're ready.
+Want me to:
+Write a safe, dry-run-capable rename script (rename_adt_to_verney.py) that handles both git mv on filenames and case-aware content replacementOr continue with Step 2 (Golden Snapshot Cut & Fast-Track Boot Test) first
+
+  Here is rename_adt_to_verney.py—a safe, dry-run-first Python script that renames files/directories via git mv (deepest paths first so parent renames never break child paths) and performs case-aware token replacement (ADT → VERNEY, Adt → Verney, adt → verney, and Agile Deployment Toolkit → Wintersys Verney) while skipping .git/ and binary files.
+
+rename_adt_to_verney.py
+
+python
+#!/usr/bin/env python3
+#: Name:        rename_adt_to_verney.py
+#: Purpose:     Safely migrates a repository from ADT (Agile Deployment Toolkit) to
+#:              Wintersys Verney using git mv for filenames/directories and case-aware
+#:              token replacement in text files, with full --dry-run preview support.
+#: Author:      Peter Winter
+#: Date:        02/01/2027
+#: Version:     1.0
+import argparse
+import os
+import pathlib
+import re
+import subprocess
+import sys
+
+# Ordered replacements (longest/phrase matches first, then case-aware token boundaries)
+REPLACEMENTS = [
+	(re.compile(r"The Wintersys Agile Deployment Toolkit"), "Wintersys Verney"),
+	(re.compile(r"Wintersys Agile Deployment Toolkit"), "Wintersys Verney"),
+	(re.compile(r"Agile Deployment Toolkit"), "Wintersys Verney"),
+	(re.compile(r"(?<![A-Za-z0-9])ADT(?![A-Za-z0-9])"), "VERNEY"),
+	(re.compile(r"(?<![A-Za-z0-9])Adt(?![A-Za-z0-9])"), "Verney"),
+	(re.compile(r"(?<![A-Za-z0-9])adt(?![A-Za-z0-9])"), "verney"),
+]
+
+def rename_token(name: str) -> str:
+	new_name = name
+	for pattern, repl in REPLACEMENTS[3:]:
+		new_name = pattern.sub(repl, new_name)
+	return new_name
+
+def is_binary(data: bytes) -> bool:
+	return b"\x00" in data[:8192]
+
+def run_git_mv(src: pathlib.Path, dst: pathlib.Path, repo: pathlib.Path, dry_run: bool) -> None:
+	rel_src = src.relative_to(repo)
+	rel_dst = dst.relative_to(repo)
+	if dry_run:
+		print(f"[DRY-RUN git mv] {rel_src} -> {rel_dst}")
+		return
+	res = subprocess.run(["git", "mv", str(rel_src), str(rel_dst)], cwd=repo, capture_output=True, text=True)
+	if res.returncode != 0:
+		sys.exit(f"ERROR: git mv failed for {rel_src} -> {rel_dst}: {res.stderr.strip()}")
+	print(f"[git mv] {rel_src} -> {rel_dst}")
+
+def main() -> None:
+	parser = argparse.ArgumentParser(description="Migrate Wintersys ADT repo to Wintersys Verney.")
+	parser.add_argument("repo", nargs="?", default=".", help="Path to git repository (default: current directory)")
+	parser.add_argument("--dry-run", action="store_true", help="Preview all file renames and content edits without modifying anything")
+	args = parser.parse_args()
+
+	repo = pathlib.Path(args.repo).resolve()
+	if not (repo / ".git").exists():
+		sys.exit(f"ERROR: {repo} is not the root of a git repository.")
+
+	# Check clean working tree before making live changes
+	if not args.dry_run:
+		status = subprocess.run(["git", "status", "--porcelain"], cwd=repo, capture_output=True, text=True)
+		if status.stdout.strip():
+			sys.exit("ERROR: Working tree has uncommitted changes. Commit or stash before running live.")
+
+	# 1. Collect all files and directories containing ADT/Adt/adt (deepest first for safe git mv)
+	paths_to_rename = []
+	for root, dirs, files in os.walk(repo):
+		if ".git" in dirs:
+			dirs.remove(".git")
+		root_path = pathlib.Path(root)
+		for entry in files + dirs:
+			new_entry = rename_token(entry)
+			if new_entry != entry:
+				paths_to_rename.append((root_path / entry, root_path / new_entry))
+
+	paths_to_rename.sort(key=lambda pair: len(pair[0].parts), reverse=True)
+
+	for src, dst in paths_to_rename:
+		if dst.exists() and src != dst:
+			sys.exit(f"ERROR: Destination already exists: {dst.relative_to(repo)}")
+		run_git_mv(src, dst, repo, args.dry_run)
+
+	# 2. Update file contents across all tracked/non-.git text files
+	edited_files = 0
+	total_subs = 0
+
+	for root, dirs, files in os.walk(repo):
+		if ".git" in dirs:
+			dirs.remove(".git")
+		for fname in files:
+			fpath = pathlib.Path(root) / fname
+			if fpath.is_symlink() or fpath.name == pathlib.Path(__file__).name:
+				continue
+			raw = fpath.read_bytes()
+			if is_binary(raw):
+				continue
+			text = raw.decode("utf-8", errors="surrogateescape")
+			updated = text
+			file_subs = 0
+			for pattern, repl in REPLACEMENTS:
+				updated, count = pattern.subn(repl, updated)
+				file_subs += count
+
+			if updated != text:
+				edited_files += 1
+				total_subs += file_subs
+				rel = fpath.relative_to(repo)
+				if args.dry_run:
+					print(f"[DRY-RUN edit] {rel} ({file_subs} replacement(s))")
+				else:
+					fpath.write_bytes(updated.encode("utf-8", errors="surrogateescape"))
+
+	mode = "DRY-RUN" if args.dry_run else "APPLIED"
+	print(f"\n[{mode}] Renamed {len(paths_to_rename)} path(s), updated {edited_files} file(s) ({total_subs} total replacement(s)).")
+
+if __name__ == "__main__":
+	main()
+Use code with caution.
+
+Safe Execution Steps
+
+1. Preview everything first (zero changes written to disk):bash
+python3 rename_adt_to_verney.py --dry-run /path/to/repo
+Use code with caution.
+2. Apply on a dedicated branch once the dry-run output looks right:bash
+git checkout -b chore/rename-to-verney
+python3 rename_adt_to_verney.py /path/to/repo
+git diff --stat
+Use code with caution.
+3. Verify shell syntax across all renamed scripts before committing:bash
+find . -name '*.sh' -exec sh -n {} +
+Use code with caution.
+Would you like to run a dry-run preview on one of your repos now, or move on to Step 2 (Golden Snapshot Cut & Fast-Track Boot Test)?
+
+
+  
