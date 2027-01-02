@@ -1,0 +1,134 @@
+Here is the complete, final rename_adt_to_robin.py script ready to copy, save, and run with --dry-run first:
+python
+
+#!/usr/bin/env python3
+#: Name:        rename_adt_to_robin.py
+#: Purpose:     Safely migrates a repository from ADT (Agile Deployment Toolkit) to
+#:              Wintersys Robin (Wintersys Server Fleet Orchestrator) using git mv for
+#:              filenames/directories and case-aware token replacement in text files,
+#:              with full --dry-run preview support.
+#: Author:      Peter Winter
+#: Date:        02/01/2027
+#: Version:     1.1
+import argparse
+import os
+import pathlib
+import re
+import subprocess
+import sys
+
+# Ordered replacements (phrase matches first, then case-aware token boundaries)
+REPLACEMENTS = [
+	(re.compile(r"The Wintersys Agile Deployment Toolkit"), "The Wintersys Server Fleet Orchestrator"),
+	(re.compile(r"Wintersys Agile Deployment Toolkit"), "Wintersys Server Fleet Orchestrator"),
+	(re.compile(r"Agile Deployment Toolkit"), "Wintersys Server Fleet Orchestrator"),
+	(re.compile(r"(?<![A-Za-z0-9])ADT(?![A-Za-z0-9])"), "ROBIN"),
+	(re.compile(r"(?<![A-Za-z0-9])Adt(?![A-Za-z0-9])"), "Robin"),
+	(re.compile(r"(?<![A-Za-z0-9])adt(?![A-Za-z0-9])"), "robin"),
+]
+
+def rename_token(name: str) -> str:
+	new_name = name
+	for pattern, repl in REPLACEMENTS[3:]:
+		new_name = pattern.sub(repl, new_name)
+	return new_name
+
+def is_binary(data: bytes) -> bool:
+	return b"\x00" in data[:8192]
+
+def run_git_mv(src: pathlib.Path, dst: pathlib.Path, repo: pathlib.Path, dry_run: bool) -> None:
+	rel_src = src.relative_to(repo)
+	rel_dst = dst.relative_to(repo)
+	if dry_run:
+		print(f"[DRY-RUN git mv] {rel_src} -> {rel_dst}")
+		return
+	res = subprocess.run(["git", "mv", str(rel_src), str(rel_dst)], cwd=repo, capture_output=True, text=True)
+	if res.returncode != 0:
+		sys.exit(f"ERROR: git mv failed for {rel_src} -> {rel_dst}: {res.stderr.strip()}")
+	print(f"[git mv] {rel_src} -> {rel_dst}")
+
+def main() -> None:
+	parser = argparse.ArgumentParser(description="Migrate Wintersys ADT repo to Wintersys Robin (Wintersys Server Fleet Orchestrator).")
+	parser.add_argument("repo", nargs="?", default=".", help="Path to git repository (default: current directory)")
+	parser.add_argument("--dry-run", action="store_true", help="Preview all file renames and content edits without modifying anything")
+	args = parser.parse_args()
+
+	repo = pathlib.Path(args.repo).resolve()
+	if not (repo / ".git").exists():
+		sys.exit(f"ERROR: {repo} is not the root of a git repository.")
+
+	# Require a clean working tree before making live changes
+	if not args.dry_run:
+		status = subprocess.run(["git", "status", "--porcelain"], cwd=repo, capture_output=True, text=True)
+		if status.stdout.strip():
+			sys.exit("ERROR: Working tree has uncommitted changes. Commit or stash before running live.")
+
+	# 1. Collect all files and directories containing ADT/Adt/adt (deepest first for safe git mv)
+	paths_to_rename = []
+	for root, dirs, files in os.walk(repo):
+		if ".git" in dirs:
+			dirs.remove(".git")
+		root_path = pathlib.Path(root)
+		for entry in files + dirs:
+			new_entry = rename_token(entry)
+			if new_entry != entry:
+				paths_to_rename.append((root_path / entry, root_path / new_entry))
+
+	paths_to_rename.sort(key=lambda pair: len(pair[0].parts), reverse=True)
+
+	for src, dst in paths_to_rename:
+		if dst.exists() and src != dst:
+			sys.exit(f"ERROR: Destination already exists: {dst.relative_to(repo)}")
+		run_git_mv(src, dst, repo, args.dry_run)
+
+	# 2. Update file contents across all non-.git text files
+	edited_files = 0
+	total_subs = 0
+
+	for root, dirs, files in os.walk(repo):
+		if ".git" in dirs:
+			dirs.remove(".git")
+		for fname in files:
+			fpath = pathlib.Path(root) / fname
+			if fpath.is_symlink() or fpath.name == pathlib.Path(__file__).name:
+				continue
+			raw = fpath.read_bytes()
+			if is_binary(raw):
+				continue
+			text = raw.decode("utf-8", errors="surrogateescape")
+			updated = text
+			file_subs = 0
+			for pattern, repl in REPLACEMENTS:
+				updated, count = pattern.subn(repl, updated)
+				file_subs += count
+
+			if updated != text:
+				edited_files += 1
+				total_subs += file_subs
+				rel = fpath.relative_to(repo)
+				if args.dry_run:
+					print(f"[DRY-RUN edit] {rel} ({file_subs} replacement(s))")
+				else:
+					fpath.write_bytes(updated.encode("utf-8", errors="surrogateescape"))
+
+	mode = "DRY-RUN" if args.dry_run else "APPLIED"
+	print(f"\n[{mode}] Renamed {len(paths_to_rename)} path(s), updated {edited_files} file(s) ({total_subs} total replacement(s)).")
+
+if __name__ == "__main__":
+	main()
+Use code with caution.
+
+Quick Execution Steps
+
+bash
+# 1. Preview all renames & replacements safely
+python3 rename_adt_to_robin.py --dry-run /path/to/repo
+
+# 2. Run on a clean git branch and syntax-check all .sh scripts
+git checkout -b chore/rename-to-robin
+python3 rename_adt_to_robin.py /path/to/repo
+find . -name '*.sh' -exec sh -n {} +
+Use code with caution.
+Let me know how the --dry-run output looks across your repositories, or if you're ready to jump back into your Golden Snapshot and SSH Boot Callback build tests!
+
+  
