@@ -5,7 +5,7 @@
 #:              four explicit phases: Installing, Initialising, Building, and Finalising.
 #: Author:      Peter Winter
 #: Date:        02/01/2027
-#: Version:     3.5
+#: Version:     3.6
 #:
 #: Usage:       ExpeditedAgileDeploymentToolkit.sh [CONFIG_FILE]
 #:              ExpeditedAgileDeploymentToolkit.sh [-h|--help]
@@ -53,19 +53,22 @@ status()
 	"${log_status_messages_script}" "$1" "${2:-}"
 }
 
-# Locate incoming deployment config in /home (or optional $1 path)
+# Atomically claim incoming deployment config into a PID-scoped environment file
 INCOMING_CONFIG="${1:-/home/deployment.conf}"
 [ -r "${INCOMING_CONFIG}" ] || { printf 'ERROR: Deployment config not readable: %s\n' "${INCOMING_CONFIG}" >&2; exit 1; }
 
-export DEPLOYMENT_CONFIG_FILE="${INCOMING_CONFIG}"
+PID_ENV_FILE="${BUILD_HOME}/runtime/build_environment.$$"
+"${MKDIR:-mkdir}" -p "${BUILD_HOME}/runtime"
+"${MV:-mv}" -f "${INCOMING_CONFIG}" "${PID_ENV_FILE}"
 
+# Extract core deployment identifiers via GetVariableValue.sh (/proc parent-PID lookup)
 CLOUDHOST="$("${get_variable_value_script}" CLOUDHOST)"
 BUILDOS="$("${get_variable_value_script}" BUILDOS)"
 BUILD_IDENTIFIER="$("${get_variable_value_script}" BUILD_IDENTIFIER)"
 
-[ -n "${CLOUDHOST}" ]        || { printf 'ERROR: CLOUDHOST missing in %s\n' "${INCOMING_CONFIG}" >&2; exit 1; }
-[ -n "${BUILDOS}" ]          || { printf 'ERROR: BUILDOS missing in %s\n' "${INCOMING_CONFIG}" >&2; exit 1; }
-[ -n "${BUILD_IDENTIFIER}" ] || { printf 'ERROR: BUILD_IDENTIFIER missing in %s\n' "${INCOMING_CONFIG}" >&2; exit 1; }
+[ -n "${CLOUDHOST}" ]        || { printf 'ERROR: CLOUDHOST missing in config\n' >&2; exit 1; }
+[ -n "${BUILDOS}" ]          || { printf 'ERROR: BUILDOS missing in config\n' >&2; exit 1; }
+[ -n "${BUILD_IDENTIFIER}" ] || { printf 'ERROR: BUILD_IDENTIFIER missing in config\n' >&2; exit 1; }
 
 export CLOUDHOST BUILDOS BUILD_IDENTIFIER
 export USER="$("${WHOAMI:-whoami}")"
@@ -97,10 +100,6 @@ do
 	[ "${stale_entry}" = "${RUNTIME_BUILD_DIR}/logs" ] && continue
 	[ -e "${stale_entry}" ] && "${RM:-rm}" -rf "${stale_entry}"
 done
-
-# Move incoming config into isolated per-build runtime directory so concurrent builds never collide
-export DEPLOYMENT_CONFIG_FILE="${RUNTIME_BUILD_DIR}/deployment.conf"
-"${MV:-mv}" -f "${INCOMING_CONFIG}" "${DEPLOYMENT_CONFIG_FILE}"
 
 exec 1>>"${out_file}"
 exec 2>>"${err_file}"
@@ -184,7 +183,7 @@ phase_initialising()
 	if [ "${DATABASE_INSTALLATION_TYPE}" = "DBaaS" ]
 	then
 		"${BUILD_HOME}/services/database/dbaas/ProvisionDBaaS.sh"
-		"${BUILD_HOME}/services/database/dbaas/AdjustDBaaSFirewall.sh"
+		"${adjust_dbaas_firewall_script:-${BUILD_HOME}/services/database/dbaas/AdjustDBaaSFirewall.sh}"
 	else
 		"${BUILD_HOME}/services/database/selfmanaged/InitialiseCredentials.sh"
 	fi
@@ -198,8 +197,9 @@ phase_initialising()
 
 	"${BUILD_HOME}/initialisation/InitialiseNewSSLCertificate.sh" "no" || { status "ERROR: Failed to initialise SSL Certificate"; exit 1; }
 
-	# Persist complete resolved environment once for downstream helpers
-	"${ENV:-env}" > "${RUNTIME_BUILD_DIR}/build_environment" 2>/dev/null || true
+	# Append resolved runtime environment into PID-scoped file and archive to per-build runtime dir
+	"${ENV:-env}" >> "${PID_ENV_FILE}" 2>/dev/null || true
+	"${CP:-cp}" -f "${PID_ENV_FILE}" "${RUNTIME_BUILD_DIR}/build_environment"
 }
 
 # ==============================================================================
@@ -274,4 +274,5 @@ phase_installing
 phase_initialising
 phase_building
 phase_finalising
+
 
